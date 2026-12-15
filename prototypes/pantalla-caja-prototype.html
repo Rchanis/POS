@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTIPO · Pantalla de caja</title>
+<!--
+  PROTOTIPO DESECHABLE (ticket 07 del mapa .scratch/pos-mvp/map.md).
+  Tres diseños de la pantalla de caja, cambiables con #a | #b | #c, con la barra flotante de abajo
+  o con las flechas ← → del teclado. La misma barra cambia el tamaño: celular, tablet, computadora.
+    A · Botones con foto      (comida, tienda)
+    B · Lista con buscador    (ferretería: escáner y búsqueda primero)
+    C · Teclado primero       (carnicería: escribir la Cantidad o el monto y tocar el Producto)
+  La Venta en curso se comparte entre diseños, así que se puede cambiar de diseño a media Venta.
+  El engrane ⚙ de cada diseño muestra lo que el Dueño podría ajustar dentro de él.
+  Modelo del ticket 02: Unidad base, Presentación, Equivalencia, decimales y venta por monto.
+  Nada se guarda: todo vive en memoria.
+-->
+<style>
+  :root { --ink:#1d2433; --muted:#5e6878; --line:#d9dee6; --bg:#e9ecf1; --card:#fff; --accent:#0b6bcb; --ok:#1f7a4d; --warn:#a15c00; --bad:#b42318; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); padding:16px 8px 100px; }
+  button { font:inherit; color:inherit; border:1px solid var(--line); background:#fff; border-radius:10px; padding:8px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+  input { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:10px; width:100%; color:var(--ink); }
+  .muted { color:var(--muted); font-size:13px; }
+
+  /* Marco del dispositivo: los diseños responden al ancho del marco, no de la ventana */
+  .frame { margin:0 auto; background:var(--card); border-radius:18px; box-shadow:0 6px 30px rgba(0,0,0,.15); overflow:hidden; position:relative; container-type:inline-size; display:flex; flex-direction:column; }
+  .frame.phone { width:390px; height:780px; } .frame.tablet { width:1024px; height:720px; } .frame.desk { width:1280px; height:760px; }
+  .top { background:#1d2433; color:#fff; padding:8px 12px; display:flex; gap:10px; align-items:center; font-size:14px; flex:none; }
+  .top b { font-size:15px; } .top .sp { flex:1; }
+  .top button { background:transparent; color:#fff; border-color:#ffffff40; padding:4px 10px; font-size:13px; }
+  @container (max-width: 600px) { .top .who { display:none; } .top b { font-size:14px; } }
+  .net { border-radius:20px; padding:2px 10px; font-size:12px; background:#1f7a4d; } .net.off { background:#a15c00; }
+  .body { flex:1; display:flex; min-height:0; }
+  .main { flex:1; min-width:0; display:flex; flex-direction:column; min-height:0; }
+  .scroll { overflow:auto; flex:1; min-height:0; }
+
+  /* Venta en curso (lateral en tablet/compu, barra inferior en celular) */
+  .cart { width:340px; border-left:1px solid var(--line); display:flex; flex-direction:column; background:#fafbfc; flex:none; }
+  .cart h3 { margin:0; padding:10px 12px; font-size:15px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
+  .lines { flex:1; overflow:auto; }
+  .line { padding:8px 12px; border-bottom:1px solid #eef0f3; display:grid; grid-template-columns:1fr auto; gap:2px 8px; font-size:14px; cursor:pointer; }
+  .line:hover { background:#f1f5fb; } .line .t { font-weight:600; text-align:right; } .line .d { color:var(--muted); font-size:12px; grid-column:1/3; }
+  .tot { padding:12px; border-top:1px solid var(--line); }
+  .tot .big { font-size:26px; font-weight:700; display:flex; justify-content:space-between; align-items:baseline; }
+  .tot button.ok { width:100%; padding:14px; font-size:18px; margin-top:8px; }
+  .minicart { display:none; }
+  @container (max-width: 600px) {
+    .cart { display:none; }
+    .minicart { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#1d2433; color:#fff; flex:none; }
+    .minicart .sp { flex:1; } .minicart b { font-size:20px; }
+    .minicart button { background:var(--ok); color:#fff; border:none; padding:10px 14px; }
+  }
+  .empty { padding:24px 12px; text-align:center; color:var(--muted); font-size:14px; }
+
+  /* A: botones con foto */
+  .cats { display:flex; gap:6px; padding:8px 10px; overflow-x:auto; border-bottom:1px solid var(--line); flex:none; }
+  .cats button { border-radius:20px; padding:6px 14px; white-space:nowrap; font-size:14px; }
+  .cats button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .grid { display:grid; gap:8px; padding:10px; grid-template-columns:repeat(auto-fill, minmax(var(--tile,130px),1fr)); }
+  .tile { padding:0; overflow:hidden; text-align:left; display:flex; flex-direction:column; border-radius:12px; position:relative; }
+  .tile .ph { height:calc(var(--tile,130px) * .6); display:flex; align-items:center; justify-content:center; font-size:calc(var(--tile,130px) * .3); background:var(--c,#f1f3f6); }
+  .tile .nm { padding:6px 8px 0; font-size:14px; font-weight:600; line-height:1.2; }
+  .tile .pr { padding:2px 8px 8px; font-size:13px; color:var(--muted); }
+  .tile .n { position:absolute; top:6px; right:6px; background:var(--accent); color:#fff; border-radius:12px; padding:0 8px; font-size:13px; font-weight:700; }
+  .grid.nophoto .ph { display:none; } .grid.nophoto .tile { border-left:6px solid var(--c); min-height:70px; }
+  .searchA { padding:8px 10px 0; }
+
+  /* B: lista con buscador */
+  .sbar { display:flex; gap:8px; padding:10px; border-bottom:1px solid var(--line); flex:none; }
+  .sbar input { font-size:18px; padding:12px; }
+  .sbar button { white-space:nowrap; }
+  .res { border-bottom:1px solid #eef0f3; }
+  .res .h { display:flex; gap:10px; padding:10px 12px; align-items:center; cursor:pointer; }
+  .res .h:hover { background:#f6f8fb; }
+  .res .h .nm { flex:1; } .res .h .nm small { display:block; color:var(--muted); font-size:12px; }
+  .res .h .pr { text-align:right; font-weight:600; font-size:15px; }
+  .res .h .pr small { display:block; font-weight:400; color:var(--muted); font-size:12px; }
+  .stk { font-size:12px; color:var(--muted); } .stk.low { color:var(--bad); font-weight:600; }
+  .res .x { padding:4px 12px 12px; background:#f6f8fb; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .chips button { border-radius:20px; padding:6px 12px; font-size:14px; } .chips button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .qrow { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .qrow input { width:110px; font-size:18px; text-align:right; }
+  .qrow .step { width:44px; font-size:20px; padding:6px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .scanflash { background:#e7f6ec !important; transition:background .6s; }
+
+  /* C: teclado primero */
+  .cwrap { display:flex; flex:1; min-height:0; }
+  .kpad { width:320px; padding:10px; border-right:1px solid var(--line); display:flex; flex-direction:column; gap:8px; flex:none; }
+  .disp { background:#1d2433; color:#fff; border-radius:12px; padding:10px 14px; text-align:right; }
+  .disp .v { font-size:36px; font-weight:700; font-variant-numeric:tabular-nums; min-height:44px; }
+  .disp .m { font-size:13px; opacity:.75; }
+  .mode { display:flex; gap:6px; } .mode button { flex:1; } .mode button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .keys { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; flex:1; }
+  .keys button { font-size:24px; font-weight:600; min-height:52px; }
+  .favs { flex:1; overflow:auto; padding:10px; display:grid; gap:8px; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); align-content:start; }
+  .fav { text-align:left; padding:12px; border-radius:12px; border-left:6px solid var(--c); }
+  .fav b { display:block; font-size:15px; } .fav span { font-size:13px; color:var(--muted); }
+  .fav .pv { display:block; font-size:13px; color:var(--accent); font-weight:600; margin-top:4px; min-height:18px; }
+  @container (max-width: 600px) {
+    .cwrap { flex-direction:column; }
+    .kpad { width:auto; border-right:none; border-bottom:1px solid var(--line); flex:none; }
+    .keys { flex:none; } .keys button { min-height:44px; font-size:20px; }
+    .disp .v { font-size:28px; min-height:34px; }
+    .favs { grid-template-columns:repeat(2,1fr); }
+  }
+
+  /* Hoja de Cantidad / cobro / ajustes */
+  .sheetbg { position:absolute; inset:0; background:rgba(15,20,30,.45); display:flex; align-items:flex-end; justify-content:center; z-index:5; }
+  @container (min-width: 601px) { .sheetbg { align-items:center; } }
+  .sheet { background:#fff; width:100%; max-width:440px; border-radius:16px 16px 0 0; padding:16px; max-height:92%; overflow:auto; }
+  @container (min-width: 601px) { .sheet { border-radius:16px; } }
+  .sheet h2 { margin:0 0 2px; font-size:19px; }
+  .sheet .rowb { display:flex; gap:8px; margin-top:14px; } .sheet .rowb > * { flex:1; padding:12px; }
+  .bigq { font-size:30px; text-align:right; font-weight:700; }
+  .pm { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; } .pm button { padding:14px; } .pm button.on { border:2px solid var(--accent); background:#eef5ff; }
+  .opt { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #eef0f3; font-size:15px; gap:10px; }
+  .opt select { font:inherit; padding:6px; border-radius:8px; border:1px solid var(--line); }
+  .ticket { font-family:ui-monospace, Menlo, monospace; font-size:13px; background:#fffdf5; border:1px dashed #c9c2a5; padding:12px; border-radius:6px; white-space:pre; overflow:auto; }
+
+  /* Barra del prototipo (no es parte del diseño) */
+  #proto { position:fixed; bottom:14px; left:50%; transform:translateX(-50%); background:#111; color:#fff; border-radius:30px; padding:6px 8px; display:flex; align-items:center; gap:6px; box-shadow:0 6px 20px rgba(0,0,0,.35); z-index:99; font-size:14px; white-space:nowrap; }
+  #proto button { background:#2b2b2b; color:#fff; border:none; border-radius:20px; padding:6px 12px; font-size:14px; }
+  #proto button.on { background:#fff; color:#111; } #proto .lbl { padding:0 8px; font-weight:600; min-width:190px; text-align:center; }
+  #proto .sep { width:1px; height:22px; background:#444; margin:0 4px; }
+  #state { max-width:1280px; margin:12px auto 0; font-size:12px; }
+  #state summary { cursor:pointer; color:var(--muted); }
+  #state pre { background:#fff; padding:8px; border-radius:8px; overflow:auto; max-height:220px; }
+</style>
+</head>
+<body>
+<div id="frame" class="frame tablet"></div>
+<details id="state"><summary>Estado (para revisar el prototipo)</summary><pre id="statepre"></pre></details>
+<div id="proto">
+  <button id="prev" title="Diseño anterior (←)">◀</button><span class="lbl" id="vlbl"></span><button id="next" title="Diseño siguiente (→)">▶</button>
+  <span class="sep"></span>
+  <button data-dev="phone">Celular</button><button data-dev="tablet">Tablet</button><button data-dev="desk">Compu</button>
+</div>
+<script>
+// ---------- Datos de ejemplo (mezcla de giros a propósito) ----------
+const UNITS = { pieza:{dec:false}, metro:{dec:true}, libra:{dec:true}, kilo:{dec:true}, porción:{dec:false}, unidad:{dec:false}, galón:{dec:true}, caja:{dec:false}, fardo:{dec:false} };
+const P = [
+  { id:1, n:'Tubo PVC ½"', cat:'Plomería', e:'🪈', c:'#dbeafe', u:'metro', p:12, code:'7401001', stk:43.5, pres:[{u:'pieza', eq:6, p:66, label:'pieza de 6 m', code:'7401002'}] },
+  { id:2, n:'Clavo 2"', cat:'Ferretería', e:'🔩', c:'#e5e7eb', u:'libra', p:8, code:'7401010', stk:162, pres:[{u:'caja', eq:50, p:375, label:'caja de 50 lb'}] },
+  { id:3, n:'Llave de chorro ½"', cat:'Plomería', e:'🚰', c:'#dbeafe', u:'pieza', p:45, code:'7401020', stk:4, pres:[] },
+  { id:4, n:'Pintura blanca', cat:'Pintura', e:'🪣', c:'#fef3c7', u:'galón', p:95, code:'7401030', stk:11, pres:[{u:'cubeta', eq:5, p:450, label:'cubeta de 5 gal'}] },
+  { id:5, n:'Cable eléctrico 12', cat:'Electricidad', e:'🔌', c:'#fde68a', u:'metro', p:6.5, code:'7401040', stk:180, pres:[{u:'rollo', eq:100, p:590, label:'rollo de 100 m'}] },
+  { id:6, n:'Carne de res', cat:'Carnes', e:'🥩', c:'#fecaca', u:'libra', p:28, code:'', stk:37.25, pres:[{u:'kilo', eq:2.2046, p:61.73, label:'kilo'}] },
+  { id:7, n:'Pechuga de pollo', cat:'Carnes', e:'🍗', c:'#fed7aa', u:'libra', p:22, code:'', stk:20, pres:[] },
+  { id:8, n:'Coca-Cola 600 ml', cat:'Bebidas', e:'🥤', c:'#fecdd3', u:'unidad', p:7, code:'7501055', stk:30, pres:[{u:'fardo', eq:12, p:78, label:'fardo de 12'}] },
+  { id:9, n:'Agua pura 600 ml', cat:'Bebidas', e:'💧', c:'#cffafe', u:'unidad', p:4, code:'7501060', stk:2, pres:[] },
+  { id:10, n:'Pupusa revuelta', cat:'Comida', e:'🫓', c:'#fde68a', u:'porción', p:8, code:'', stk:null, pres:[] },
+  { id:11, n:'Café', cat:'Comida', e:'☕', c:'#e7d7c9', u:'porción', p:6, code:'', stk:null, pres:[] },
+  { id:12, n:'Tortillas', cat:'Comida', e:'🫔', c:'#fef9c3', u:'unidad', p:0.5, code:'', stk:null, pres:[{u:'docena', eq:12, p:5, label:'docena'}] },
+];
+const byId = id => P.find(x => x.id === id);
+const dec = u => (UNITS[u] || {dec:false}).dec;
+const q = n => 'Q' + n.toFixed(2);
+const plural = u => /ón$/.test(u) ? u.replace(/ón$/,'ones') : /[aeiou]$/.test(u) ? u+'s' : u+'es';
+const fmtQ = (n,u) => { const v = Number.isInteger(n) ? n : +n.toFixed(3); return v + ' ' + (v === 1 ? u : plural(u)); };
+
+// ---------- Estado ----------
+const S = {
+  variant: 'A', device: 'tablet', online: true, pending: 0, nextTicket: 43,
+  cart: [], // {pid, pres: -1 | idx, qty, price, total, byAmount}
+  sheet: null, // {kind:'qty'|'pay'|'cfg'|'done', ...}
+  A: { cat:'Todo', tile:130, photos:true, search:false },
+  B: { term:'', open:null, showStock:true, flash:null },
+  C: { buf:'', mode:'qty', showLong:false },
+  cfgOpen: false,
+};
+
+function addLine(pid, presIdx, qty, byAmount) {
+  const p = byId(pid);
+  const unitPrice = presIdx < 0 ? p.p : p.pres[presIdx].p;
+  const ex = S.cart.find(l => l.pid === pid && l.pres === presIdx && !byAmount && !l.byAmount && !dec(presIdx<0?p.u:'x'));
+  if (ex) { ex.qty += qty; ex.total = Math.round(ex.qty * unitPrice * 100) / 100; }
+  else S.cart.push({ pid, pres: presIdx, qty, price: unitPrice, total: Math.round(qty * unitPrice * 100) / 100, byAmount: !!byAmount });
+}
+const total = () => S.cart.reduce((s,l) => s + l.total, 0);
+const unitOf = (p, presIdx) => presIdx < 0 ? p.u : p.pres[presIdx].u;
+function lineText(l) {
+  const p = byId(l.pid), u = unitOf(p, l.pres);
+  const pres = l.pres >= 0 ? p.pres[l.pres] : null;
+  return { name: p.n + (pres ? ' · ' + pres.label : ''), detail: fmtQ(l.qty, u) + ' × ' + q(l.price) + (l.byAmount ? ' (por monto)' : '') + (pres ? '  → descuenta ' + fmtQ(+(l.qty*pres.eq).toFixed(3), p.u) : '') };
+}
+
+// ---------- Piezas compartidas ----------
+function topBar(title) {
+  return `<div class="top"><b>Ferretería y Abarrotería Don Chepe</b><span class="who">Caja 1 · Ana (Cajera)</span><span class="sp"></span>
+    <span class="net ${S.online?'':'off'}" onclick="S.online=!S.online;render()" style="cursor:pointer" title="Tocar para simular">${S.online?'En línea':'Sin conexión · '+S.pending+' Ventas por subir'}</span>
+    <button onclick="S.sheet={kind:'cfg'};render()" title="Ajustes de este diseño">⚙ ${title}</button></div>`;
+}
+function cartPanel() {
+  const lines = S.cart.map((l,i) => { const t = lineText(l); return `<div class="line" onclick="editLine(${i})"><span>${t.name}</span><span class="t">${q(l.total)}</span><span class="d">${t.detail}</span></div>`; }).join('');
+  return `<div class="cart"><h3><span>Venta en curso</span><span class="muted">${S.cart.length} líneas</span></h3>
+    <div class="lines">${lines || '<div class="empty">Agregue Productos tocándolos, escaneando o buscando.</div>'}</div>
+    <div class="tot"><div class="muted">Cliente: Consumidor Final (CF) · <a href="#" onclick="return false">cambiar</a></div>
+    <div class="big"><span>Total</span><span>${q(total())}</span></div>
+    <button class="ok" ${S.cart.length?'':'disabled'} onclick="S.sheet={kind:'pay',method:'Efectivo',got:''};render()">Cobrar</button></div></div>`;
+}
+function miniCart() {
+  const n = S.cart.length;
+  return `<div class="minicart" onclick="S.sheet={kind:'cart'};render()"><span>${n} ${n===1?'línea':'líneas'} · ver</span><span class="sp"></span><b>${q(total())}</b>
+    <button ${n?'':'disabled'} onclick="event.stopPropagation();S.sheet={kind:'pay',method:'Efectivo',got:''};render()">Cobrar</button></div>`;
+}
+window.editLine = i => { const l = S.cart[i]; S.sheet = { kind:'qty', pid:l.pid, pres:l.pres, qty:String(l.qty), mode:'qty', edit:i }; render(); };
+
+// Hoja para elegir forma y Cantidad (usada por A, y por B en celular)
+function openQty(pid) {
+  const p = byId(pid);
+  if (!p.pres.length && !dec(p.u)) { addLine(pid, -1, 1); render(); return; } // pieza sin Presentaciones: un toque = 1
+  S.sheet = { kind:'qty', pid, pres:-1, qty:'', mode:'qty' }; render();
+}
+function qtySheet(sh) {
+  const p = byId(sh.pid), u = unitOf(p, sh.pres), d = dec(u), price = sh.pres<0 ? p.p : p.pres[sh.pres].p;
+  const n = parseFloat(sh.qty) || 0;
+  const qty = sh.mode === 'amt' ? +(n / price).toFixed(3) : n;
+  const tot = sh.mode === 'amt' ? n : Math.round(n * price * 100)/100;
+  const chips = [`<button class="${sh.pres<0?'on':''}" onclick="S.sheet.pres=-1;S.sheet.mode='qty';render()">por ${p.u} · ${q(p.p)}</button>`]
+    .concat(p.pres.map((x,i) => `<button class="${sh.pres===i?'on':''}" onclick="S.sheet.pres=${i};S.sheet.mode='qty';render()">${x.label} · ${q(x.p)}</button>`)).join('');
+  const keys = ['7','8','9','4','5','6','1','2','3', d||sh.mode==='amt' ? '.' : '', '0', '⌫'];
+  return `<div class="sheet"><h2>${p.e} ${p.n}</h2><div class="muted">Existencias: ${p.stk==null?'—':fmtQ(p.stk,p.u)}</div>
+    <div class="chips">${chips}</div>
+    ${d ? `<div class="mode" style="margin:8px 0"><button class="${sh.mode==='qty'?'on':''}" onclick="S.sheet.mode='qty';render()">Cantidad (${u})</button><button class="${sh.mode==='amt'?'on':''}" onclick="S.sheet.mode='amt';render()">Monto (Q)</button></div>` : ''}
+    <div class="bigq">${sh.mode==='amt'?'Q':''}${sh.qty||'0'} <span class="muted" style="font-size:16px">${sh.mode==='amt'?'':u}</span></div>
+    <div class="muted" style="text-align:right">${sh.mode==='amt' ? '= '+fmtQ(qty,u) : '= '+q(tot)}</div>
+    <div class="keys" style="margin-top:8px">${keys.map(k => k ? `<button onclick="sk('${k}')">${k}</button>` : '<span></span>').join('')}</div>
+    <div class="rowb"><button onclick="S.sheet=null;render()">Cancelar</button>${sh.edit!=null?`<button onclick="S.cart.splice(${sh.edit},1);S.sheet=null;render()" style="color:var(--bad)">Quitar</button>`:''}
+    <button class="primary" ${qty>0?'':'disabled'} onclick="confirmQty()">${sh.edit!=null?'Cambiar':'Agregar'} ${q(tot)}</button></div></div>`;
+}
+window.sk = k => { const sh = S.sheet; if (k==='⌫') sh.qty = sh.qty.slice(0,-1); else if (k==='.' && sh.qty.includes('.')) return; else sh.qty += k; render(); };
+window.confirmQty = () => {
+  const sh = S.sheet, p = byId(sh.pid), price = sh.pres<0 ? p.p : p.pres[sh.pres].p, n = parseFloat(sh.qty)||0;
+  const byAmount = sh.mode === 'amt';
+  const qty = byAmount ? +(n/price).toFixed(3) : n;
+  if (sh.edit != null) S.cart.splice(sh.edit, 1);
+  if (byAmount) S.cart.push({ pid:p.id, pres:sh.pres, qty, price, total:n, byAmount:true }); else addLine(p.id, sh.pres, qty);
+  S.sheet = null; render();
+};
+
+function paySheet(sh) {
+  const t = total(), got = parseFloat(sh.got)||0;
+  const methods = ['Efectivo','Tarjeta','Transferencia','Fiado'];
+  return `<div class="sheet"><h2>Cobrar ${q(t)}</h2>
+    <div class="pm">${methods.map(m => `<button class="${sh.method===m?'on':''}" onclick="S.sheet.method='${m}';render()">${m}</button>`).join('')}</div>
+    ${sh.method==='Efectivo' ? `<div class="muted">Recibido</div><div class="chips">${[t, Math.ceil(t/50)*50, Math.ceil(t/100)*100, 200].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<button onclick="S.sheet.got='${v}';render()">${q(v)}</button>`).join('')}</div>
+      <input inputmode="decimal" value="${sh.got}" oninput="S.sheet.got=this.value;document.getElementById('vu').textContent=(parseFloat(this.value)||0)>=${t}?'Vuelto '+'Q'+((parseFloat(this.value)||0)-${t}).toFixed(2):''">
+      <div style="font-size:22px;font-weight:700;margin-top:8px" id="vu">${got>=t?'Vuelto '+q(got-t):''}</div>` : ''}
+    ${sh.method==='Transferencia' ? `<div class="muted">Comprobante de pago (obligatorio para este método)</div><div class="chips"><button>📷 Foto</button><button># Número de referencia</button></div>` : ''}
+    ${sh.method==='Tarjeta' ? `<div class="muted">Cobre en el terminal del banco; aquí solo se anota el método.</div>` : ''}
+    ${sh.method==='Fiado' ? `<div class="muted">Elegir Cliente registrado</div><div class="chips"><button class="on">Doña Marta · Saldo Q120.00</button><button>Juan Pérez · Saldo Q0.00</button></div>` : ''}
+    <div class="rowb"><button onclick="S.sheet=null;render()">Volver</button><button class="ok" onclick="finish('${sh.method}')">Terminar Venta</button></div></div>`;
+}
+window.finish = m => {
+  const t = total(), no = 'C1-' + String(S.nextTicket++).padStart(4,'0');
+  const body = S.cart.map(l => { const x = lineText(l); return x.name.slice(0,26).padEnd(26) + q(l.total).padStart(10) + '\n  ' + fmtQ(l.qty, unitOf(byId(l.pid), l.pres)) + ' x ' + q(l.price); }).join('\n');
+  S.sheet = { kind:'done', text: `   Ferretería y Abarrotería Don Chepe\n   Ticket ${no}   15/12/2026 10:42\n   Caja 1 · Ana\n${'-'.repeat(36)}\n${body}\n${'-'.repeat(36)}\nTOTAL${q(t).padStart(31)}\nPago: ${m}\n   Cliente: CF\n   ESTE DOCUMENTO NO ES UNA FACTURA` };
+  if (!S.online) S.pending++;
+  S.cart = []; render();
+};
+function doneSheet(sh) {
+  return `<div class="sheet"><h2>Venta lista ✓</h2><div class="ticket">${sh.text}</div>
+    <div class="rowb"><button>🖨 Imprimir</button><button>WhatsApp</button><button>PDF</button></div>
+    <div class="rowb"><button class="primary" onclick="S.sheet=null;render()">Nueva Venta</button></div></div>`;
+}
+function cartSheet() {
+  const lines = S.cart.map((l,i) => { const t = lineText(l); return `<div class="line" onclick="editLine(${i})"><span>${t.name}</span><span class="t">${q(l.total)}</span><span class="d">${t.detail}</span></div>`; }).join('');
+  return `<div class="sheet"><h2>Venta en curso · ${q(total())}</h2>${lines || '<div class="empty">Vacía</div>'}
+    <div class="rowb"><button onclick="S.sheet=null;render()">Seguir vendiendo</button><button class="ok" ${S.cart.length?'':'disabled'} onclick="S.sheet={kind:'pay',method:'Efectivo',got:''};render()">Cobrar</button></div></div>`;
+}
+function cfgSheet() {
+  const v = S.variant, sel = (val, opts, set) => `<select onchange="${set}">${opts.map(o=>`<option ${o[0]==val?'selected':''} value="${o[0]}">${o[1]}</option>`).join('')}</select>`;
+  let rows = '';
+  if (v==='A') rows = `
+    <div class="opt"><span>Tamaño de los botones</span>${sel(S.A.tile, [[100,'Chico'],[130,'Mediano'],[170,'Grande']], 'S.A.tile=+this.value;render()')}</div>
+    <div class="opt"><span>Mostrar foto o emoji</span>${sel(S.A.photos, [[true,'Sí'],[false,'Solo color']], "S.A.photos=this.value==='true';render()")}</div>
+    <div class="opt"><span>Buscador arriba de los botones</span>${sel(S.A.search, [[true,'Sí'],[false,'No']], "S.A.search=this.value==='true';render()")}</div>
+    <div class="opt"><span>Orden de los botones</span><span class="muted">el Dueño los arrastra</span></div>`;
+  if (v==='B') rows = `
+    <div class="opt"><span>Mostrar Existencias en la lista</span>${sel(S.B.showStock, [[true,'Sí'],[false,'No']], "S.B.showStock=this.value==='true';render()")}</div>
+    <div class="opt"><span>Al escanear</span><span class="muted">agrega 1 y sigue (fijo)</span></div>`;
+  if (v==='C') rows = `
+    <div class="opt"><span>Productos en la pantalla</span><span class="muted">los favoritos que el Dueño marque</span></div>
+    <div class="opt"><span>Empezar en</span>${sel(S.C.mode, [['qty','Cantidad'],['amt','Monto (Q)']], "S.C.mode=this.value;render()")}</div>`;
+  return `<div class="sheet"><h2>Ajustes de este diseño</h2><div class="muted">Esto lo cambia el Dueño en Configuración; aquí se muestra para probar.</div>${rows}
+    <div class="opt"><span>Diseño de la caja</span>${sel(v, [['A','Botones con foto'],['B','Lista con buscador'],['C','Teclado primero']], "go(this.value)")}</div>
+    <div class="rowb"><button class="primary" onclick="S.sheet=null;render()">Listo</button></div></div>`;
+}
+
+// ---------- Variante A: botones con foto ----------
+function VariantA() {
+  const cats = ['Todo', ...new Set(P.map(p => p.cat))];
+  const list = P.filter(p => S.A.cat==='Todo' || p.cat===S.A.cat);
+  const inCart = id => S.cart.filter(l => l.pid===id).length;
+  return topBar('Botones') + `<div class="body"><div class="main">
+    ${S.A.search ? `<div class="searchA"><input placeholder="Buscar o escanear…"></div>` : ''}
+    <div class="cats">${cats.map(c => `<button class="${S.A.cat===c?'on':''}" onclick="S.A.cat='${c}';render()">${c}</button>`).join('')}</div>
+    <div class="scroll"><div class="grid ${S.A.photos?'':'nophoto'}" style="--tile:${S.A.tile}px">
+      ${list.map(p => `<button class="tile" style="--c:${p.c}" onclick="openQty(${p.id})">
+        <div class="ph">${p.e}</div><div class="nm">${p.n}</div>
+        <div class="pr">${q(p.p)} / ${p.u}${p.pres.length?' · +'+p.pres.length:''}</div>${inCart(p.id)?`<span class="n">✓</span>`:''}</button>`).join('')}
+    </div></div>${miniCart()}</div>${cartPanel()}</div>`;
+}
+
+// ---------- Variante B: lista con buscador y escáner ----------
+function VariantB() {
+  const t = S.B.term.toLowerCase();
+  const list = P.filter(p => !t || p.n.toLowerCase().includes(t) || p.code.includes(t) || p.cat.toLowerCase().includes(t));
+  const row = p => {
+    const open = S.B.open && S.B.open.pid === p.id;
+    const low = p.stk != null && p.stk <= 5;
+    return `<div class="res ${S.B.flash===p.id?'scanflash':''}"><div class="h" onclick="toggleB(${p.id})">
+      <span style="font-size:22px">${p.e}</span>
+      <span class="nm">${p.n}<small>${p.code?'Código '+p.code+' · ':''}${p.cat}${S.B.showStock && p.stk!=null?` · <span class="stk ${low?'low':''}">${fmtQ(p.stk,p.u)} en Existencias</span>`:''}</small></span>
+      <span class="pr">${q(p.p)}<small>por ${p.u}</small>${p.pres.map(x=>`<small>${x.label} ${q(x.p)}</small>`).join('')}</span></div>
+      ${open ? openB(p) : ''}</div>`;
+  };
+  return topBar('Lista') + `<div class="body"><div class="main">
+    <div class="sbar"><input id="bterm" autofocus placeholder="Buscar por nombre o código…" value="${S.B.term}" oninput="S.B.term=this.value;S.B.open=null;renderKeep('bterm')">
+      <button onclick="scan()" title="Simula un lector de código de barras">▮▯▮ Escanear</button></div>
+    <div class="scroll">${list.map(row).join('') || '<div class="empty">Sin resultados. <a href="#" onclick="return false">Venta rápida por monto</a></div>'}</div>
+    ${miniCart()}</div>${cartPanel()}</div>`;
+}
+function openB(p) {
+  const o = S.B.open, u = unitOf(p, o.pres), d = dec(u), price = o.pres<0?p.p:p.pres[o.pres].p;
+  const n = parseFloat(o.qty)||0, qty = o.mode==='amt' ? +(n/price).toFixed(3) : n, tot = o.mode==='amt' ? n : Math.round(n*price*100)/100;
+  const chips = [`<button class="${o.pres<0?'on':''}" onclick="S.B.open.pres=-1;S.B.open.mode='qty';render()">por ${p.u}</button>`]
+    .concat(p.pres.map((x,i)=>`<button class="${o.pres===i?'on':''}" onclick="S.B.open.pres=${i};S.B.open.mode='qty';render()">${x.label}</button>`)).join('');
+  return `<div class="x">${p.pres.length?`<div class="chips">${chips}</div>`:''}
+    <div class="qrow">
+      ${d ? `<div class="mode"><button class="${o.mode==='qty'?'on':''}" onclick="S.B.open.mode='qty';render()">${u}</button><button class="${o.mode==='amt'?'on':''}" onclick="S.B.open.mode='amt';render()">Q</button></div>` : ''}
+      <button class="step" onclick="stepB(-1)">−</button>
+      <input id="bqty" inputmode="decimal" value="${o.qty}" oninput="S.B.open.qty=this.value;renderKeep('bqty')" onkeydown="if(event.key==='Enter')addB()">
+      <button class="step" onclick="stepB(1)">+</button>
+      <button class="primary" ${qty>0?'':'disabled'} onclick="addB()">Agregar ${q(tot)}</button></div>
+    <div class="hint">${o.mode==='amt' ? '= '+fmtQ(qty,u) : (d?'Acepta decimales: 2.5 '+u+'. ':'')+'Enter agrega y vuelve al buscador.'}</div></div>`;
+}
+window.toggleB = id => { S.B.open = (S.B.open && S.B.open.pid===id) ? null : { pid:id, pres:-1, qty:'1', mode:'qty' }; render(); setTimeout(()=>{ const e=document.getElementById('bqty'); if(e){e.focus();e.select();} }); };
+window.stepB = d => { const o=S.B.open; o.qty = String(Math.max(0, (parseFloat(o.qty)||0) + d)); render(); };
+window.addB = () => {
+  const o = S.B.open, p = byId(o.pid), price = o.pres<0?p.p:p.pres[o.pres].p, n = parseFloat(o.qty)||0;
+  if (o.mode==='amt') S.cart.push({ pid:p.id, pres:o.pres, qty:+(n/price).toFixed(3), price, total:n, byAmount:true }); else addLine(p.id, o.pres, n);
+  S.B.open = null; S.B.term = ''; render(); setTimeout(()=>document.getElementById('bterm')?.focus());
+};
+let scanI = 0;
+window.scan = () => { // simula: tubo (metro), pieza de tubo, coca-cola, fardo... un escaneo = 1 de esa forma
+  const seq = [['7401002',1,0],['7501055',8,-1],['7401020',3,-1],['7401001',1,-1]];
+  const [code,pid,pres] = seq[scanI++ % seq.length];
+  addLine(pid, pres, 1); S.B.flash = pid; S.B.term=''; render(); setTimeout(()=>{S.B.flash=null;},700);
+};
+
+// ---------- Variante C: teclado primero ----------
+function VariantC() {
+  const n = parseFloat(S.C.buf)||0, amt = S.C.mode==='amt';
+  const favs = P.filter(p => [6,7,2,1,5,8,9,10,12,3].includes(p.id));
+  const prev = p => { if (!n) return ''; if (amt) return dec(p.u) ? fmtQ(+(n/p.p).toFixed(3), p.u) : '—'; if (!dec(p.u) && !Number.isInteger(n)) return 'no acepta decimales'; return q(Math.round(n*p.p*100)/100); };
+  const keys = ['7','8','9','4','5','6','1','2','3','.','0','⌫'];
+  return topBar('Teclado') + `<div class="body"><div class="main"><div class="cwrap">
+    <div class="kpad">
+      <div class="mode"><button class="${!amt?'on':''}" onclick="S.C.mode='qty';render()">Cantidad</button><button class="${amt?'on':''}" onclick="S.C.mode='amt';render()">Monto Q</button></div>
+      <div class="disp"><div class="v">${amt?'Q':''}${S.C.buf||'1'}</div><div class="m">${amt?'escriba cuánto quiere gastar el Cliente, luego toque el Producto':'escriba la Cantidad (vacío = 1), luego toque el Producto'}</div></div>
+      <div class="keys">${keys.map(k=>`<button onclick="kc('${k}')">${k}</button>`).join('')}</div>
+    </div>
+    <div class="favs">${favs.map(p=>`<button class="fav" style="--c:${p.c}" onclick="tapC(${p.id})"><b>${p.e} ${p.n}</b><span>${q(p.p)} / ${p.u}</span><span class="pv">${prev(p)}</span></button>`).join('')}
+      <button class="fav" style="--c:#999" onclick="go('B')"><b>🔎 Buscar otro…</b><span>abre la lista</span></button></div>
+  </div>${miniCart()}</div>${cartPanel()}</div>`;
+}
+window.kc = k => { if (k==='⌫') S.C.buf = S.C.buf.slice(0,-1); else if (k==='.' && S.C.buf.includes('.')) return; else S.C.buf += k; render(); };
+window.tapC = id => {
+  const p = byId(id), n = parseFloat(S.C.buf) || 1;
+  if (S.C.mode==='amt') { if (!dec(p.u)) return; S.cart.push({ pid:id, pres:-1, qty:+(n/p.p).toFixed(3), price:p.p, total:n, byAmount:true }); }
+  else { if (!dec(p.u) && !Number.isInteger(n)) return; addLine(id, -1, n); }
+  S.C.buf = ''; render();
+};
+
+// ---------- Render y barra del prototipo ----------
+const V = { A:['Botones con foto', VariantA], B:['Lista con buscador', VariantB], C:['Teclado primero', VariantC] };
+const KEYS = Object.keys(V);
+function render() {
+  const f = document.getElementById('frame');
+  f.className = 'frame ' + S.device;
+  const sh = S.sheet;
+  f.innerHTML = V[S.variant][1]() + (sh ? `<div class="sheetbg" onclick="if(event.target===this){S.sheet=null;render()}">${
+    sh.kind==='qty'?qtySheet(sh):sh.kind==='pay'?paySheet(sh):sh.kind==='done'?doneSheet(sh):sh.kind==='cart'?cartSheet():cfgSheet()}</div>` : '');
+  document.getElementById('vlbl').textContent = S.variant + ' · ' + V[S.variant][0];
+  document.querySelectorAll('#proto [data-dev]').forEach(b => b.classList.toggle('on', b.dataset.dev===S.device));
+  document.getElementById('statepre').textContent = JSON.stringify({ variant:S.variant, device:S.device, online:S.online, venta:S.cart.map(l=>({...lineText(l), total:l.total})), total:+total().toFixed(2), ajustes:{A:S.A, B:{showStock:S.B.showStock}, C:{mode:S.C.mode}} }, null, 2);
+}
+window.renderKeep = id => { const e = document.getElementById(id), pos = e ? e.selectionStart : null; render(); const n = document.getElementById(id); if (n) { n.focus(); if (pos!=null) n.setSelectionRange(pos,pos); } };
+window.go = v => { S.variant = v; S.sheet = null; history.replaceState(null,'','#'+v.toLowerCase()); render(); };
+const cycle = d => go(KEYS[(KEYS.indexOf(S.variant) + d + KEYS.length) % KEYS.length]);
+document.getElementById('prev').onclick = () => cycle(-1);
+document.getElementById('next').onclick = () => cycle(1);
+document.querySelectorAll('#proto [data-dev]').forEach(b => b.onclick = () => { S.device = b.dataset.dev; render(); });
+document.addEventListener('keydown', e => { if (e.target.matches('input,textarea,select,[contenteditable]')) return; if (e.key==='ArrowLeft') cycle(-1); if (e.key==='ArrowRight') cycle(1); });
+const fromUrl = () => { const h = (location.hash.slice(1) || new URLSearchParams(location.search).get('variant') || 'a').toUpperCase(); if (V[h]) S.variant = h; };
+window.addEventListener('hashchange', () => { fromUrl(); render(); });
+fromUrl(); if (innerWidth < 700) S.device = 'phone'; render();
+</script>
+</body>
+</html>
