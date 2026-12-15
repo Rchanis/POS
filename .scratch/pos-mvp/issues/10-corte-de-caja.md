@@ -11,3 +11,4 @@ Blocked by: —
 ## Comments
 
 - Del ticket 04 (Qué funciona sin internet): existe la Caja (cada dispositivo donde se vende, con su propia serie de Tickets). Las Ventas pueden subir tarde, así que el corte debe considerar Cajas sin sincronizar. Se aceptan todos los métodos de pago sin conexión, y el Dueño puede exigir un Comprobante de pago por método de pago.
+- Del ticket 08 (Reglas del Fiado): "Fiado" es un método de pago que se combina con otros; la parte fiada no entra como dinero recibido. Los Abonos sí entran, cada uno con su método de pago, y tienen su propio Ticket de Abono en la serie de la Caja.

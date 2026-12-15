@@ -27,7 +27,7 @@ Régimen del IVA del Negocio, General o Pequeño Contribuyente, que decide cómo
 _Avoid_: Tipo de contribuyente, categoría
 
 **Cliente**:
-Persona que le compra al Negocio; registrarlo es opcional salvo cuando compra al Fiado.
+Persona que le compra al Negocio; registrarlo es opcional salvo para comprar al Fiado, que además requiere que el Dueño lo habilite.
 _Avoid_: Comprador, consumidor
 
 **Consumidor Final (CF)**:
@@ -101,6 +101,22 @@ _Avoid_: Deuda, balance
 **Abono**:
 Pago de un Cliente que reduce su Saldo.
 _Avoid_: Pago parcial, cuota
+
+**Saldo a favor**:
+Saldo negativo de un Cliente, que nace de una anulación o devolución, o de un Abono registrado sin conexión, y que se usa en su próxima compra al Fiado.
+_Avoid_: Crédito, anticipo
+
+**Límite de Fiado**:
+Saldo máximo que el Dueño le permite a un Cliente; al pasarlo, la caja avisa o bloquea según lo configure el Negocio.
+_Avoid_: Línea de crédito, cupo
+
+**Estado de cuenta**:
+Lista en orden de los Fiados, Abonos y anulaciones de un Cliente, con el Saldo después de cada uno.
+_Avoid_: Historial, extracto
+
+**Ticket de Abono**:
+Documento no fiscal de un Abono, con el Saldo anterior, el monto abonado y el Saldo nuevo.
+_Avoid_: Recibo, comprobante de abono
 
 ### Inventario
 
