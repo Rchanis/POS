@@ -66,13 +66,21 @@ _Avoid_: Unidades, piezas (cuando no lo son)
 
 ### Ventas y dinero
 
+**Caja**:
+Cada dispositivo registrado donde un Negocio vende, con su propia serie de números de Ticket (Caja 1, Caja 2).
+_Avoid_: Dispositivo, terminal, punto de venta
+
 **Venta**:
 Operación registrada en caja en la que un Cliente se lleva Productos a cambio de un pago o de Fiado.
 _Avoid_: Transacción, orden, pedido, factura
 
 **Ticket**:
-Comprobante no fiscal de una Venta, impreso o compartido (WhatsApp, PDF).
-_Avoid_: Recibo, factura
+Documento no fiscal de una Venta, impreso o compartido (WhatsApp, PDF).
+_Avoid_: Recibo, factura, comprobante
+
+**Comprobante de pago**:
+Foto o número de referencia que respalda el pago de una Venta (por ejemplo, una transferencia), cuando el Dueño lo pide para ese método de pago.
+_Avoid_: Evidencia, voucher, Ticket
 
 **Factura**:
 Documento fiscal certificado ante la SAT (FEL) que el Negocio emite por cada Venta; en el MVP se emite fuera del POS.
