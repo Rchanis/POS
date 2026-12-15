@@ -1,0 +1,45 @@
+# Mapa: MVP del POS para negocios pequeños
+
+Labels: wayfinder:map
+
+## Destination
+
+La especificación del MVP de un punto de venta SaaS genérico para negocios pequeños en Guatemala (tiendas, ferreterías, carnicerías, comida), sin facturación certificada (FEL), lista para pasar a desarrollo y dividirse en tickets.
+
+## Notes
+
+- Dominio: punto de venta y control de inventario para negocios pequeños de 1 a 3 personas. Diseño genérico (no pensado para un solo giro), pero la ferretería es la prueba difícil: vender tubo por metro, clavo por libra y llave por pieza.
+- Vocabulario: usar los términos de `CONTEXT.md` (Negocio, Cliente, Venta, Ticket, Factura, Unidad de medida, Cantidad, Existencias, Entrada, Ajuste, Fiado, Saldo, Abono…).
+- Skills a consultar: `grilling` + `domain-modeling` en tickets de conversación; `prototype` en tickets de prototipo; `research` en tickets de investigación.
+- Preferencias: "configurable pero sencillo". Ante la duda, menos opciones. Debe funcionar en celular, tablet y computadora.
+- Ya decidido al trazar el mapa:
+  - País de lanzamiento: Guatemala.
+  - El MVP vende sin Factura, pero deja la Venta preparada para certificarla después.
+  - La Cantidad admite decimales y la Unidad de medida es configurable.
+  - El MVP incluye conversión entre la unidad en que se compra y la unidad en que se vende.
+  - Debe poder vender sin internet.
+  - Incluye Fiado simple (Saldo y Abonos).
+  - Usuarios: Dueño y Cajeros con permisos básicos.
+  - Inventario del MVP: descuento automático de Existencias, Entradas, alertas de existencias bajas, Ajustes, Costo y margen.
+  - Alta y cobro de Negocios a mano.
+  - Hardware: lector de código de barras e impresora térmica; Ticket compartible por WhatsApp o PDF.
+  - Configurable: logo y nombre en el Ticket, Unidades de medida, categorías, si los precios incluyen IVA, métodos de pago y el diseño de la pantalla.
+
+## Decisions so far
+
+## Not yet specified
+
+- **Reportes**: qué necesita ver el Dueño (ventas del día, más vendidos, margen, existencias bajas, Saldos de Fiado) y desde dónde.
+- **Carga inicial del catálogo**: una ferretería puede tener miles de Productos. ¿Importar desde Excel, plantillas por giro, alta rápida escaneando códigos?
+- **Planes y precios**: precio en quetzales, cuántos Usuarios incluye cada plan, qué límites tiene. Depende del costo de la plataforma.
+- **Respaldo y seguridad de los datos**: qué pasa si se pierde el celular, exportar la información, recuperar la cuenta.
+- **Alta de un Negocio nuevo**: los primeros pasos guiados para que el Dueño empiece a vender el mismo día.
+
+## Out of scope
+
+- Certificar Facturas (FEL): va en un mapa posterior, como complemento de pago.
+- Varias sucursales por Negocio: el MVP es una sola sucursal.
+- Proveedores y órdenes de compra.
+- Cobro automático de la suscripción (pasarela de pagos, planes de autoservicio).
+- Balanza conectada y gaveta de dinero.
+- Campos personalizados por Producto.

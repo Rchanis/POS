@@ -1,0 +1,85 @@
+# POS para negocios pequeños
+
+Punto de venta en la nube (SaaS) para negocios pequeños en Guatemala (tiendas, ferreterías, carnicerías, comida) que venden cualquier producto en la unidad que necesiten y llevan su inventario sin complicarse.
+
+## Lenguaje
+
+### Negocio y personas
+
+**Negocio**:
+La empresa que contrata y paga el SaaS; tiene sus propios productos, usuarios e inventario.
+_Avoid_: Cliente (para este concepto), tenant, cuenta, tienda
+
+**Usuario**:
+Persona que entra al sistema en nombre de un Negocio, como Dueño o Cajero.
+_Avoid_: Cuenta, empleado
+
+**Dueño**:
+Usuario con control total del Negocio, incluidos costos, configuración y anulaciones.
+_Avoid_: Admin, administrador
+
+**Cajero**:
+Usuario que registra Ventas, sin acceso a costos ni a anular Ventas.
+_Avoid_: Vendedor, operador
+
+**Cliente**:
+Persona que le compra al Negocio; registrarlo es opcional salvo cuando compra al Fiado.
+_Avoid_: Comprador, consumidor
+
+### Productos y medidas
+
+**Producto**:
+Algo que el Negocio vende y cuyas existencias controla.
+_Avoid_: Artículo, ítem, SKU
+
+**Unidad de medida**:
+La unidad en la que se expresa una Cantidad de un Producto: pieza, metro, kilo, libra, porción, etc.
+_Avoid_: Medida, presentación, UM
+
+**Cantidad**:
+Cuánto de un Producto, expresado en su Unidad de medida; puede llevar decimales (2.5 metros).
+_Avoid_: Unidades, piezas (cuando no lo son)
+
+### Ventas y dinero
+
+**Venta**:
+Operación registrada en caja en la que un Cliente se lleva Productos a cambio de un pago o de Fiado.
+_Avoid_: Transacción, orden, pedido, factura
+
+**Ticket**:
+Comprobante no fiscal de una Venta, impreso o compartido (WhatsApp, PDF).
+_Avoid_: Recibo, factura
+
+**Factura**:
+Documento fiscal certificado ante la SAT (FEL) que puede emitirse para una Venta; no forma parte del MVP.
+_Avoid_: Ticket, comprobante
+
+**Fiado**:
+Venta a crédito a un Cliente de confianza, que aumenta su Saldo.
+_Avoid_: Crédito, cuenta por cobrar
+
+**Saldo**:
+Lo que un Cliente le debe al Negocio por Fiados menos sus Abonos.
+_Avoid_: Deuda, balance
+
+**Abono**:
+Pago de un Cliente que reduce su Saldo.
+_Avoid_: Pago parcial, cuota
+
+### Inventario
+
+**Existencias**:
+La Cantidad disponible de un Producto en el Negocio.
+_Avoid_: Stock, inventario (para la cifra)
+
+**Entrada**:
+Registro de mercadería que llega al Negocio y aumenta Existencias.
+_Avoid_: Compra, recepción, ingreso
+
+**Ajuste**:
+Corrección de Existencias por conteo físico, merma, robo o daño, con su motivo.
+_Avoid_: Corrección, movimiento
+
+**Costo**:
+Lo que le cuesta al Negocio una Unidad de medida de un Producto; base del margen.
+_Avoid_: Precio de compra
