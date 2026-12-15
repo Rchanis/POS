@@ -14,7 +14,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 - Preferencias: "configurable pero sencillo". Ante la duda, menos opciones. Debe funcionar en celular, tablet y computadora.
 - Ya decidido al trazar el mapa:
   - País de lanzamiento: Guatemala.
-  - El MVP vende sin Factura, pero deja la Venta preparada para certificarla después. **En revisión** por el ticket 13 (la ley obliga a facturar).
+  - El MVP no emite Factura: el Negocio la emite fuera del POS y el POS le facilita los datos y el seguimiento. La Venta queda preparada para certificarse después (ver ticket 13).
   - La Cantidad admite decimales y la Unidad de medida es configurable.
   - El MVP incluye conversión entre la unidad en que se compra y la unidad en que se vende.
   - Debe poder vender sin internet.
@@ -23,11 +23,12 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
   - Inventario del MVP: descuento automático de Existencias, Entradas, alertas de existencias bajas, Ajustes, Costo y margen.
   - Alta y cobro de Negocios a mano.
   - Hardware: lector de código de barras e impresora térmica; Ticket compartible por WhatsApp o PDF.
-  - Configurable: logo y nombre en el Ticket, Unidades de medida, categorías, si los precios incluyen IVA, métodos de pago y el diseño de la pantalla.
+  - Configurable: logo y nombre en el Ticket, Unidades de medida, categorías, métodos de pago y el diseño de la pantalla.
 
 ## Decisions so far
 
 - [Qué exige Guatemala para vender sin factura y qué guardar para emitir FEL después](issues/01-requisitos-guatemala-sin-factura.md): por ley hay que facturar (FEL) todas las ventas, salvo que el Pequeño Contribuyente puede juntar las menores de Q50 en una factura diaria; el IVA del 12 % va incluido en el precio; lista de campos que deben guardar la Venta y el Negocio. Reabre el alcance: ver el ticket 13.
+- [¿La FEL sigue fuera del MVP?](issues/13-fel-dentro-o-fuera-del-mvp.md): sí, pero será el primer mapa después del MVP. El Ticket lleva la leyenda fija "no es una factura" y el Dueño confirma ese aviso al darse de alta. El precio siempre incluye impuestos. Se aceptan los dos Regímenes. Por defecto se vende a CF, con NIT opcional y un aviso desde Q2,500. La pantalla "Para facturar" permite marcar cada Venta como facturada. Plazo para certificar: 10 días.
 - [Qué permite un navegador en el celular: sin conexión e impresoras térmicas](issues/05-capacidades-navegador-movil.md): una PWA funciona sin conexión en todo lado (en iPhone los datos locales pueden borrarse, así que solo sirven como caché y cola); imprime en térmica desde la web en Android y computadoras, pero en iPhone no, salvo AirPrint, impresoras de red o una app nativa.
 
 ## Not yet specified
@@ -40,7 +41,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 
 ## Out of scope
 
-- Certificar Facturas (FEL): va en un mapa posterior, como complemento de pago. **En revisión**: ver el ticket 13.
+- Certificar Facturas (FEL) desde el POS: será el primer mapa después del MVP ([ticket 13](issues/13-fel-dentro-o-fuera-del-mvp.md)). En el MVP, el Negocio factura fuera del POS.
 - Varias sucursales por Negocio: el MVP es una sola sucursal.
 - Proveedores y órdenes de compra.
 - Cobro automático de la suscripción (pasarela de pagos, planes de autoservicio).

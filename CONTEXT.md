@@ -22,9 +22,17 @@ _Avoid_: Admin, administrador
 Usuario que registra Ventas, sin acceso a costos ni a anular Ventas.
 _Avoid_: Vendedor, operador
 
+**Régimen**:
+Régimen del IVA del Negocio, General o Pequeño Contribuyente, que decide cómo se calcula y se muestra el impuesto.
+_Avoid_: Tipo de contribuyente, categoría
+
 **Cliente**:
 Persona que le compra al Negocio; registrarlo es opcional salvo cuando compra al Fiado.
 _Avoid_: Comprador, consumidor
+
+**Consumidor Final (CF)**:
+Cliente que no da NIT ni CUI al comprar.
+_Avoid_: Cliente genérico, mostrador
 
 ### Productos y medidas
 
@@ -51,8 +59,12 @@ Comprobante no fiscal de una Venta, impreso o compartido (WhatsApp, PDF).
 _Avoid_: Recibo, factura
 
 **Factura**:
-Documento fiscal certificado ante la SAT (FEL) que puede emitirse para una Venta; no forma parte del MVP.
+Documento fiscal certificado ante la SAT (FEL) que el Negocio emite por cada Venta; en el MVP se emite fuera del POS.
 _Avoid_: Ticket, comprobante
+
+**Factura diaria**:
+Factura única con la que el Pequeño Contribuyente junta sus Ventas menores de Q50 de un día.
+_Avoid_: Factura resumen, factura global
 
 **Fiado**:
 Venta a crédito a un Cliente de confianza, que aumenta su Saldo.
