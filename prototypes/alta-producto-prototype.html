@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTIPO · Alta de producto con conversión</title>
+<meta name="claude:search" content="Prototipo desechable de la pantalla para dar de alta un producto en un punto de venta, con unidad base, presentaciones y unidad de almacén. Tres variantes que se cambian con una barra flotante: formulario único, preguntas paso a paso y frases con vista de caja. Un resumen muestra cómo se comporta el producto al vender.">
+<!--
+  PROTOTIPO DESECHABLE (ticket 03 del mapa .scratch/pos-mvp/map.md).
+  Tres variantes de la pantalla "Nuevo producto", cambiables con ?variant=A|B|C o #a|#b|#c
+  y con la barra flotante de abajo (o las flechas ← → del teclado).
+  Usa el modelo del ticket 02: Unidad base, Unidad de almacén, Presentación, Equivalencia.
+  Nada se guarda: todo vive en memoria.
+-->
+<style>
+  :root { --ink:#1d2433; --muted:#5e6878; --line:#d9dee6; --bg:#f5f6f8; --card:#fff; --accent:#0b6bcb; --ok:#1f7a4d; --warn:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); padding-bottom:90px; }
+  header.app { background:#1d2433; color:#fff; padding:10px 16px; display:flex; gap:12px; align-items:center; }
+  header.app b { font-size:17px; } header.app span { opacity:.7; font-size:14px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:16px; display:grid; grid-template-columns: 1fr 340px; gap:16px; align-items:start; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:18px 0 8px; } h3 { font-size:15px; margin:0 0 6px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:10px 0 4px; }
+  input, select { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid var(--accent); border-color:transparent; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; } .row > * { flex:1; min-width:120px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 12px; cursor:pointer; color:var(--ink); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.link { border:none; background:none; color:var(--accent); padding:4px 0; }
+  button.x { border:none; background:none; color:#b42318; font-size:18px; padding:0 6px; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:12px; font-size:14px; }
+  .presets button { padding:4px 10px; font-size:14px; border-radius:20px; }
+  .hint { font-size:13px; color:var(--muted); margin-top:4px; }
+  .sug { font-size:13px; color:var(--warn); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th { text-align:left; font-weight:600; color:var(--muted); font-size:13px; padding:6px 4px; border-bottom:1px solid var(--line); }
+  td { padding:6px 4px; vertical-align:top; } td input, td select { padding:7px 8px; }
+  @media (max-width: 600px) { table.resp thead { display:none; } table.resp tr { display:block; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; padding:6px; } table.resp td { display:block; } table.resp td::before { content:attr(data-l); display:block; font-size:12px; color:var(--muted); } }
+  /* Resumen */
+  .sum h3 { margin-top:0; } .sum ul { padding-left:18px; margin:6px 0; } .sum li { margin:4px 0; font-size:14px; }
+  .sum .ex { background:#eef5ff; border-radius:8px; padding:8px 10px; font-size:14px; margin-top:8px; }
+  .sum pre { font-size:12px; background:#f3f4f6; padding:8px; border-radius:8px; overflow:auto; max-height:240px; }
+  /* B: pasos */
+  .steps { display:flex; gap:4px; margin:8px 0 16px; } .steps div { flex:1; height:6px; border-radius:3px; background:var(--line); } .steps div.on { background:var(--accent); }
+  .q { font-size:20px; font-weight:600; margin:4px 0 12px; }
+  .choices { display:grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap:10px; }
+  .choice { text-align:left; padding:14px; border-radius:12px; } .choice.sel { border:2px solid var(--accent); background:#eef5ff; }
+  .choice big { display:block; font-size:26px; } .choice small { color:var(--muted); display:block; }
+  .nav { display:flex; justify-content:space-between; margin-top:20px; }
+  .pill { display:inline-block; background:#eef5ff; color:var(--accent); border-radius:20px; padding:2px 10px; font-size:13px; margin:2px; }
+  /* C: frases */
+  .sent { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:18px; padding:12px; border:1px dashed var(--line); border-radius:12px; margin:8px 0; }
+  .sent input, .sent select { width:auto; display:inline-block; font-size:17px; padding:5px 8px; }
+  .sent input.n { width:90px; } .sent input.w { width:200px; }
+  .pos { margin-top:12px; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .pos .bar { background:#1d2433; color:#fff; padding:6px 10px; font-size:13px; }
+  .pos .btns { display:flex; flex-wrap:wrap; gap:8px; padding:10px; }
+  .pos .btns button { min-width:120px; text-align:left; } .pos .btns small { display:block; color:var(--muted); }
+  /* Switcher */
+  #sw { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#111; color:#fff; border-radius:999px; padding:6px 8px; display:flex; align-items:center; gap:6px; box-shadow:0 6px 20px rgba(0,0,0,.35); z-index:99; font-size:14px; white-space:nowrap; }
+  #sw button { background:#333; color:#fff; border:none; border-radius:999px; width:34px; height:34px; padding:0; font-size:18px; }
+  #sw span { padding:0 8px; } #sw em { color:#ffcc4d; font-style:normal; font-size:12px; margin-right:6px; }
+</style>
+</head>
+<body>
+<header class="app"><b>Mi Ferretería</b><span>Productos › Nuevo producto</span></header>
+<div class="wrap">
+  <main class="card" id="main"></main>
+  <aside class="card sum" id="sum"></aside>
+</div>
+<div id="sw"><em>PROTOTIPO</em><button id="prev" title="Anterior (←)">‹</button><span id="swl"></span><button id="next" title="Siguiente (→)">›</button></div>
+
+<script>
+// ---------- Unidades (modelo del ticket 02) ----------
+// dim: dimensión para conversiones estándar; f: factor a la unidad de referencia de esa dimensión.
+const UNITS = {
+  pieza:     { dim:'cuenta', f:1, dec:false, plural:'piezas', abbr:'pz' },
+  metro:     { dim:'largo', f:1, dec:true, plural:'metros', abbr:'m' },
+  'centímetro': { dim:'largo', f:0.01, dec:true, plural:'centímetros', abbr:'cm' },
+  pie:       { dim:'largo', f:0.3048, dec:true, plural:'pies', abbr:'pie' },
+  pulgada:   { dim:'largo', f:0.0254, dec:true, plural:'pulgadas', abbr:'pulg' },
+  kilo:      { dim:'peso', f:1, dec:true, plural:'kilos', abbr:'kg' },
+  libra:     { dim:'peso', f:0.45359237, dec:true, plural:'libras', abbr:'lb' },
+  onza:      { dim:'peso', f:0.028349523, dec:true, plural:'onzas', abbr:'oz' },
+  gramo:     { dim:'peso', f:0.001, dec:true, plural:'gramos', abbr:'g' },
+  litro:     { dim:'volumen', f:1, dec:true, plural:'litros', abbr:'L' },
+  'galón':   { dim:'volumen', f:3.785411784, dec:true, plural:'galones', abbr:'gal' },
+  // Unidades propias del Negocio: sin conversión estándar, la Equivalencia se define en cada Producto.
+  caja:      { dim:null, dec:false, plural:'cajas', abbr:'caja', propia:true },
+  fardo:     { dim:null, dec:false, plural:'fardos', abbr:'fardo', propia:true },
+  'porción': { dim:null, dec:false, plural:'porciones', abbr:'porción', propia:true },
+  bandeja:   { dim:null, dec:false, plural:'bandejas', abbr:'bandeja', propia:true },
+  rollo:     { dim:null, dec:false, plural:'rollos', abbr:'rollo', propia:true },
+  docena:    { dim:null, dec:false, plural:'docenas', abbr:'docena', propia:true },
+};
+const STD = Object.keys(UNITS).filter(u => !UNITS[u].propia);
+const PROPIAS = Object.keys(UNITS).filter(u => UNITS[u].propia);
+function stdEq(u, base) { // cuántas unidades base trae 1 u, si hay conversión estándar
+  const a = UNITS[u], b = UNITS[base];
+  if (!a || !b || !a.dim || a.dim !== b.dim || a.dim === 'cuenta') return null;
+  return +(a.f / b.f).toFixed(4);
+}
+const pl = (u, n) => (Math.abs(n) === 1 ? u : (UNITS[u]?.plural || u + 's'));
+const fmtN = n => (Math.round(n * 1000) / 1000).toLocaleString('es-GT', { maximumFractionDigits: 3 });
+const Q = n => 'Q' + (Math.round(n * 100) / 100).toLocaleString('es-GT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ---------- Estado ----------
+const PRESETS = {
+  tubo: { nombre:'Tubo PVC 1/2" 160 PSI', codigo:'7401234500017', categoria:'Plomería', base:'metro', precio:12, costo:8.5,
+          pres:[{ unidad:'pieza', eq:6, precio:66, codigo:'7401234500024' }],
+          almacen:{ unidad:'pieza', eq:6 }, demoExist:40 },
+  carne: { nombre:'Carne de res para asar', codigo:'', categoria:'Carnes', base:'libra', precio:28, costo:19,
+          pres:[{ unidad:'kilo', eq:2.2046, precio:null, codigo:'' }],
+          almacen:{ unidad:'caja', eq:90 }, demoExist:131.5 },
+  refresco: { nombre:'Refresco de cola lata 355 ml', codigo:'7501055300013', categoria:'Bebidas', base:'pieza', precio:6, costo:4.1,
+          pres:[{ unidad:'fardo', eq:12, precio:65, codigo:'7501055300020' }],
+          almacen:{ unidad:'fardo', eq:12 }, demoExist:53 },
+  vacio: { nombre:'', codigo:'', categoria:'', base:'', precio:null, costo:null, pres:[], almacen:null, demoExist:null },
+};
+let S;
+function load(k) { S = JSON.parse(JSON.stringify(PRESETS[k])); S.preset = k; S.step = 0; render(); }
+
+function sugerido(p) { return S.precio != null && p.eq ? S.precio * p.eq : null; }
+function precioDe(p) { return p.precio != null && p.precio !== '' ? +p.precio : sugerido(p); }
+
+// ---------- Resumen compartido: "lo que el sistema entendió" ----------
+function renderSum() {
+  const el = document.getElementById('sum');
+  if (!S.base) { el.innerHTML = '<h3>Lo que el sistema entendió</h3><p class="muted">Aún falta la unidad en que se vende.</p>'; return; }
+  const b = S.base, u = UNITS[b];
+  let h = '<h3>Lo que el sistema entendió</h3><ul>';
+  h += `<li><b>${S.nombre || '(sin nombre)'}</b>${S.categoria ? ' · ' + S.categoria : ''}</li>`;
+  h += `<li>Unidad base: <b>${b}</b> ${u.dec ? '(acepta decimales, hasta 3)' : '(solo enteros)'}. Existencias y Costo se llevan en ${pl(b, 2)}.</li>`;
+  if (S.precio != null) h += `<li>Precio: <b>${Q(S.precio)} por ${b}</b>${S.costo != null ? ` · Costo ${Q(S.costo)} · margen ${Math.round((S.precio - S.costo) / S.precio * 100)} %` : ''}</li>`;
+  S.pres.forEach(p => {
+    if (!p.unidad) return;
+    const pr = precioDe(p), sg = sugerido(p);
+    h += `<li>Presentación <b>${p.unidad}</b> = ${fmtN(p.eq || 0)} ${pl(b, p.eq)} · ${pr != null ? Q(pr) : '¿precio?'}`
+       + (p.precio != null && p.precio !== '' && sg != null && Math.abs(pr - sg) > 0.004 ? ` <span class="sug">(calculado ${Q(sg)})</span>` : '')
+       + (p.codigo ? ` · código ${p.codigo}` : '') + '</li>';
+  });
+  if (S.almacen && S.almacen.unidad) h += `<li>Unidad de almacén: <b>${S.almacen.unidad}</b> de ${fmtN(S.almacen.eq || 0)} ${pl(b, S.almacen.eq)} (solo para ver y contar)</li>`;
+  h += '</ul>';
+  // Ejemplos concretos
+  h += '<div class="ex"><b>Así se comporta:</b><ul>';
+  if (u.dec && S.precio) h += `<li>Vender 2.5 ${pl(b, 2)} → ${Q(2.5 * S.precio)} y bajan 2.5 ${pl(b, 2)}.</li>`;
+  if (u.dec && S.precio) h += `<li>"Deme Q20" → ${fmtN(20 / S.precio)} ${pl(b, 2)}.</li>`;
+  if (!u.dec && S.precio) h += `<li>Vender 3 ${pl(b, 3)} → ${Q(3 * S.precio)}. No acepta 2.5 ${pl(b, 2)}.</li>`;
+  S.pres.filter(p => p.unidad && p.eq).forEach(p => {
+    const pr = precioDe(p);
+    h += `<li>Vender 1 ${p.unidad}${pr != null ? ' → ' + Q(pr) : ''} y bajan ${fmtN(p.eq)} ${pl(b, p.eq)}.</li>`;
+  });
+  if (S.almacen && S.almacen.unidad && S.almacen.eq && S.demoExist != null) {
+    const e = S.demoExist, n = Math.floor(e / S.almacen.eq + 1e-9), r = e - n * S.almacen.eq;
+    h += `<li>Existencias ${fmtN(e)} ${pl(b, e)} se ven como <b>${n} ${pl(S.almacen.unidad, n)}${r > 0.0005 ? ' y ' + fmtN(r) + ' ' + (UNITS[b].abbr) : ''}</b>.</li>`;
+  }
+  if (S.costo != null && S.almacen?.eq) h += `<li>Entrada de 1 ${S.almacen.unidad} a ${Q(S.costo * S.almacen.eq)} → Costo ${Q(S.costo)} por ${b}.</li>`;
+  h += '</ul></div>';
+  h += '<details style="margin-top:8px"><summary class="muted">Ver datos guardados</summary><pre>' +
+    JSON.stringify({ nombre:S.nombre, unidadBase:S.base, precio:S.precio, costo:S.costo,
+      presentaciones:S.pres.map(p => ({ unidad:p.unidad, equivalencia:p.eq, precio:precioDe(p), codigo:p.codigo || null })),
+      unidadAlmacen:S.almacen }, null, 2) + '</pre></details>';
+  el.innerHTML = h;
+}
+
+const presetBar = () => `<div class="presets"><span class="muted">Cargar ejemplo:</span>
+  ${['tubo','carne','refresco','vacio'].map(k => `<button data-preset="${k}" ${S.preset===k?'style="border-color:var(--accent);color:var(--accent)"':''}>${{tubo:'Tubo por metro',carne:'Carne por libra',refresco:'Refresco por pieza',vacio:'Vacío'}[k]}</button>`).join('')}</div>`;
+const unitOpts = (sel, list, empty) => (empty ? `<option value="">${empty}</option>` : '') +
+  `<optgroup label="Estándar">${STD.filter(u => !list || list.includes(u)).map(u => `<option ${u===sel?'selected':''}>${u}</option>`).join('')}</optgroup>` +
+  `<optgroup label="Del Negocio">${PROPIAS.filter(u => !list || list.includes(u)).map(u => `<option ${u===sel?'selected':''}>${u}</option>`).join('')}<option value="__nueva">+ Crear unidad…</option></optgroup>`;
+
+// ============ Variante A: formulario único ============
+function VariantA() {
+  const b = S.base;
+  return presetBar() + `<h1>Nuevo producto</h1><p class="muted">Todo en una sola pantalla, por secciones.</p>
+  <h2>1. Datos</h2>
+  <label>Nombre</label><input data-k="nombre" value="${S.nombre}">
+  <div class="row"><div><label>Código de barras</label><input data-k="codigo" value="${S.codigo}" placeholder="Escanee o escriba"></div>
+  <div><label>Categoría</label><input data-k="categoria" value="${S.categoria}"></div></div>
+  <h2>2. Cómo se vende</h2>
+  <div class="row"><div><label>Se vende por (unidad base)</label><select data-k="base" data-full>${unitOpts(b, null, 'Elija…')}</select>
+    ${b ? `<div class="hint">${UNITS[b].dec ? 'Acepta decimales (2.5 ' + pl(b,2) + ')' : 'Solo cantidades enteras'}</div>` : ''}</div>
+  <div><label>Precio por ${b || 'unidad'}</label><input type="number" step="0.01" data-k="precio" data-num data-full value="${S.precio ?? ''}"></div>
+  <div><label>Costo por ${b || 'unidad'} <span class="muted">(solo Dueño)</span></label><input type="number" step="0.01" data-k="costo" data-num value="${S.costo ?? ''}"></div></div>
+  <h2>3. Otras presentaciones <span class="muted">(opcional)</span></h2>
+  <p class="muted" style="margin-top:0">Otras formas de vender lo mismo: la pieza entera, el fardo, el kilo.</p>
+  ${S.pres.length ? `<table class="resp"><thead><tr><th>Presentación</th><th>Trae (${b ? pl(b,2) : 'base'})</th><th>Precio</th><th>Código</th><th></th></tr></thead><tbody>
+  ${S.pres.map((p,i) => `<tr>
+    <td data-l="Presentación"><select data-p="${i}" data-pk="unidad" data-full>${unitOpts(p.unidad, null, 'Elija…')}</select></td>
+    <td data-l="Trae (${b ? pl(b,2) : 'base'})"><input type="number" step="0.001" data-p="${i}" data-pk="eq" data-num data-full value="${p.eq ?? ''}">
+       ${stdEq(p.unidad,b) ? '<div class="hint">conversión estándar</div>' : ''}</td>
+    <td data-l="Precio"><input type="number" step="0.01" data-p="${i}" data-pk="precio" data-num data-full value="${precioDe(p) != null ? +precioDe(p).toFixed(2) : ''}">
+       ${sugerido(p) != null ? `<div class="hint">calculado: ${Q(sugerido(p))}</div>` : ''}</td>
+    <td data-l="Código"><input data-p="${i}" data-pk="codigo" value="${p.codigo || ''}" placeholder="opcional"></td>
+    <td><button class="x" data-delp="${i}" title="Quitar">×</button></td></tr>`).join('')}</tbody></table>` : ''}
+  <button class="link" data-addp>+ Agregar presentación</button>
+  <h2>4. Cómo se guarda en bodega <span class="muted">(opcional)</span></h2>
+  <div class="row"><div><label>Unidad de almacén</label><select data-alm="unidad" data-full>${unitOpts(S.almacen?.unidad, null, 'Ninguna (contar en ' + (b ? pl(b,2) : 'unidad base') + ')')}</select></div>
+  <div><label>Cada una trae (${b ? pl(b,2) : 'base'})</label><input type="number" step="0.001" data-alm="eq" data-num value="${S.almacen?.eq ?? ''}" ${S.almacen?.unidad ? '' : 'disabled'}></div></div>
+  <div class="hint">Solo para ver y contar Existencias ("3 cajas y 12 lb"). En cada Entrada se puede corregir lo que llegó.</div>
+  <div class="nav"><span></span><button class="primary">Guardar producto</button></div>`;
+}
+
+// ============ Variante B: preguntas paso a paso (v2, personalizada) ============
+// Cada pregunta usa el nombre del producto, adivina la respuesta y ofrece solo lo que suele aplicar.
+const ADIVINA = [
+  [/tubo|cable|manguera|cadena|alambre|lazo|tela|malla|cinta/i, 'metro'],
+  [/carne|pollo|res|cerdo|chorizo|clavo|frijol|arroz|az[uú]car|ma[ií]z|queso|tornillo/i, 'libra'],
+  [/pintura|thinner|gasolina|aceite|cloro|diesel/i, 'galón'],
+  [/lasa[nñ]a|pizza|pastel|pie\b|almuerzo|plato/i, 'porción'],
+];
+const adivinar = n => (ADIVINA.find(([r]) => r.test(n || '')) || [0, 'pieza'])[1];
+const FRECUENTES = ['pieza', 'metro', 'libra', 'galón', 'porción']; // en el real: las que más usa este Negocio
+// Otras formas de vender que se ofrecen según la Unidad base. eq fijo = conversión estándar o costumbre (quintal = 100 lb).
+const OTRAS = {
+  metro: [{ u:'pieza', q:'la pieza entera', eq:6, ask:true }, { u:'rollo', q:'el rollo', eq:100, ask:true }, { u:'pie', q:'por pie' }],
+  libra: [{ u:'kilo', q:'por kilo' }, { u:'onza', q:'por onza' }, { u:'quintal', q:'el quintal', eq:100 }, { u:'caja', q:'la caja cerrada', eq:50, ask:true }],
+  pieza: [{ u:'fardo', q:'el fardo', eq:12, ask:true }, { u:'caja', q:'la caja', eq:24, ask:true }, { u:'docena', q:'la docena', eq:12 }],
+  'galón': [{ u:'litro', q:'por litro' }, { u:'cubeta', q:'la cubeta', eq:5, ask:true }],
+  'porción': [{ u:'bandeja', q:'la bandeja entera', eq:12, ask:true }],
+};
+UNITS.quintal = { dim:null, dec:false, plural:'quintales', abbr:'qq', propia:true };
+UNITS.cubeta = { dim:null, dec:false, plural:'cubetas', abbr:'cubeta', propia:true };
+const corto = () => (S.nombre || 'el producto').split(' ').slice(0, 2).join(' ');
+const art = u => (['pieza','libra','onza','caja','docena','bandeja','porción','cubeta','pulgada'].includes(u) ? 'la' : 'el');
+function eqDe(o) { return stdEq(o.u, S.base) ?? o.eq; }
+const BSTEPS = ['Producto', 'Cómo lo vende', 'Otras formas', 'Precios', 'Cómo le llega', 'Cuánto tiene', 'Listo'];
+function VariantB() {
+  const b = S.base, st = S.step, N = BSTEPS.length, nm = corto();
+  let h = presetBar() + `<div class="steps">${BSTEPS.map((_, i) => `<div class="${i<=st?'on':''}"></div>`).join('')}</div><span class="muted">Paso ${st+1} de ${N} · ${BSTEPS[st]}</span>`;
+  if (st === 0) h += `<div class="q">¿Qué producto va a agregar?</div>
+    <input data-k="nombre" value="${S.nombre}" placeholder="Ej. Tubo PVC 1/2&quot;" style="font-size:20px">
+    <div class="hint">O escanee su código de barras.</div>`;
+  if (st === 1) {
+    const g = adivinar(S.nombre);
+    h += `<div class="q">¿Cómo vende ${nm}?</div>
+      <div class="choices">${[...new Set([g, ...FRECUENTES])].map(u => `<button class="choice ${u===b?'sel':''}" data-base="${u}">Por ${u}${u===g?'<small>sugerido</small>':`<small>${UNITS[u].dec?'acepta 2.5':'solo enteros'}</small>`}</button>`).join('')}
+      <button class="choice" data-otra><big>…</big>Otra unidad</button></div>
+      ${S.otra ? `<label>Otra unidad</label><select data-k="base" data-full>${unitOpts(b, null, 'Elija…')}</select>` : ''}
+      ${b ? `<div class="hint">Así contará lo que tiene: en ${pl(b,2)}.</div>` : ''}`;
+  }
+  if (st === 2) {
+    const ops = OTRAS[b] || [];
+    h += `<div class="q">¿También vende ${nm} de otra forma?</div><p class="muted">Toque las que use. Si no, siga.</p>`;
+    h += ops.map(o => { const i = S.pres.findIndex(p => p.unidad === o.u), on = i >= 0;
+      return `<div class="card" style="margin:8px 0;padding:12px;${on?'border:2px solid var(--accent)':''}">
+        <button class="link" style="font-size:17px" data-toggle="${o.u}">${on?'☑':'☐'} Sí, ${o.q}</button>
+        ${on && o.ask ? `<div class="row" style="align-items:center;margin-top:6px"><span style="flex:0 0 auto">¿Cuántos ${pl(b,2)} trae ${art(o.u)} ${o.u}?</span><input type="number" step="0.001" style="max-width:120px" data-p="${i}" data-pk="eq" data-num data-full value="${S.pres[i].eq ?? ''}"></div>` : ''}
+        ${on && !o.ask ? `<div class="hint">1 ${o.u} = ${fmtN(eqDe(o))} ${pl(b, eqDe(o))}, ya calculado.</div>` : ''}</div>`; }).join('');
+    const extra = S.pres.map((p, i) => [p, i]).filter(([p]) => !ops.some(o => o.u === p.unidad));
+    h += extra.map(([p, i]) => `<div class="card" style="margin:8px 0;padding:12px"><div class="row" style="align-items:end">
+      <div><label>También por</label><select data-p="${i}" data-pk="unidad" data-full>${unitOpts(p.unidad, null, 'Elija…')}</select></div>
+      <div><label>¿Cuántos ${pl(b,2)} trae?</label><input type="number" step="0.001" data-p="${i}" data-pk="eq" data-num data-full value="${p.eq ?? ''}"></div>
+      <div style="flex:0;min-width:auto"><button class="x" data-delp="${i}">×</button></div></div></div>`).join('');
+    h += `<button class="link" data-addp>+ Otra forma que no aparece</button>`;
+  }
+  if (st === 3) {
+    h += `<div class="q">¿A cuánto vende ${nm}?</div>
+      <div class="sent">${art(b)} ${b} a Q<input class="n" type="number" step="0.01" data-k="precio" data-num data-full value="${S.precio ?? ''}"></div>`;
+    S.pres.forEach((p, i) => { if (!p.unidad) return; const sg = sugerido(p);
+      h += `<div class="sent">${art(p.unidad)} ${p.unidad} (${fmtN(p.eq||0)} ${UNITS[b].abbr}) a Q<input class="n" type="number" step="0.01" data-p="${i}" data-pk="precio" data-num data-full value="${precioDe(p) != null ? +precioDe(p).toFixed(2) : ''}">
+        ${sg != null && Math.abs(precioDe(p) - sg) > 0.004 ? `<span class="sug">al precio normal serían ${Q(sg)}</span>` : (sg != null ? '<span class="hint">calculado; cámbielo si da precio por mayor</span>' : '')}</div>`; });
+  }
+  if (st === 4) {
+    const opts = S.pres.map(p => p.unidad).filter(u => u && !stdEq(u, b));
+    h += `<div class="q">¿Cómo le llega ${nm} del proveedor?</div><div class="choices">
+      <button class="choice ${!S.almacen?'sel':''}" data-almnone>Suelto<small>por ${b}</small></button>
+      ${opts.map(u => `<button class="choice ${S.almacen?.unidad===u?'sel':''}" data-almu="${u}">En ${pl(u,2)}<small>de ${fmtN(S.pres.find(p=>p.unidad===u).eq||0)} ${UNITS[b].abbr}</small></button>`).join('')}
+      ${opts.includes('caja') ? '' : `<button class="choice ${S.almacen?.unidad==='caja'?'sel':''}" data-almu="caja">En cajas<small>diga de cuánto</small></button>`}</div>
+      ${S.almacen && !opts.includes(S.almacen.unidad) ? `<div class="sent">Cada ${S.almacen.unidad} trae <input class="n" type="number" step="0.001" data-alm="eq" data-num data-full value="${S.almacen.eq ?? ''}"> ${pl(b,2)}</div><div class="hint">Si varía (como la carne), ponga lo normal; al recibir se corrige.</div>` : ''}
+      ${(() => { const cu = S.almacen?.unidad || b, ce = S.almacen?.eq || 1;
+         return `<div class="sent">¿Cuánto le cuesta ${art(cu)} ${cu}? Q<input class="n" type="number" step="0.01" data-costoen="${ce}" data-num data-full value="${S.costo != null ? +(S.costo*ce).toFixed(2) : ''}"><span class="hint">solo lo ve el Dueño${S.costo != null && ce !== 1 ? ` · sale a ${Q(S.costo)} por ${b}` : ''}</span></div>`; })()}`;
+  }
+  if (st === 5) {
+    const a = S.almacen;
+    h += `<div class="q">¿Cuánto ${nm} tiene ahora?</div><p class="muted">Opcional. Queda como Entrada inicial.</p>
+      <div class="sent">${a && a.eq ? `<input class="n" type="number" step="1" data-ex="n" value="${S.exN ?? ''}"> ${pl(a.unidad,2)} y ` : ''}<input class="n" type="number" step="0.001" data-ex="r" value="${S.exR ?? ''}"> ${pl(b,2)}</div>
+      ${S.demoExist != null ? `<div class="hint">Total: ${fmtN(S.demoExist)} ${pl(b, S.demoExist)}</div>` : ''}`;
+  }
+  if (st === 6) {
+    h += `<div class="q">Listo: así queda ${nm}</div><div class="sent" style="display:block;font-size:17px">
+      Vende ${S.nombre} por <b>${b}</b> a <b>${S.precio != null ? Q(S.precio) : '¿?'}</b>${S.pres.filter(p=>p.unidad).map(p => `, ${art(p.unidad)} <b>${p.unidad}</b> de ${fmtN(p.eq||0)} ${UNITS[b].abbr} a <b>${precioDe(p)!=null?Q(precioDe(p)):'¿?'}</b>`).join('')}.
+      ${S.almacen ? `Le llega en ${pl(S.almacen.unidad,2)} de ${fmtN(S.almacen.eq||0)} ${UNITS[b].abbr}.` : ''} ${S.demoExist != null ? `Tiene ${fmtN(S.demoExist)} ${UNITS[b].abbr}.` : ''}</div>
+      <p class="muted">Para cambiar algo después se abre la variante C.</p>`;
+  }
+  h += `<div class="nav"><button data-back ${st===0?'disabled':''}>‹ Atrás</button>${st<N-1 ? `<button class="primary" data-next>${st===2 && !S.pres.length ? 'No, solo por ' + b + ' ›' : st===5 && S.demoExist == null ? 'Omitir ›' : 'Siguiente ›'}</button>` : '<button class="primary">Guardar producto</button>'}</div>`;
+  return h;
+}
+
+// ============ Variante C: frases + vista de caja ============
+function VariantC() {
+  const b = S.base;
+  let h = presetBar() + `<h1>Nuevo producto</h1><p class="muted">Complete las frases. Abajo ve cómo aparecerá en la caja.</p>
+  <div class="sent">Vendo <input class="w" data-k="nombre" value="${S.nombre}" placeholder="nombre del producto"> por
+    <select data-k="base" data-full>${unitOpts(b, null, 'unidad…')}</select> a Q<input class="n" type="number" step="0.01" data-k="precio" data-num data-full value="${S.precio ?? ''}"> ${b ? 'el ' + b : ''}.</div>
+  <div class="sent" style="font-size:15px">Me cuesta Q<input class="n" type="number" step="0.01" data-k="costo" data-num value="${S.costo ?? ''}"> ${b ? 'el ' + b : ''} · Código <input class="w" data-k="codigo" value="${S.codigo}" placeholder="escanee"> · Categoría <input class="w" data-k="categoria" value="${S.categoria}"></div>`;
+  S.pres.forEach((p,i) => { h += `<div class="sent">También vendo por <select data-p="${i}" data-pk="unidad" data-full>${unitOpts(p.unidad, null, 'unidad…')}</select>, que trae
+    <input class="n" type="number" step="0.001" data-p="${i}" data-pk="eq" data-num data-full value="${p.eq ?? ''}"> ${b ? pl(b,2) : ''}, a Q<input class="n" type="number" step="0.01" data-p="${i}" data-pk="precio" data-num data-full value="${precioDe(p) != null ? +precioDe(p).toFixed(2) : ''}">
+    ${sugerido(p) != null && Math.abs(precioDe(p) - sugerido(p)) > 0.004 ? `<span class="sug">(al precio normal serían ${Q(sugerido(p))})</span>` : ''}
+    <button class="x" data-delp="${i}">×</button></div>`; });
+  h += `<button class="link" data-addp>+ También lo vendo de otra forma</button>`;
+  h += S.almacen ? `<div class="sent">Lo guardo en <select data-alm="unidad" data-full>${unitOpts(S.almacen.unidad, null, '')}</select> de <input class="n" type="number" step="0.001" data-alm="eq" data-num value="${S.almacen.eq ?? ''}"> ${b ? pl(b,2) : ''}. <button class="x" data-almnone>×</button></div>`
+                 : `<br><button class="link" data-almu="caja">+ Lo guardo en cajas, fardos o rollos</button>`;
+  // Vista de caja
+  if (b && S.precio) {
+    h += `<div class="pos"><div class="bar">Así lo verá el Cajero al buscar "${(S.nombre||'').split(' ')[0] || 'producto'}"</div><div class="btns">
+      <button><b>${S.nombre || 'Producto'}</b><small>${Q(S.precio)} / ${b}${UNITS[b].dec ? ' · pida cantidad o monto' : ''}</small></button>
+      ${S.pres.filter(p=>p.unidad).map(p => `<button><b>${S.nombre || 'Producto'} · ${p.unidad}</b><small>${precioDe(p)!=null?Q(precioDe(p)):''} · ${fmtN(p.eq||0)} ${UNITS[b].abbr}${p.codigo ? ' · 🏷 propio' : ''}</small></button>`).join('')}
+    </div></div>`;
+  }
+  h += `<div class="nav"><span></span><button class="primary">Guardar producto</button></div>`;
+  return h;
+}
+
+// ---------- Render y eventos ----------
+const VARIANTS = { A:['Formulario único', VariantA], B:['Primer ingreso: paso a paso', VariantB], C:['Editar: frases + vista de caja', VariantC] };
+const KEYS = Object.keys(VARIANTS);
+let V = (new URLSearchParams(location.search).get('variant') || location.hash.slice(1)).toUpperCase(); if (!VARIANTS[V]) V = 'A';
+function render() {
+  document.getElementById('main').innerHTML = VARIANTS[V][1]();
+  document.getElementById('swl').textContent = V + ' (' + VARIANTS[V][0] + ')';
+  renderSum();
+}
+function go(d) { V = KEYS[(KEYS.indexOf(V) + d + KEYS.length) % KEYS.length]; try { const u = new URL(location); u.searchParams.delete('variant'); u.hash = V.toLowerCase(); history.replaceState(null, '', u); } catch (e) {} render(); }
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+document.addEventListener('keydown', e => { if (e.target.closest('input,select,textarea,[contenteditable]')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+
+function readVal(t) { return t.dataset.num !== undefined ? (t.value === '' ? null : +t.value) : t.value; }
+function applyInput(t) {
+  if (t.value === '__nueva') { t.value = ''; const h=document.createElement('div'); h.className='hint'; h.textContent='En el producto real aquí se abre "Crear unidad": nombre y si acepta decimales.'; t.after(h); return; }
+  const v = readVal(t);
+  if (t.dataset.k) { S[t.dataset.k] = v; if (t.dataset.k === 'base') S.pres.forEach(p => { const e = stdEq(p.unidad, v); if (e) p.eq = e; }); }
+  if (t.dataset.p !== undefined) { const p = S.pres[+t.dataset.p], k = t.dataset.pk;
+    if (k === 'precio') p.precio = (v != null && sugerido(p) != null && Math.abs(v - sugerido(p)) < 0.005) ? null : v; else p[k] = v;
+    if (k === 'unidad') { const e = stdEq(v, S.base); if (e) p.eq = e; } }
+  if (t.dataset.costoen) S.costo = v == null ? null : v / +t.dataset.costoen;
+  if (t.dataset.ex) { S[t.dataset.ex === 'n' ? 'exN' : 'exR'] = v === '' ? null : +v; const n = S.exN || 0, r = S.exR || 0; S.demoExist = (S.exN == null && S.exR == null) ? null : n * (S.almacen?.eq || 0) + r; }
+  if (t.dataset.alm) { if (t.dataset.alm === 'unidad') S.almacen = v ? { unidad:v, eq: S.pres.find(p=>p.unidad===v)?.eq ?? stdEq(v,S.base) ?? S.almacen?.eq ?? null } : null; else if (S.almacen) S.almacen.eq = v; }
+}
+document.addEventListener('input', e => { const t = e.target; if (!t.closest('#main') || t.tagName === 'SELECT') return; applyInput(t); renderSum(); });
+document.addEventListener('change', e => { const t = e.target; if (!t.closest('#main')) return; applyInput(t); render(); });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !t.closest('#main')) return; const d = t.dataset;
+  if (d.preset) return load(d.preset);
+  if (d.addp !== undefined) S.pres.push({ unidad:'', eq:null, precio:null, codigo:'' });
+  if (d.delp !== undefined) S.pres.splice(+d.delp, 1);
+  if (d.next !== undefined) S.step = Math.min(BSTEPS.length - 1, S.step + 1);
+  if (d.back !== undefined) S.step = Math.max(0, S.step - 1);
+    if (d.base) { S.base = d.base; S.otra = false; S.pres = S.pres.filter(p => (OTRAS[d.base]||[]).some(o => o.u === p.unidad)); if (S.almacen && !S.pres.some(p=>p.unidad===S.almacen.unidad)) S.almacen = null; }
+  if (d.otra !== undefined) S.otra = true;
+  if (d.toggle) { const i = S.pres.findIndex(p => p.unidad === d.toggle); if (i >= 0) S.pres.splice(i, 1); else { const o = OTRAS[S.base].find(o => o.u === d.toggle); S.pres.push({ unidad:o.u, eq:eqDe(o), precio:null, codigo:'' }); } }
+  if (d.almnone !== undefined) S.almacen = null;
+  if (d.almu) S.almacen = { unidad:d.almu, eq: S.pres.find(p=>p.unidad===d.almu)?.eq ?? (S.almacen?.unidad===d.almu ? S.almacen.eq : null) };
+  render();
+});
+load('tubo');
+</script>
+</body>
+</html>
