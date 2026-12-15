@@ -11,7 +11,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 - Dominio: punto de venta y control de inventario para negocios pequeños de 1 a 3 personas. Diseño genérico (no pensado para un solo giro), pero la ferretería es la prueba difícil: vender tubo por metro, clavo por libra y llave por pieza.
 - Vocabulario: usar los términos de `CONTEXT.md` (Negocio, Cliente, Venta, Ticket, Factura, Unidad de medida, Cantidad, Existencias, Entrada, Ajuste, Fiado, Saldo, Abono…).
 - Skills a consultar: `grilling` + `domain-modeling` en tickets de conversación; `prototype` en tickets de prototipo; `research` en tickets de investigación.
-- Preferencias: "configurable pero sencillo". Ante la duda, menos opciones. Debe funcionar en celular, tablet y computadora.
+- Preferencias: "configurable pero sencillo". Ante la duda, menos opciones. Debe funcionar en celular, tablet y computadora. Todo texto de pantalla y del Ticket es traducible (multiidioma desde el inicio; el MVP sale en español).
 - Ya decidido al trazar el mapa:
   - País de lanzamiento: Guatemala.
   - El MVP no emite Factura: el Negocio la emite fuera del POS y el POS le facilita los datos y el seguimiento. La Venta queda preparada para certificarse después (ver ticket 13).
@@ -33,6 +33,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 - [Modelo de unidades de medida y conversión compra/venta](issues/02-modelo-unidades-y-conversion.md): una Unidad base fija por Producto para Existencias y Costo; Unidad de almacén opcional para ver y contar ("3 cajas y 12 lb"); Presentaciones con Equivalencia, precio propio y código de barras; unidades estándar predefinidas y propias del Negocio; hasta 3 decimales según la unidad; venta por monto; la Entrada usa cualquier unidad del Producto y corrige la Equivalencia real.
 - [Prototipo: dar de alta un producto con conversión](issues/03-prototipo-alta-producto.md): asistente de 7 pasos personalizados para el primer ingreso y pantalla de frases con vista de caja para editar; solo nombre, Unidad base y precio son obligatorios; Costo preguntado por la unidad en que llega; Existencias iniciales opcionales; se agrega el quintal (100 lb).
 - [Qué funciona sin internet](issues/04-alcance-sin-internet.md): sin conexión se vende (contado y Fiado a Clientes registrados), se reciben Abonos y se entrega el Ticket; lo demás pide conexión. Sin límite de tiempo, aviso a las 24 h. Se vende en negativo. La Venta conserva el precio cobrado. Cada Caja numera sus Tickets. Primer uso e inicio de sesión con internet, luego PIN. Comprobante de pago configurable por método de pago.
+- [Plataforma: PWA o app nativa](issues/06-plataforma-pwa-o-nativa.md): app nativa con Flutter, un solo código. Sale primero en Android (Google Play) y Windows (Microsoft Store); iPhone/iPad y Mac después. Imprime directo por Bluetooth, USB o red. Sin versión web ni code push en el MVP. Las reglas sin internet del ticket 04 no cambian. Preparada para varios idiomas desde el inicio; el MVP sale en español.
 
 ## Not yet specified
 
