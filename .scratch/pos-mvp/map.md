@@ -27,6 +27,8 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 
 ## Decisions so far
 
+- [Qué permite un navegador en el celular: sin conexión e impresoras térmicas](issues/05-capacidades-navegador-movil.md): una PWA funciona sin conexión en todo lado (en iPhone los datos locales pueden borrarse, así que solo sirven como caché y cola); imprime en térmica desde la web en Android y computadoras, pero en iPhone no, salvo AirPrint, impresoras de red o una app nativa.
+
 ## Not yet specified
 
 - **Reportes**: qué necesita ver el Dueño (ventas del día, más vendidos, margen, existencias bajas, Saldos de Fiado) y desde dónde.
