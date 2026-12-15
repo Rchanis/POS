@@ -1,7 +1,7 @@
 # Prototipo: pantalla de caja y opciones de diseño
 
 Type: prototype
-Status: open
+Status: claimed
 Blocked by: 02
 
 ## Question
