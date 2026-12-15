@@ -1,7 +1,7 @@
 # Plataforma: PWA o app nativa
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 04, 05
 
 ## Question
