@@ -1,7 +1,7 @@
 # Qué permite un navegador en el celular: sin conexión e impresoras térmicas
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question

@@ -1,7 +1,7 @@
 # Qué exige Guatemala para vender sin factura y qué guardar para emitir FEL después
 
 Type: research
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
