@@ -1,7 +1,7 @@
 # ¿La FEL sigue fuera del MVP?
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: —
 
 ## Question
