@@ -14,7 +14,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 - Preferencias: "configurable pero sencillo". Ante la duda, menos opciones. Debe funcionar en celular, tablet y computadora.
 - Ya decidido al trazar el mapa:
   - País de lanzamiento: Guatemala.
-  - El MVP vende sin Factura, pero deja la Venta preparada para certificarla después.
+  - El MVP vende sin Factura, pero deja la Venta preparada para certificarla después. **En revisión** por el ticket 13 (la ley obliga a facturar).
   - La Cantidad admite decimales y la Unidad de medida es configurable.
   - El MVP incluye conversión entre la unidad en que se compra y la unidad en que se vende.
   - Debe poder vender sin internet.
@@ -27,6 +27,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 
 ## Decisions so far
 
+- [Qué exige Guatemala para vender sin factura y qué guardar para emitir FEL después](issues/01-requisitos-guatemala-sin-factura.md): por ley hay que facturar (FEL) todas las ventas, salvo que el Pequeño Contribuyente puede juntar las menores de Q50 en una factura diaria; el IVA del 12 % va incluido en el precio; lista de campos que deben guardar la Venta y el Negocio. Reabre el alcance: ver el ticket 13.
 - [Qué permite un navegador en el celular: sin conexión e impresoras térmicas](issues/05-capacidades-navegador-movil.md): una PWA funciona sin conexión en todo lado (en iPhone los datos locales pueden borrarse, así que solo sirven como caché y cola); imprime en térmica desde la web en Android y computadoras, pero en iPhone no, salvo AirPrint, impresoras de red o una app nativa.
 
 ## Not yet specified
@@ -39,7 +40,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 
 ## Out of scope
 
-- Certificar Facturas (FEL): va en un mapa posterior, como complemento de pago.
+- Certificar Facturas (FEL): va en un mapa posterior, como complemento de pago. **En revisión**: ver el ticket 13.
 - Varias sucursales por Negocio: el MVP es una sola sucursal.
 - Proveedores y órdenes de compra.
 - Cobro automático de la suscripción (pasarela de pagos, planes de autoservicio).
