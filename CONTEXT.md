@@ -44,6 +44,22 @@ _Avoid_: Artículo, ítem, SKU
 La unidad en la que se expresa una Cantidad de un Producto: pieza, metro, kilo, libra, porción, etc.
 _Avoid_: Medida, presentación, UM
 
+**Unidad base**:
+La Unidad de medida en la que un Producto lleva sus Existencias y su Costo; es también su unidad de venta principal.
+_Avoid_: Unidad principal, unidad de inventario
+
+**Unidad de almacén**:
+Unidad opcional de un Producto, con su Equivalencia, para ver y contar sus Existencias (162 lb = "3 cajas y 12 lb").
+_Avoid_: Empaque, bulto
+
+**Presentación**:
+Otra forma de vender un Producto, con su propia Unidad de medida, Equivalencia y precio (la pieza de 6 m de un tubo que se vende por metro).
+_Avoid_: Variante, empaque, unidad de venta secundaria
+
+**Equivalencia**:
+Cuántas Unidades base hay en una unidad de almacén, de Presentación o de compra (1 caja = 50 lb).
+_Avoid_: Factor, conversión
+
 **Cantidad**:
 Cuánto de un Producto, expresado en su Unidad de medida; puede llevar decimales (2.5 metros).
 _Avoid_: Unidades, piezas (cuando no lo son)
