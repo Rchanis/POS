@@ -27,6 +27,7 @@ class ApiFalsa implements ApiPos {
   List<Map<String, Object?>> usuarios = [];
   int entradas = 0;
   bool altaRapidaAlVender = false;
+  bool limiteFiadoBloquea = false;
   List<Map<String, Object?>> clientes = [];
   final pinesCambiados = <String, String>{};
 
@@ -113,7 +114,7 @@ class ApiFalsa implements ApiPos {
       final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
       return {
         'marca': cambios.isEmpty ? desde : cambios.last.marca,
-        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen, 'datosFiscales': datosFiscales, 'metodosPago': metodosPago, 'altaRapidaAlVender': altaRapidaAlVender},
+        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen, 'datosFiscales': datosFiscales, 'metodosPago': metodosPago, 'altaRapidaAlVender': altaRapidaAlVender, 'limiteFiadoBloquea': limiteFiadoBloquea},
         'dispositivo': {
           'id': dispositivo.id,
           'tipo': dispositivo.tipo,

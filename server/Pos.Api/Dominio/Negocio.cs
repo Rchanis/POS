@@ -24,6 +24,9 @@ public sealed record Configuracion
 
     /// <summary>Si está encendido, el Cajero hace el Alta rápida con Autorización del Dueño. Viene apagado.</summary>
     public bool AltaRapidaAlVender { get; init; }
+
+    /// <summary>Al pasar el Límite de Fiado: false avisa (por defecto), true bloquea la parte fiada que lo pasa.</summary>
+    public bool LimiteFiadoBloquea { get; init; }
 }
 
 /// <summary>Un método de pago: si está encendido y si pide Comprobante de pago.</summary>

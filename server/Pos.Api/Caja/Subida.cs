@@ -19,6 +19,8 @@ public sealed class OperacionInvalida(string motivo) : Exception(motivo);
 public sealed record OperacionAltaRapida(
     Guid ProductoId, string? Nombre, decimal? Precio, string? UnidadBase, string? Codigo, Guid UsuarioId, Guid? AutorizadoPor);
 
+public sealed record OperacionActivarFiado(Guid ClienteId, Guid AutorizadoPor);
+
 public sealed record RespuestaSubida(List<Guid> Aceptadas, List<Rechazo> Rechazadas, List<Aviso> Avisos);
 
 /// <summary>
@@ -66,6 +68,9 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
             });
             respuesta.Aceptadas.Add(operacion.Id);
         }
+        // Los avisos quedan guardados para el Dueño, además de volver a la Caja.
+        foreach (var aviso in respuesta.Avisos)
+            await repos.Avisos.Guardar(negocioId, new AvisoGuardado { Id = Guid.NewGuid(), Codigo = aviso.Codigo, Mensaje = aviso.Mensaje, Fecha = reloj.GetUtcNow() });
         return respuesta;
     }
 
@@ -76,6 +81,7 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
         "movimientoEfectivo" => RegistrarMovimiento,
         "corteCaja" => Cortar,
         "altaRapida" => AltaRapida,
+        "activarFiado" => ActivarFiado,
         _ => null,
     };
 
@@ -154,12 +160,27 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
         if (!cliente.PuedeFiar)
             avisos.Add(new Aviso("fiado_sin_permiso", $"Se le fió a {cliente.Nombre}, que no tiene \"Puede fiar\"."));
         cliente = cliente with { Saldo = cliente.Saldo + fiado, SaldoAl = reloj.GetUtcNow() };
+        if (cliente.LimiteFiado is { } limite && cliente.Saldo > limite)
+            avisos.Add(new Aviso("sobre_limite",
+                $"{cliente.Nombre} quedó en Q{cliente.Saldo:0.00}, sobre su Límite de Q{limite:0.00}" +
+                (venta.Marcas.Contains("autorizada sobre el límite") ? " (autorizada sobre el límite)." : ".")));
         await repos.Clientes.Guardar(negocioId, cliente);
         await repos.Cuentas.Guardar(negocioId, new MovimientoDeCuenta
         {
             Id = Guid.NewGuid(), ClienteId = clienteId, Tipo = "fiado", Monto = fiado, SaldoDespues = cliente.Saldo,
             ReferenciaId = venta.Id, Numero = venta.Numero, FechaHora = venta.FechaHora,
         });
+    }
+
+    /// <summary>El Dueño activó "Puede fiar" con su PIN en la Caja, también sin conexión.</summary>
+    private async Task ActivarFiado(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)
+    {
+        var activar = Leer<OperacionActivarFiado>(datos);
+        if (await repos.Clientes.Obtener(negocioId, activar.ClienteId) is not { } cliente)
+            throw new OperacionInvalida("El Cliente no existe.");
+        if (await repos.Usuarios.Obtener(activar.AutorizadoPor) is not { Rol: Rol.Dueno } dueno || dueno.NegocioId != negocioId)
+            throw new OperacionInvalida("Solo un Dueño autoriza el Fiado.");
+        await repos.Clientes.Guardar(negocioId, cliente with { PuedeFiar = true });
     }
 
     /// <summary>Alta rápida hecha en la Caja (también sin conexión): nombre, precio y Unidad base; el id lo puso la Caja.</summary>

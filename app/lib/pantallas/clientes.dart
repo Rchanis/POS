@@ -16,6 +16,54 @@ class PantallaClientes extends StatefulWidget {
 
 class _PantallaClientesState extends State<PantallaClientes> {
   late Future<List<Map<String, Object?>>> _clientes = _cargar();
+  bool? _bloquea;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api.get('').then((n) {
+      if (mounted) setState(() => _bloquea = (n as Map<String, Object?>)['limiteFiadoBloquea'] as bool? ?? false);
+    }, onError: (_) {});
+  }
+
+  Future<void> _cambiarBloqueo(bool valor) async {
+    final t = Textos.of(context);
+    try {
+      await widget.api.put('/ajustes', {'limiteFiadoBloquea': valor});
+      setState(() => _bloquea = valor);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
+
+  Future<void> _ponerLimite(Map<String, Object?> cliente) async {
+    final t = Textos.of(context);
+    final actual = cliente['limiteFiado'] as num?;
+    final campo = TextEditingController(text: actual?.toStringAsFixed(2) ?? '');
+    final limite = await showDialog<(double?,)>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${t.limiteFiado}: ${cliente['nombre']}'),
+        content: TextField(
+          controller: campo,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(prefixText: 'Q', hintText: t.sinLimite),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+          FilledButton(onPressed: () => Navigator.pop(context, (double.tryParse(campo.text.trim()),)), child: Text(t.guardar)),
+        ],
+      ),
+    );
+    if (limite == null) return;
+    try {
+      await widget.api.put('/clientes/${cliente['id']}/limite', {'limite': limite.$1});
+      setState(() => _clientes = _cargar());
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
 
   Future<List<Map<String, Object?>>> _cargar() async =>
       (await widget.api.get('/clientes') as List<Object?>).cast<Map<String, Object?>>();
@@ -42,12 +90,26 @@ class _PantallaClientesState extends State<PantallaClientes> {
           final clientes = estado.data;
           if (clientes == null) return const Center(child: CircularProgressIndicator());
           return ListView(children: [
-            for (final c in clientes)
+            if (_bloquea case final bloquea?)
               SwitchListTile(
-                value: c['puedeFiar'] == true,
+                value: bloquea,
+                title: Text(t.limiteFiadoBloquea),
+                subtitle: Text(t.limiteFiadoBloqueaDetalle),
+                onChanged: _cambiarBloqueo,
+              ),
+            for (final c in clientes)
+              ListTile(
                 title: Text(c['nombre'] as String),
-                subtitle: Text('${c['telefono']} · ${t.puedeFiar} · Q${((c['saldo'] as num?) ?? 0).toStringAsFixed(2)}'),
-                onChanged: (v) => _puedeFiar(c, v),
+                subtitle: Text([
+                  c['telefono'],
+                  'Q${((c['saldo'] as num?) ?? 0).toStringAsFixed(2)}',
+                  '${t.limiteFiado}: ${(c['limiteFiado'] as num?) == null ? t.sinLimite : 'Q${(c['limiteFiado'] as num).toStringAsFixed(2)}'}',
+                ].join(' · ')),
+                onTap: () => _ponerLimite(c),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(t.puedeFiar),
+                  Switch(value: c['puedeFiar'] == true, onChanged: (v) => _puedeFiar(c, v)),
+                ]),
               ),
           ]);
         },

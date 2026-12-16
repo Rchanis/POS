@@ -10,6 +10,8 @@ namespace Pos.Api.Clientes;
 /// </summary>
 public sealed record PedidoPuedeFiar(bool? PuedeFiar);
 
+public sealed record PedidoLimite(decimal? Limite);
+
 public sealed record PedidoCliente(string? Nombre, string? Telefono, string? NitCui, string? Nota, bool CrearAunqueSeRepita = false);
 
 /// <summary>Clientes: los registra el Cajero o el Dueño, con conexión, y bajan a la Caja.</summary>
@@ -48,6 +50,19 @@ public static class RutasDeClientes
             await repos.Clientes.Guardar(negocioId, cliente with { PuedeFiar = puede });
             return Results.NoContent();
         }).SoloDueno();
+
+        // Límite de Fiado opcional (null lo quita). Solo el Dueño.
+        clientes.MapPut("/{clienteId:guid}/limite", async (Guid negocioId, Guid clienteId, PedidoLimite pedido, IRepositorios repos) =>
+        {
+            if (pedido.Limite is < 0) return Errores.Invalido("limite_invalido", "El Límite no puede ser negativo.");
+            if (await repos.Clientes.Obtener(negocioId, clienteId) is not { } cliente) return Errores.NoEncontrado("el Cliente");
+            await repos.Clientes.Guardar(negocioId, cliente with { LimiteFiado = pedido.Limite });
+            return Results.NoContent();
+        }).SoloDueno();
+
+        // Avisos que dejó la sincronización, del más nuevo al más viejo.
+        rutas.GrupoDelNegocio().MapGet("/avisos", async (Guid negocioId, IRepositorios repos) =>
+            Results.Ok((await repos.Avisos.Todos(negocioId)).Reverse().Take(200))).SoloDueno();
 
         clientes.MapPut("/{clienteId:guid}", async (Guid negocioId, Guid clienteId, PedidoCliente pedido, IRepositorios repos) =>
         {

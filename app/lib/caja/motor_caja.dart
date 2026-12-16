@@ -87,6 +87,7 @@ class ConfiguracionCaja {
     this.datosFiscales,
     this.metodosPago = const [MetodoPago(nombre: Pago.metodoEfectivo, encendido: true, pideComprobante: false)],
     this.altaRapidaAlVender = false,
+    this.limiteFiadoBloquea = false,
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -99,7 +100,11 @@ class ConfiguracionCaja {
           for (final m in (j['metodosPago'] as List<Object?>? ?? const []).cast<Map<String, Object?>>()) MetodoPago.deJson(m),
         ],
         altaRapidaAlVender: j['altaRapidaAlVender'] as bool? ?? false,
+        limiteFiadoBloquea: j['limiteFiadoBloquea'] as bool? ?? false,
       );
+
+  /// Al pasar el Límite de Fiado: false avisa, true bloquea la parte que lo pasa (solo con conexión).
+  final bool limiteFiadoBloquea;
 
   /// El Cajero puede hacer Alta rápida con Autorización del Dueño.
   final bool altaRapidaAlVender;
@@ -126,6 +131,7 @@ class ConfiguracionCaja {
         'datosFiscales': datosFiscales?.aJson(),
         'metodosPago': [for (final m in metodosPago) m.aJson()],
         'altaRapidaAlVender': altaRapidaAlVender,
+        'limiteFiadoBloquea': limiteFiadoBloquea,
       };
 }
 
@@ -187,14 +193,30 @@ class MotorCaja {
 
   /// Sube la cola y baja los cambios del servidor. Sin conexión no falla: devuelve `conectado: false`.
   Future<ResultadoSincronizacion> sincronizar() async {
+    final intento = ++_intentos;
     try {
       await _subir();
       await _bajar();
       await _anotarSincronizacion();
+      _anotarConexion(intento, true);
       return const ResultadoSincronizacion(conectado: true);
     } on SinConexion {
+      _anotarConexion(intento, false);
       return const ResultadoSincronizacion(conectado: false);
     }
+  }
+
+  /// Si el último intento de hablar con el servidor tuvo conexión. Sin conexión, el Límite de Fiado solo avisa.
+  bool get conectado => _conectado;
+  bool _conectado = false;
+  int _intentos = 0;
+  int _ultimoAnotado = 0;
+
+  /// Un intento viejo que termina tarde no pisa lo que supo uno más nuevo.
+  void _anotarConexion(int intento, bool hubo) {
+    if (intento < _ultimoAnotado) return;
+    _ultimoAnotado = intento;
+    _conectado = hubo;
   }
 
   /// Aviso a partir de cuántas horas sin sincronizar (parámetro).
@@ -238,9 +260,12 @@ class MotorCaja {
     _subiendo = () async {
       do {
         _otraVuelta = false;
+        final intento = ++_intentos;
         try {
           await _subir();
+          _anotarConexion(intento, true);
         } on SinConexion {
+          _anotarConexion(intento, false);
           break;
         } on ErrorApi {
           break;
@@ -304,6 +329,7 @@ class MotorCaja {
             MetodoPago.deJson(m),
         ],
         altaRapidaAlVender: negocio['altaRapidaAlVender'] as bool? ?? false,
+        limiteFiadoBloquea: negocio['limiteFiadoBloquea'] as bool? ?? false,
       ).aJson()),
       Guardar(_caja, 'usuarios', {'usuarios': bajada['usuarios'] ?? const []}),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
@@ -751,6 +777,28 @@ class MotorCaja {
 
   void ponerReceptor(Receptor receptor) => ventaEnCurso.receptor = receptor;
 
+  /// Cuánto pasaría del Límite del Cliente elegido si se le fía [fiado]; cero si no tiene Límite o cabe.
+  Dinero excesoDeLimite(Dinero fiado) {
+    final cliente = ventaEnCurso.cliente;
+    final limite = cliente?.limiteFiado;
+    if (cliente == null || limite == null || fiado.esCero) return Dinero.cero;
+    final despues = cliente.saldo + fiado;
+    if (!(despues > limite)) return Dinero.cero;
+    final exceso = despues - limite;
+    return exceso > fiado ? fiado : exceso;
+  }
+
+  /// El Dueño activa "Puede fiar" con su PIN en la Caja, también sin conexión; sube por la cola.
+  Future<void> activarFiado(ClienteCaja cliente, Autorizacion autorizacion) => _enOrden(() async {
+        final activado = cliente.conFiado();
+        await base.escribir([
+          Guardar(_clientes, cliente.id, activado.aJson()),
+          ..._encolar('activarFiado', _uuid.v4(), {'clienteId': cliente.id, 'autorizadoPor': autorizacion.duenoId}),
+        ]);
+        if (ventaEnCurso.cliente?.id == cliente.id) ventaEnCurso.cliente = activado;
+        _subirEnSegundoPlano();
+      });
+
   /// Vende a un Cliente registrado: su NIT o CUI y su nombre van de receptor.
   void elegirCliente(ClienteCaja? cliente) {
     ventaEnCurso
@@ -765,7 +813,7 @@ class MotorCaja {
 
   /// Cobra la Venta en curso, le da el siguiente número de la serie de la Caja y la deja en la cola de subida.
   /// El vuelto sale solo del efectivo.
-  Future<Venta> cobrar(List<Pago> pagos) => _enOrden(() async {
+  Future<Venta> cobrar(List<Pago> pagos, {Autorizacion? sobreLimite}) => _enOrden(() async {
         final turno = await turnoAbierto();
         if (turno == null) throw const SinTurnoAbierto();
         final lineas = ventaEnCurso.lineas;
@@ -781,6 +829,11 @@ class MotorCaja {
         // Lo fiado sube el Saldo que la Caja conoce; el Ticket muestra lo fiado y el Saldo nuevo.
         final fiado = pagos.where((p) => p.metodo == Pago.metodoFiado).fold(Dinero.cero, (s, p) => s + p.monto);
         final cliente = ventaEnCurso.cliente;
+        final exceso = excesoDeLimite(fiado);
+        if (!exceso.esCero && config.limiteFiadoBloquea && conectado && sobreLimite == null) {
+          throw LimiteDeFiadoExcedido(fiado - exceso);
+        }
+        final autorizadaSobreLimite = !exceso.esCero && sobreLimite != null;
         final cuenta = fiado.esCero || cliente == null
             ? null
             : {'saldoAnterior': cliente.saldo.quetzales, 'fiado': fiado.quetzales, 'saldoNuevo': (cliente.saldo + fiado).quetzales};
@@ -805,7 +858,8 @@ class MotorCaja {
           'total': total.quetzales,
           ..._totalesDeImpuesto(lineasJson, config.regimen),
           'estado': 'vigente',
-          'marcas': <String>[],
+          'marcas': <String>[if (autorizadaSobreLimite) 'autorizada sobre el límite'],
+          if (autorizadaSobreLimite) 'autorizoSobreLimite': sobreLimite.duenoId,
           'fel': {
             for (final campo in ['estado', 'tipo', 'uuid', 'serie', 'numero', 'certificador', 'numeroAcceso', 'xml'])
               campo: null,

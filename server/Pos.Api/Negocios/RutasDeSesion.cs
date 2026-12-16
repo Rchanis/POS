@@ -10,13 +10,15 @@ public sealed record PedidoSesion(string Correo, string Contrasena, string? Inst
 public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId, string Rol, string Nombre);
 
 public sealed record NegocioVista(
-    Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago, bool AltaRapidaAlVender)
+    Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago, bool AltaRapidaAlVender,
+    bool LimiteFiadoBloquea)
 {
     public static NegocioVista De(Negocio n) =>
-        new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago, n.Configuracion.AltaRapidaAlVender);
+        new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago, n.Configuracion.AltaRapidaAlVender,
+            n.Configuracion.LimiteFiadoBloquea);
 }
 
-public sealed record PedidoAjustes(bool? AltaRapidaAlVender);
+public sealed record PedidoAjustes(bool? AltaRapidaAlVender, bool? LimiteFiadoBloquea = null);
 
 public sealed record PedidoDatosFiscales(
     string? Nit, string? RazonSocial, string? NombreComercial, string? Establecimiento, string? Direccion,
@@ -49,6 +51,7 @@ public static class RutasDeSesion
                 Configuracion = negocio.Configuracion with
                 {
                     AltaRapidaAlVender = pedido.AltaRapidaAlVender ?? negocio.Configuracion.AltaRapidaAlVender,
+                    LimiteFiadoBloquea = pedido.LimiteFiadoBloquea ?? negocio.Configuracion.LimiteFiadoBloquea,
                 },
             });
             return Results.NoContent();

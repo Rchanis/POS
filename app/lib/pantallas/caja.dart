@@ -475,7 +475,6 @@ class _DialogoCobroState extends State<DialogoCobro> {
   }
 
   Future<void> _cobrar() async {
-    final t = Textos.of(context);
     // Con una sola fila vacía se cobra el total exacto.
     final pagos = [
       for (final f in _filas)
@@ -490,9 +489,21 @@ class _DialogoCobroState extends State<DialogoCobro> {
               : null,
         ),
     ];
+    await _intentarCobro(pagos);
+  }
+
+  Future<void> _intentarCobro(List<Pago> pagos, {Autorizacion? sobreLimite}) async {
+    final t = Textos.of(context);
+    final motor = widget.motor;
     try {
-      final venta = await widget.motor.cobrar(pagos);
+      final venta = await motor.cobrar(pagos, sobreLimite: sobreLimite);
       setState(() => _cobrada = venta);
+    } on LimiteDeFiadoExcedido catch (e) {
+      setState(() => _error = t.limiteExcedido(formatoQuetzales(e.sePuedeFiar)));
+      final autorizar = await _preguntar(t.limiteExcedido(formatoQuetzales(e.sePuedeFiar)), t.autorizarSobreLimite);
+      if (!autorizar || !mounted) return;
+      final autorizacion = await pedirAutorizacion(context, motor, accion: t.pasarLimite);
+      if (autorizacion != null) await _intentarCobro(pagos, sobreLimite: autorizacion);
     } on PagoInsuficiente catch (e) {
       setState(() => _error = t.faltaMonto(formatoQuetzales(e.falta)));
     } on FaltaComprobante catch (e) {
@@ -502,9 +513,39 @@ class _DialogoCobroState extends State<DialogoCobro> {
     } on FiadoSinCliente {
       setState(() => _error = t.fiadoSinCliente);
     } on ClienteNoPuedeFiar {
-      setState(() => _error = t.fiadoSinCliente);
+      final cliente = motor.ventaEnCurso.cliente;
+      setState(() => _error = t.clienteSinFiado);
+      if (cliente == null || !await _preguntar(t.clienteSinFiado, t.activarFiado) || !mounted) return;
+      final autorizacion = await pedirAutorizacion(context, motor, accion: t.activarFiadoAccion);
+      if (autorizacion == null) return;
+      await motor.activarFiado(cliente, autorizacion);
+      setState(() => _error = null);
+      await _intentarCobro(pagos, sobreLimite: sobreLimite);
     }
   }
+
+  /// Lo fiado en este cobro que pasa del Límite del Cliente: el aviso se ve antes de cobrar.
+  Dinero get _excesoDeLimite {
+    var fiado = Dinero.cero;
+    for (final f in _filas) {
+      if (f.metodo.nombre != Pago.metodoFiado) continue;
+      fiado += _filas.length == 1 && f.monto.text.trim().isEmpty ? _total : _montoDe(f);
+    }
+    return widget.motor.excesoDeLimite(fiado);
+  }
+
+  Future<bool> _preguntar(String mensaje, String accion) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(mensaje),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(Textos.of(context).cancelar)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(accion)),
+          ],
+        ),
+      ) ??
+      false;
 
   @override
   Widget build(BuildContext context) {
@@ -590,6 +631,8 @@ class _DialogoCobroState extends State<DialogoCobro> {
               ),
             if (_filas.length > 1 || _filas.first.monto.text.isNotEmpty)
               Text(diferencia.esNegativo ? t.faltaMonto(formatoQuetzales(-diferencia)) : t.vueltoMonto(formatoQuetzales(diferencia))),
+            if (_excesoDeLimite case final exceso when !exceso.esCero && _error == null)
+              Text(t.avisoSobreLimite(formatoQuetzales(exceso)), style: TextStyle(color: Theme.of(context).colorScheme.tertiary)),
             if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ]),
         ),

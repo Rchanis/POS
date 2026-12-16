@@ -25,6 +25,7 @@ public interface IRepositorios
     IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
     IColeccion<Cliente> Clientes { get; }
     IColeccion<MovimientoDeCuenta> Cuentas { get; }
+    IColeccion<AvisoGuardado> Avisos { get; }
 }
 
 public interface INegocios

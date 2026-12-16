@@ -17,6 +17,9 @@ public sealed record Cliente : IDocumento
     /// <summary>Solo el Dueño lo activa (ticket 25).</summary>
     public bool PuedeFiar { get; init; }
 
+    /// <summary>Límite de Fiado opcional.</summary>
+    public decimal? LimiteFiado { get; init; }
+
     public bool Activo { get; init; } = true;
 
     /// <summary>Lo que debe. Negativo es Saldo a favor.</summary>
@@ -24,6 +27,15 @@ public sealed record Cliente : IDocumento
 
     /// <summary>Cuándo se calculó el Saldo, para que la Caja sin conexión muestre "Saldo al 15/12 6:40 AM".</summary>
     public DateTimeOffset? SaldoAl { get; init; }
+}
+
+/// <summary>Un aviso para el Dueño que dejó la sincronización (Existencias negativas, Cliente sobre su Límite…).</summary>
+public sealed record AvisoGuardado : IDocumento
+{
+    public required Guid Id { get; init; }
+    public required string Codigo { get; init; }
+    public required string Mensaje { get; init; }
+    public required DateTimeOffset Fecha { get; init; }
 }
 
 /// <summary>Un movimiento de la cuenta de un Cliente (Fiado, Abono…), con el Saldo después.</summary>

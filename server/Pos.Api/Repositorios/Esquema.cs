@@ -54,6 +54,7 @@ internal static class Esquema
         """ + Coleccion("invitaciones") + Coleccion("recuperaciones") + Coleccion("accesos_de_dueno"),
         Coleccion("clientes"),
         Coleccion("cuentas"),
+        Coleccion("avisos"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

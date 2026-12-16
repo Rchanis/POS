@@ -1547,6 +1547,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Para fiar, elige un Cliente con \"Puede fiar\".'**
   String get fiadoSinCliente;
+
+  /// No description provided for @limiteExcedido.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasa del Límite de Fiado. Se puede fiar hasta {monto}; el resto, con otro método o con Autorización del Dueño.'**
+  String limiteExcedido(String monto);
+
+  /// No description provided for @avisoSobreLimite.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta Venta pasa {monto} del Límite de Fiado del Cliente.'**
+  String avisoSobreLimite(String monto);
+
+  /// No description provided for @autorizarSobreLimite.
+  ///
+  /// In es, this message translates to:
+  /// **'Autorizar sobre el límite'**
+  String get autorizarSobreLimite;
+
+  /// No description provided for @pasarLimite.
+  ///
+  /// In es, this message translates to:
+  /// **'pasar el Límite de Fiado'**
+  String get pasarLimite;
+
+  /// No description provided for @activarFiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar fiado'**
+  String get activarFiado;
+
+  /// No description provided for @activarFiadoAccion.
+  ///
+  /// In es, this message translates to:
+  /// **'activar el Fiado de este Cliente'**
+  String get activarFiadoAccion;
+
+  /// No description provided for @clienteSinFiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Este Cliente no tiene \"Puede fiar\". El Dueño lo puede activar ahora con su PIN.'**
+  String get clienteSinFiado;
+
+  /// No description provided for @limiteFiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Límite de Fiado'**
+  String get limiteFiado;
+
+  /// No description provided for @sinLimite.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin límite'**
+  String get sinLimite;
+
+  /// No description provided for @limiteFiadoBloquea.
+  ///
+  /// In es, this message translates to:
+  /// **'Bloquear al pasar el Límite de Fiado'**
+  String get limiteFiadoBloquea;
+
+  /// No description provided for @limiteFiadoBloqueaDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'Si está apagado, solo avisa. Sin conexión siempre solo avisa.'**
+  String get limiteFiadoBloqueaDetalle;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

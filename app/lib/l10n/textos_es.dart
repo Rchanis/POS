@@ -837,4 +837,43 @@ class TextosEs extends Textos {
   @override
   String get fiadoSinCliente =>
       'Para fiar, elige un Cliente con \"Puede fiar\".';
+
+  @override
+  String limiteExcedido(String monto) {
+    return 'Pasa del Límite de Fiado. Se puede fiar hasta $monto; el resto, con otro método o con Autorización del Dueño.';
+  }
+
+  @override
+  String avisoSobreLimite(String monto) {
+    return 'Esta Venta pasa $monto del Límite de Fiado del Cliente.';
+  }
+
+  @override
+  String get autorizarSobreLimite => 'Autorizar sobre el límite';
+
+  @override
+  String get pasarLimite => 'pasar el Límite de Fiado';
+
+  @override
+  String get activarFiado => 'Activar fiado';
+
+  @override
+  String get activarFiadoAccion => 'activar el Fiado de este Cliente';
+
+  @override
+  String get clienteSinFiado =>
+      'Este Cliente no tiene \"Puede fiar\". El Dueño lo puede activar ahora con su PIN.';
+
+  @override
+  String get limiteFiado => 'Límite de Fiado';
+
+  @override
+  String get sinLimite => 'Sin límite';
+
+  @override
+  String get limiteFiadoBloquea => 'Bloquear al pasar el Límite de Fiado';
+
+  @override
+  String get limiteFiadoBloqueaDetalle =>
+      'Si está apagado, solo avisa. Sin conexión siempre solo avisa.';
 }

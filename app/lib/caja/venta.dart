@@ -224,6 +224,7 @@ class ClienteCaja {
     this.puedeFiar = false,
     this.saldo = Dinero.cero,
     this.saldoAl,
+    this.limiteFiado,
   });
 
   factory ClienteCaja.deJson(Map<String, Object?> j) => ClienteCaja(
@@ -235,7 +236,11 @@ class ClienteCaja {
         puedeFiar: j['puedeFiar'] as bool? ?? false,
         saldo: Dinero.deQuetzales(j['saldo'] as num? ?? 0),
         saldoAl: j['saldoAl'] == null ? null : DateTime.parse(j['saldoAl'] as String),
+        limiteFiado: j['limiteFiado'] == null ? null : Dinero.deQuetzales(j['limiteFiado'] as num),
       );
+
+  /// Límite de Fiado opcional.
+  final Dinero? limiteFiado;
 
   final String id;
   final String nombre;
@@ -266,7 +271,10 @@ class ClienteCaja {
         'puedeFiar': puedeFiar,
         'saldo': saldo.quetzales,
         'saldoAl': saldoAl?.toIso8601String(),
+        'limiteFiado': limiteFiado?.quetzales,
       };
+
+  ClienteCaja conFiado() => ClienteCaja.deJson({...aJson(), 'puedeFiar': true});
 }
 
 class FiadoSinCliente implements Exception {
@@ -276,6 +284,14 @@ class FiadoSinCliente implements Exception {
 /// Solo el Dueño activa "Puede fiar" en un Cliente.
 class ClienteNoPuedeFiar implements Exception {
   const ClienteNoPuedeFiar();
+}
+
+/// El Negocio bloquea al pasar el Límite: [sePuedeFiar] es lo que todavía cabe; el resto va con otro método
+/// o con Autorización del Dueño.
+class LimiteDeFiadoExcedido implements Exception {
+  const LimiteDeFiadoExcedido(this.sePuedeFiar);
+
+  final Dinero sePuedeFiar;
 }
 
 /// Al registrar un Cliente: ya existe otro con ese teléfono. ¿Es el mismo?
