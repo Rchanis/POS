@@ -22,6 +22,10 @@ public sealed record Dispositivo : IDocumento
 
     /// <summary>Cómo muestra los Productos esta Caja; solo las Cajas lo tienen.</summary>
     public DisenoCaja? Diseno { get; init; }
+
+    /// <summary>La última vez que la Caja bajó del servidor, y cuánto le quedaba en la cola sin subir.</summary>
+    public DateTimeOffset? UltimaSincronizacion { get; init; }
+    public int PendientesSinSubir { get; init; }
 }
 
 public enum TipoDiseno

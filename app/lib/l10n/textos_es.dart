@@ -1452,4 +1452,64 @@ class TextosEs extends Textos {
   String facturaDiariaDel(String fecha) {
     return 'Factura diaria del $fecha';
   }
+
+  @override
+  String get reportes => 'Reportes';
+
+  @override
+  String get resumenDeVentas => 'Resumen de ventas';
+
+  @override
+  String get periodoHoy => 'Hoy';
+
+  @override
+  String get periodoAyer => 'Ayer';
+
+  @override
+  String get periodoEstaSemana => 'Esta semana';
+
+  @override
+  String get periodoEsteMes => 'Este mes';
+
+  @override
+  String get periodoMesPasado => 'Mes pasado';
+
+  @override
+  String get periodoRango => 'Rango';
+
+  @override
+  String get todasLasCajas => 'Todas las Cajas';
+
+  @override
+  String get todosLosCajeros => 'Todos los Cajeros';
+
+  @override
+  String get descargarExcel => 'Excel';
+
+  @override
+  String get compartirWhatsApp => 'WhatsApp';
+
+  @override
+  String cajaSinSincronizarDesde(String caja, String cuando) {
+    return '$caja sin sincronizar desde $cuando';
+  }
+
+  @override
+  String cajaNuncaSincronizada(String caja) {
+    return '$caja todavía no ha sincronizado';
+  }
+
+  @override
+  String pendientesDeSubir(int n) {
+    return '$n pendientes de subir';
+  }
+
+  @override
+  String get ventasNetas => 'Ventas netas';
+
+  @override
+  String get numeroDeVentas => 'Número de Ventas';
+
+  @override
+  String get cobradoDeFiados => 'Cobrado de Fiados';
 }

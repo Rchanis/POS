@@ -34,6 +34,15 @@ void main() {
     expect(await motor.pendientesDeSubir(), 0);
   });
 
+  test('al bajar, la Caja avisa cuánto le queda sin subir (para el aviso de Reportes)', () async {
+    await motor.abrirTurno(Dinero.cero);
+    await venderPan();
+
+    await motor.sincronizar();
+
+    expect(api.ultimaBajada?.queryParameters['pendientes'], '0');
+  });
+
   test('lo que sube conserva la Venta tal como se cobró', () async {
     await motor.abrirTurno(Dinero.cero);
     final venta = await venderPan();

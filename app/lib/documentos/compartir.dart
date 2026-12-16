@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:share_plus/share_plus.dart';
 
 import 'documento.dart';
@@ -14,6 +16,18 @@ abstract final class Compartir {
       title: documento.titulo,
     ));
   }
+
+  /// Un archivo que bajó de la API (un reporte en Excel, una exportación).
+  static Future<void> archivo(List<int> bytes, String nombre, {String mime = tipoExcel}) => SharePlus.instance.share(ShareParams(
+        files: [XFile.fromData(Uint8List.fromList(bytes), mimeType: mime, name: nombre)],
+        fileNameOverrides: [nombre],
+        title: nombre,
+      ));
+
+  static const tipoExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  /// Texto suelto, para pegarlo en WhatsApp.
+  static Future<void> texto(String texto, {String? titulo}) => SharePlus.instance.share(ShareParams(text: texto, title: titulo));
 
   /// Como texto, para pegarlo en WhatsApp.
   static Future<void> comoTexto(Documento documento) =>

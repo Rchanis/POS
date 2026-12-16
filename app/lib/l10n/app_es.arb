@@ -866,5 +866,47 @@
         "type": "String"
       }
     }
-  }
+  },
+  "reportes": "Reportes",
+  "resumenDeVentas": "Resumen de ventas",
+  "periodoHoy": "Hoy",
+  "periodoAyer": "Ayer",
+  "periodoEstaSemana": "Esta semana",
+  "periodoEsteMes": "Este mes",
+  "periodoMesPasado": "Mes pasado",
+  "periodoRango": "Rango",
+  "todasLasCajas": "Todas las Cajas",
+  "todosLosCajeros": "Todos los Cajeros",
+  "descargarExcel": "Excel",
+  "compartirWhatsApp": "WhatsApp",
+  "cajaSinSincronizarDesde": "{caja} sin sincronizar desde {cuando}",
+  "@cajaSinSincronizarDesde": {
+    "placeholders": {
+      "caja": {
+        "type": "String"
+      },
+      "cuando": {
+        "type": "String"
+      }
+    }
+  },
+  "cajaNuncaSincronizada": "{caja} todavía no ha sincronizado",
+  "@cajaNuncaSincronizada": {
+    "placeholders": {
+      "caja": {
+        "type": "String"
+      }
+    }
+  },
+  "pendientesDeSubir": "{n} pendientes de subir",
+  "@pendientesDeSubir": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ventasNetas": "Ventas netas",
+  "numeroDeVentas": "Número de Ventas",
+  "cobradoDeFiados": "Cobrado de Fiados"
 }

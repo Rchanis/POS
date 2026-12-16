@@ -317,7 +317,8 @@ class MotorCaja {
 
   Future<void> _bajar() async {
     final marca = (await base.leer(_caja, 'marca'))?['marca'] as int? ?? 0;
-    final bajada = await api.getCaja('/bajada?marca=$marca') as Map<String, Object?>;
+    final pendientes = (await base.todos(_cola)).length;
+    final bajada = await api.getCaja('/bajada?marca=$marca&pendientes=$pendientes') as Map<String, Object?>;
     final negocio = bajada['negocio'] as Map<String, Object?>;
     final disp = bajada['dispositivo'] as Map<String, Object?>;
     await base.escribir([

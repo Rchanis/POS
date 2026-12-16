@@ -20,9 +20,12 @@ public static class RutasDeSincronizacion
     {
         var caja = rutas.GrupoDeLaCaja();
 
-        caja.MapGet("/bajada", async (Guid negocioId, long? marca, HttpContext http, IRepositorios repos) =>
+        caja.MapGet("/bajada", async (Guid negocioId, long? marca, int? pendientes, HttpContext http, IRepositorios repos, TimeProvider reloj) =>
         {
             var desde = marca ?? 0;
+            // Para avisar en Reportes qué Caja tiene Ventas o cortes sin subir.
+            if (await repos.Dispositivos.Obtener(negocioId, http.DispositivoActual().Id) is { } guardado)
+                await repos.Dispositivos.Guardar(negocioId, guardado with { UltimaSincronizacion = reloj.GetUtcNow(), PendientesSinSubir = pendientes ?? 0 });
             var negocio = (await repos.Negocios.Obtener(negocioId))!;
             var productos = await repos.Productos.CambiosDesde(negocioId, desde);
             var unidades = await repos.Unidades.CambiosDesde(negocioId, desde);

@@ -18,6 +18,7 @@ import 'guia.dart';
 import 'metodos_pago.dart';
 import 'para_facturar.dart';
 import 'productos.dart';
+import 'reportes.dart';
 import 'usuarios.dart';
 import 'ventas.dart';
 
@@ -201,6 +202,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.metodosDePago),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaMetodosPago(api: aplicacion.api),
+              )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.bar_chart),
+              title: Text(t.reportes),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaReportes(api: aplicacion.api, negocio: aplicacion.nombreNegocio ?? ''),
               )),
             ),
           if (esDueno && aplicacion.sesion != null)

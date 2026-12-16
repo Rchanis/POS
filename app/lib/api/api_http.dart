@@ -60,6 +60,30 @@ class ApiHttp implements ApiPos {
   @override
   Future<Object?> delete(String ruta) => _enviar('DELETE', _delNegocio(ruta), null);
 
+  @override
+  Future<List<int>> descargar(String ruta) async {
+    final pedido = http.Request('GET', base.resolve(_delNegocio(ruta)));
+    final token = _sesion?.token;
+    if (token != null) pedido.headers['Authorization'] = 'Bearer $token';
+    final http.Response respuesta;
+    try {
+      respuesta = await http.Response.fromStream(await _cliente.send(pedido).timeout(_espera));
+    } on SocketException {
+      throw const SinConexion();
+    } on TimeoutException {
+      throw const SinConexion();
+    } on http.ClientException {
+      throw const SinConexion();
+    }
+    if (respuesta.statusCode >= 400) {
+      final texto = utf8.decode(respuesta.bodyBytes);
+      final json = texto.isEmpty ? null : jsonDecode(texto);
+      final error = json is Map<String, Object?> ? json : const <String, Object?>{};
+      throw ErrorApi(respuesta.statusCode, error['codigo'] as String? ?? 'error', error['mensaje'] as String? ?? texto, datos: error);
+    }
+    return respuesta.bodyBytes;
+  }
+
   String _delNegocio(String ruta) {
     final sesion = _sesion;
     if (sesion == null) throw const ErrorApi(401, 'no_autenticado', 'Hace falta iniciar sesión.');

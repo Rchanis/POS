@@ -2531,6 +2531,114 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Factura diaria del {fecha}'**
   String facturaDiariaDel(String fecha);
+
+  /// No description provided for @reportes.
+  ///
+  /// In es, this message translates to:
+  /// **'Reportes'**
+  String get reportes;
+
+  /// No description provided for @resumenDeVentas.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen de ventas'**
+  String get resumenDeVentas;
+
+  /// No description provided for @periodoHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy'**
+  String get periodoHoy;
+
+  /// No description provided for @periodoAyer.
+  ///
+  /// In es, this message translates to:
+  /// **'Ayer'**
+  String get periodoAyer;
+
+  /// No description provided for @periodoEstaSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta semana'**
+  String get periodoEstaSemana;
+
+  /// No description provided for @periodoEsteMes.
+  ///
+  /// In es, this message translates to:
+  /// **'Este mes'**
+  String get periodoEsteMes;
+
+  /// No description provided for @periodoMesPasado.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes pasado'**
+  String get periodoMesPasado;
+
+  /// No description provided for @periodoRango.
+  ///
+  /// In es, this message translates to:
+  /// **'Rango'**
+  String get periodoRango;
+
+  /// No description provided for @todasLasCajas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas las Cajas'**
+  String get todasLasCajas;
+
+  /// No description provided for @todosLosCajeros.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los Cajeros'**
+  String get todosLosCajeros;
+
+  /// No description provided for @descargarExcel.
+  ///
+  /// In es, this message translates to:
+  /// **'Excel'**
+  String get descargarExcel;
+
+  /// No description provided for @compartirWhatsApp.
+  ///
+  /// In es, this message translates to:
+  /// **'WhatsApp'**
+  String get compartirWhatsApp;
+
+  /// No description provided for @cajaSinSincronizarDesde.
+  ///
+  /// In es, this message translates to:
+  /// **'{caja} sin sincronizar desde {cuando}'**
+  String cajaSinSincronizarDesde(String caja, String cuando);
+
+  /// No description provided for @cajaNuncaSincronizada.
+  ///
+  /// In es, this message translates to:
+  /// **'{caja} todavía no ha sincronizado'**
+  String cajaNuncaSincronizada(String caja);
+
+  /// No description provided for @pendientesDeSubir.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} pendientes de subir'**
+  String pendientesDeSubir(int n);
+
+  /// No description provided for @ventasNetas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas netas'**
+  String get ventasNetas;
+
+  /// No description provided for @numeroDeVentas.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de Ventas'**
+  String get numeroDeVentas;
+
+  /// No description provided for @cobradoDeFiados.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobrado de Fiados'**
+  String get cobradoDeFiados;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

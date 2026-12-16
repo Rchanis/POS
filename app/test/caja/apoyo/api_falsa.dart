@@ -29,6 +29,9 @@ class ApiFalsa implements ApiPos {
   bool altaRapidaAlVender = false;
   bool limiteFiadoBloquea = false;
   bool guiaPendiente = false;
+
+  /// La última bajada que pidió la Caja, con su marca y lo que le quedaba sin subir.
+  Uri? ultimaBajada;
   List<Map<String, Object?>> clientes = [];
   final pinesCambiados = <String, String>{};
 
@@ -81,6 +84,12 @@ class ApiFalsa implements ApiPos {
   Future<Object?> get(String ruta) async {
     _revisarConexion();
     throw UnimplementedError(ruta);
+  }
+
+  @override
+  Future<List<int>> descargar(String ruta) async {
+    _revisarConexion();
+    return const [];
   }
 
   @override
@@ -171,6 +180,7 @@ class ApiFalsa implements ApiPos {
     _revisarConexion();
     final uri = Uri.parse(ruta);
     if (uri.path == '/bajada') {
+      ultimaBajada = uri;
       final desde = int.parse(uri.queryParameters['marca'] ?? '0');
       final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
       return {
