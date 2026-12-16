@@ -2789,6 +2789,96 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Turnos abiertos'**
   String get turnosAbiertos;
+
+  /// No description provided for @dispositivos.
+  ///
+  /// In es, this message translates to:
+  /// **'Dispositivos'**
+  String get dispositivos;
+
+  /// No description provided for @darDeBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Dar de baja'**
+  String get darDeBaja;
+
+  /// No description provided for @darDeBajaPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Dar de baja {nombre}? Cuando se conecte subirá lo pendiente y borrará sus datos.'**
+  String darDeBajaPregunta(String nombre);
+
+  /// No description provided for @reemplazarCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Reemplazar Caja'**
+  String get reemplazarCaja;
+
+  /// No description provided for @reemplazarEnEste.
+  ///
+  /// In es, this message translates to:
+  /// **'Reemplazar en este dispositivo'**
+  String get reemplazarEnEste;
+
+  /// No description provided for @reemplazarCajaPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'Este dispositivo será {nombre}, con su Diseño de caja y una serie nueva. La anterior queda dada de baja.'**
+  String reemplazarCajaPregunta(String nombre);
+
+  /// No description provided for @corteForzado.
+  ///
+  /// In es, this message translates to:
+  /// **'Corte forzado'**
+  String get corteForzado;
+
+  /// No description provided for @corteForzadoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta el efectivo que quedó en la gaveta. El esperado sale de las Ventas que subieron.'**
+  String get corteForzadoAyuda;
+
+  /// No description provided for @loQueQuedoEnLaGaveta.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que quedó en la gaveta'**
+  String get loQueQuedoEnLaGaveta;
+
+  /// No description provided for @esteDispositivoCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'este'**
+  String get esteDispositivoCorto;
+
+  /// No description provided for @nuncaSincronizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Nunca ha sincronizado'**
+  String get nuncaSincronizado;
+
+  /// No description provided for @sincronizadoEl.
+  ///
+  /// In es, this message translates to:
+  /// **'Sincronizó {cuando}'**
+  String sincronizadoEl(String cuando);
+
+  /// No description provided for @ultimoTicket.
+  ///
+  /// In es, this message translates to:
+  /// **'Último Ticket {ticket}'**
+  String ultimoTicket(String ticket);
+
+  /// No description provided for @dadoDeBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Dado de baja'**
+  String get dadoDeBaja;
+
+  /// No description provided for @turnoAbiertoDesde.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno abierto desde {cuando}'**
+  String turnoAbiertoDesde(String cuando);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -23,6 +23,9 @@ public static class RutasDeSincronizacion
         caja.MapGet("/bajada", async (Guid negocioId, long? marca, int? pendientes, HttpContext http, IRepositorios repos, TimeProvider reloj) =>
         {
             var desde = marca ?? 0;
+            // La cola ya subió (la Caja sube antes de bajar): un dispositivo dado de baja borra sus datos.
+            if (http.DispositivoActual().DadoDeBajaEn is not null)
+                return Errores.Respuesta(StatusCodes.Status410Gone, "dado_de_baja", "Este dispositivo fue dado de baja: se borran sus datos.");
             // Para avisar en Reportes qué Caja tiene Ventas o cortes sin subir.
             if (await repos.Dispositivos.Obtener(negocioId, http.DispositivoActual().Id) is { } guardado)
                 await repos.Dispositivos.Guardar(negocioId, guardado with { UltimaSincronizacion = reloj.GetUtcNow(), PendientesSinSubir = pendientes ?? 0 });

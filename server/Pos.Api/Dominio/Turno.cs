@@ -77,6 +77,9 @@ public sealed record CorteCaja
 
     /// <summary>Desglose por Cajero dentro del corte.</summary>
     public List<TotalDeCajero> PorCajero { get; init; } = [];
+
+    /// <summary>Lo hizo el Dueño desde otro dispositivo porque la Caja se perdió o se dio de baja con el Turno abierto.</summary>
+    public bool Forzado { get; init; }
 }
 
 public sealed record VentasAnuladas(int Cantidad, decimal Total);

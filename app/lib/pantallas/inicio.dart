@@ -10,6 +10,7 @@ import 'clientes.dart';
 import 'conteos.dart';
 import 'datos_fiscales.dart';
 import 'diseno_de_caja.dart';
+import 'dispositivos.dart';
 import 'entrada.dart';
 import 'entradas_registradas.dart';
 import 'existencias_bajas.dart';
@@ -211,6 +212,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.reportes),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaReportes(api: aplicacion.api, negocio: aplicacion.nombreNegocio ?? ''),
+              )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.devices_other),
+              title: Text(t.dispositivos),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaDispositivos(aplicacion: aplicacion),
               )),
             ),
           if (esDueno && aplicacion.sesion != null)

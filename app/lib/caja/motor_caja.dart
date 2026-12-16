@@ -149,9 +149,12 @@ class ConfiguracionCaja {
 
 /// Cómo terminó un intento de sincronizar.
 class ResultadoSincronizacion {
-  const ResultadoSincronizacion({required this.conectado});
+  const ResultadoSincronizacion({required this.conectado, this.dadoDeBaja = false});
 
   final bool conectado;
+
+  /// El Dueño dio de baja este dispositivo: ya subió lo pendiente y borró sus datos.
+  final bool dadoDeBaja;
 }
 
 /// El motor de la Caja: todo lo que pasa en el dispositivo, debajo de la pantalla.
@@ -214,11 +217,22 @@ class MotorCaja {
       await _anotarSincronizacion();
       _anotarConexion(intento, true);
       return const ResultadoSincronizacion(conectado: true);
+    } on ErrorApi catch (e) {
+      if (e.estado != 410 || e.codigo != 'dado_de_baja') rethrow;
+      // Solo se borra cuando ya no queda nada en la cola: lo pendiente sube primero.
+      if ((await base.todos(_cola)).isNotEmpty) return const ResultadoSincronizacion(conectado: true);
+      await _enOrden(base.borrarTodo);
+      _anotarConexion(intento, true);
+      alDarseDeBaja?.call();
+      return const ResultadoSincronizacion(conectado: true, dadoDeBaja: true);
     } on SinConexion {
       _anotarConexion(intento, false);
       return const ResultadoSincronizacion(conectado: false);
     }
   }
+
+  /// Se llama cuando este dispositivo resultó dado de baja y ya borró sus datos.
+  void Function()? alDarseDeBaja;
 
   /// Si el último intento de hablar con el servidor tuvo conexión. Sin conexión, el Límite de Fiado solo avisa.
   bool get conectado => _conectado;

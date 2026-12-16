@@ -950,5 +950,55 @@
   "horaDelResumen": "Hora",
   "resumenDeHoy": "Hoy, hasta ahora",
   "diferenciaDeCortes": "Diferencia de cortes",
-  "turnosAbiertos": "Turnos abiertos"
+  "turnosAbiertos": "Turnos abiertos",
+  "dispositivos": "Dispositivos",
+  "darDeBaja": "Dar de baja",
+  "darDeBajaPregunta": "¿Dar de baja {nombre}? Cuando se conecte subirá lo pendiente y borrará sus datos.",
+  "@darDeBajaPregunta": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "reemplazarCaja": "Reemplazar Caja",
+  "reemplazarEnEste": "Reemplazar en este dispositivo",
+  "reemplazarCajaPregunta": "Este dispositivo será {nombre}, con su Diseño de caja y una serie nueva. La anterior queda dada de baja.",
+  "@reemplazarCajaPregunta": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "corteForzado": "Corte forzado",
+  "corteForzadoAyuda": "Cuenta el efectivo que quedó en la gaveta. El esperado sale de las Ventas que subieron.",
+  "loQueQuedoEnLaGaveta": "Lo que quedó en la gaveta",
+  "esteDispositivoCorto": "este",
+  "nuncaSincronizado": "Nunca ha sincronizado",
+  "sincronizadoEl": "Sincronizó {cuando}",
+  "@sincronizadoEl": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      }
+    }
+  },
+  "ultimoTicket": "Último Ticket {ticket}",
+  "@ultimoTicket": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      }
+    }
+  },
+  "dadoDeBaja": "Dado de baja",
+  "turnoAbiertoDesde": "Turno abierto desde {cuando}",
+  "@turnoAbiertoDesde": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      }
+    }
+  }
 }

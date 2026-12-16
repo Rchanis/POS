@@ -30,6 +30,8 @@ public sealed record RespuestaSubida(List<Guid> Aceptadas, List<Rechazo> Rechaza
 /// </summary>
 public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Catalogo catalogo)
 {
+    public const string MarcaDadoDeBaja = "subida desde un dispositivo dado de baja";
+
     private delegate Task Aplicar(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos);
 
     public async Task<RespuestaSubida> Procesar(Guid negocioId, Dispositivo dispositivo, IReadOnlyList<OperacionDeCola> operaciones)
@@ -110,6 +112,11 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
     private async Task RegistrarVenta(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)
     {
         var venta = Leer<Venta>(datos) with { CajaId = dispositivo.Id, RecibidaEn = reloj.GetUtcNow() };
+        // Lo que sube tarde desde un dispositivo dado de baja vale, pero queda marcado.
+        if (dispositivo.DadoDeBajaEn is not null && !venta.Marcas.Contains(MarcaDadoDeBaja))
+            venta = venta with { Marcas = [.. venta.Marcas, MarcaDadoDeBaja] };
+        if (await repos.Dispositivos.Obtener(negocioId, dispositivo.Id) is { } guardado)
+            await repos.Dispositivos.Guardar(negocioId, guardado with { UltimoTicket = venta.Numero });
         var productos = new Dictionary<Guid, Producto>();
         var movimientos = new List<MovimientoInventario>();
         var lineas = new List<LineaVenta>();

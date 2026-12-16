@@ -1592,4 +1592,60 @@ class TextosEs extends Textos {
 
   @override
   String get turnosAbiertos => 'Turnos abiertos';
+
+  @override
+  String get dispositivos => 'Dispositivos';
+
+  @override
+  String get darDeBaja => 'Dar de baja';
+
+  @override
+  String darDeBajaPregunta(String nombre) {
+    return '¿Dar de baja $nombre? Cuando se conecte subirá lo pendiente y borrará sus datos.';
+  }
+
+  @override
+  String get reemplazarCaja => 'Reemplazar Caja';
+
+  @override
+  String get reemplazarEnEste => 'Reemplazar en este dispositivo';
+
+  @override
+  String reemplazarCajaPregunta(String nombre) {
+    return 'Este dispositivo será $nombre, con su Diseño de caja y una serie nueva. La anterior queda dada de baja.';
+  }
+
+  @override
+  String get corteForzado => 'Corte forzado';
+
+  @override
+  String get corteForzadoAyuda =>
+      'Cuenta el efectivo que quedó en la gaveta. El esperado sale de las Ventas que subieron.';
+
+  @override
+  String get loQueQuedoEnLaGaveta => 'Lo que quedó en la gaveta';
+
+  @override
+  String get esteDispositivoCorto => 'este';
+
+  @override
+  String get nuncaSincronizado => 'Nunca ha sincronizado';
+
+  @override
+  String sincronizadoEl(String cuando) {
+    return 'Sincronizó $cuando';
+  }
+
+  @override
+  String ultimoTicket(String ticket) {
+    return 'Último Ticket $ticket';
+  }
+
+  @override
+  String get dadoDeBaja => 'Dado de baja';
+
+  @override
+  String turnoAbiertoDesde(String cuando) {
+    return 'Turno abierto desde $cuando';
+  }
 }

@@ -51,6 +51,7 @@ RutasDeUsuarios.Mapear(app);
 RutasDeCuentas.Mapear(app);
 RutasDeProductos.Mapear(app);
 RutasDeDispositivos.Mapear(app);
+RutasDeDispositivos.MapearBajas(app);
 RutasDeDispositivos.MapearDisenos(app);
 RutasDeSincronizacion.Mapear(app);
 RutasDeVentas.Mapear(app);

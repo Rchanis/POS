@@ -140,8 +140,15 @@ class Aplicacion extends ChangeNotifier {
   }
 
   /// Registra este dispositivo como "Caja" o "SoloAdministrar". Pide conexión.
-  Future<void> registrarDispositivo(String tipo) async {
-    final json = await api.post('/dispositivos', {'tipo': tipo}) as Map<String, Object?>;
+  Future<void> registrarDispositivo(String tipo) async =>
+      _usarNuevoDispositivo(await api.post('/dispositivos', {'tipo': tipo}) as Map<String, Object?>);
+
+  /// Este dispositivo pasa a ser la Caja que reemplaza a otra (perdida o dañada): hereda su nombre y Diseño de caja,
+  /// con una serie nueva. Pide conexión.
+  Future<void> reemplazarCaja(String cajaId) async =>
+      _usarNuevoDispositivo(await api.post('/dispositivos/$cajaId/reemplazar', const <String, Object?>{}) as Map<String, Object?>);
+
+  Future<void> _usarNuevoDispositivo(Map<String, Object?> json) async {
     final dispositivo = DispositivoApi.deJson({...json, 'negocioId': _sesion!.negocioId});
     await base.guardar('app', 'dispositivo', dispositivo.aJson());
     _usarDispositivo(dispositivo);
@@ -176,7 +183,7 @@ class Aplicacion extends ChangeNotifier {
       dispositivo: dispositivo,
       usuario: UsuarioCaja(id: sesion.usuarioId, nombre: sesion.nombre, rol: sesion.rol),
       fotos: fotos,
-    );
+    )..alDarseDeBaja = _olvidarDispositivo;
     _reloj?.cancel();
     _reloj = Timer.periodic(cadaCuantoSincronizar, (_) => motor.sincronizar());
     // Si ya hay Usuarios con PIN, la Caja arranca esperando PIN: abrir la app no deja entrar como el Dueño.
@@ -186,6 +193,19 @@ class Aplicacion extends ChangeNotifier {
         notifyListeners();
       }
     });
+  }
+
+  /// El Dueño dio de baja este dispositivo: el motor ya subió lo pendiente y borró la base; se olvida todo.
+  void _olvidarDispositivo() {
+    _reloj?.cancel();
+    _motor = null;
+    _dispositivo = null;
+    _sesion = null;
+    _nombreNegocio = null;
+    _guia = null;
+    api.usarDispositivo(null);
+    api.usarSesion(null);
+    notifyListeners();
   }
 
   /// Avisa a las pantallas que cambió quién usa la Caja.

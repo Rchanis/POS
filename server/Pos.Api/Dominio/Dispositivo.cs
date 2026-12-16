@@ -26,6 +26,18 @@ public sealed record Dispositivo : IDocumento
     /// <summary>La última vez que la Caja bajó del servidor, y cuánto le quedaba en la cola sin subir.</summary>
     public DateTimeOffset? UltimaSincronizacion { get; init; }
     public int PendientesSinSubir { get; init; }
+
+    /// <summary>El último Ticket que subió esta Caja.</summary>
+    public string? UltimoTicket { get; init; }
+
+    /// <summary>
+    /// Dado de baja (perdido o reemplazado): todavía puede subir lo pendiente, que queda marcado, pero al bajar recibe la
+    /// orden de borrar sus datos.
+    /// </summary>
+    public DateTimeOffset? DadoDeBajaEn { get; init; }
+
+    /// <summary>La Caja nueva que la reemplazó, si fue con Reemplazar Caja.</summary>
+    public Guid? ReemplazadaPor { get; init; }
 }
 
 public enum TipoDiseno

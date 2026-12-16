@@ -33,6 +33,9 @@ class ApiFalsa implements ApiPos {
   /// Los dispositivos que se registraron para el Resumen diario.
   final registrosPush = <Map<String, Object?>>[];
 
+  /// El Dueño dio de baja este dispositivo: sube, pero al bajar recibe la orden de borrar sus datos.
+  bool dadoDeBaja = false;
+
   /// La última bajada que pidió la Caja, con su marca y lo que le quedaba sin subir.
   Uri? ultimaBajada;
   List<Map<String, Object?>> clientes = [];
@@ -188,6 +191,7 @@ class ApiFalsa implements ApiPos {
     final uri = Uri.parse(ruta);
     if (uri.path == '/bajada') {
       ultimaBajada = uri;
+      if (dadoDeBaja) throw const ErrorApi(410, 'dado_de_baja', 'Este dispositivo fue dado de baja.');
       final desde = int.parse(uri.queryParameters['marca'] ?? '0');
       final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
       return {
