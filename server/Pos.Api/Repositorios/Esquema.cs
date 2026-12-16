@@ -43,6 +43,7 @@ internal static class Esquema
         "ALTER TABLE negocios ADD COLUMN regimen VARCHAR(30) NOT NULL DEFAULT 'General';",
         Coleccion("ventas") + Coleccion("turnos") + Coleccion("operaciones"),
         "ALTER TABLE negocios ADD COLUMN datos_fiscales TEXT;",
+        "ALTER TABLE negocios ADD COLUMN configuracion TEXT;",
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

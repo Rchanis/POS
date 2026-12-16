@@ -5,6 +5,7 @@ import '../catalogo/catalogo_remoto.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
 import 'datos_fiscales.dart';
+import 'metodos_pago.dart';
 import 'productos.dart';
 import 'ventas.dart';
 
@@ -104,6 +105,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.datosFiscales),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaDatosFiscales(api: aplicacion.api),
+              )),
+            ),
+          if (esDueno)
+            ListTile(
+              leading: const Icon(Icons.payments_outlined),
+              title: Text(t.metodosDePago),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaMetodosPago(api: aplicacion.api),
               )),
             ),
           if (esDueno)

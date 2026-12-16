@@ -39,20 +39,28 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public ISesiones Sesiones => this;
 
     async Task INegocios.Crear(Negocio negocio) =>
-        await Ejecutar("INSERT INTO negocios (id, nombre, regimen, datos_fiscales) VALUES (@id, @nombre, @regimen, @datos)",
-            ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()),
-            ("datos", negocio.DatosFiscales is null ? null : Json.Escribir(negocio.DatosFiscales)));
+        await Ejecutar(
+            "INSERT INTO negocios (id, nombre, regimen, datos_fiscales, configuracion) VALUES (@id, @nombre, @regimen, @datos, @configuracion)",
+            ParametrosDe(negocio));
 
     async Task INegocios.Actualizar(Negocio negocio) =>
-        await Ejecutar("UPDATE negocios SET nombre = @nombre, regimen = @regimen, datos_fiscales = @datos WHERE id = @id",
-            ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()),
-            ("datos", negocio.DatosFiscales is null ? null : Json.Escribir(negocio.DatosFiscales)));
+        await Ejecutar(
+            "UPDATE negocios SET nombre = @nombre, regimen = @regimen, datos_fiscales = @datos, configuracion = @configuracion WHERE id = @id",
+            ParametrosDe(negocio));
+
+    private static (string, object?)[] ParametrosDe(Negocio negocio) =>
+    [
+        ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()),
+        ("datos", negocio.DatosFiscales is null ? null : Json.Escribir(negocio.DatosFiscales)),
+        ("configuracion", Json.Escribir(negocio.Configuracion)),
+    ];
 
     async Task<Negocio?> INegocios.Obtener(Guid id) =>
-        await Uno("SELECT id, nombre, regimen, datos_fiscales FROM negocios WHERE id = @id",
+        await Uno("SELECT id, nombre, regimen, datos_fiscales, configuracion FROM negocios WHERE id = @id",
             l => new Negocio(l.GetGuid(0), l.GetString(1), Enum.Parse<Regimen>(l.GetString(2)))
             {
                 DatosFiscales = l.IsDBNull(3) ? null : Json.Leer<DatosFiscales>(l.GetString(3)),
+                Configuracion = l.IsDBNull(4) ? new Configuracion() : Json.Leer<Configuracion>(l.GetString(4)),
             }, ("id", id));
 
     async Task IUsuarios.Crear(Usuario u) =>

@@ -4,7 +4,25 @@ namespace Pos.Api.Dominio;
 public sealed record Negocio(Guid Id, string Nombre, Regimen Regimen = Regimen.General)
 {
     public DatosFiscales? DatosFiscales { get; init; }
+    public Configuracion Configuracion { get; init; } = new();
 }
+
+/// <summary>La configuración del Negocio que baja a las Cajas.</summary>
+public sealed record Configuracion
+{
+    public const string Efectivo = "Efectivo";
+
+    /// <summary>Un Negocio nuevo arranca con Efectivo, Tarjeta y Transferencia encendidos y sin Comprobante.</summary>
+    public List<MetodoPago> MetodosPago { get; init; } =
+    [
+        new(Efectivo, true, false),
+        new("Tarjeta", true, false),
+        new("Transferencia", true, false),
+    ];
+}
+
+/// <summary>Un método de pago: si está encendido y si pide Comprobante de pago.</summary>
+public sealed record MetodoPago(string Nombre, bool Encendido, bool PideComprobante);
 
 /// <summary>Los datos fiscales que salen en el Ticket. El logo va como PNG en base64.</summary>
 public sealed record DatosFiscales(

@@ -701,6 +701,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Guardado'**
   String get guardado;
+
+  /// No description provided for @cobrarVenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobrar'**
+  String get cobrarVenta;
+
+  /// No description provided for @metodoDePago.
+  ///
+  /// In es, this message translates to:
+  /// **'Método'**
+  String get metodoDePago;
+
+  /// No description provided for @agregarMetodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar otro método'**
+  String get agregarMetodo;
+
+  /// No description provided for @referencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de referencia'**
+  String get referencia;
+
+  /// No description provided for @foto.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto'**
+  String get foto;
+
+  /// No description provided for @fotoLista.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto lista'**
+  String get fotoLista;
+
+  /// No description provided for @faltaComprobante.
+  ///
+  /// In es, this message translates to:
+  /// **'{metodo} pide Comprobante: escribe la referencia o toma una foto.'**
+  String faltaComprobante(String metodo);
+
+  /// No description provided for @metodosDePago.
+  ///
+  /// In es, this message translates to:
+  /// **'Métodos de pago'**
+  String get metodosDePago;
+
+  /// No description provided for @pideComprobante.
+  ///
+  /// In es, this message translates to:
+  /// **'Pide Comprobante'**
+  String get pideComprobante;
+
+  /// No description provided for @porMetodo.
+  ///
+  /// In es, this message translates to:
+  /// **'{metodo}: {total} ({n, plural, =1{1 operación} other{{n} operaciones}})'**
+  String porMetodo(String metodo, String total, int n);
+
+  /// No description provided for @comprobantesPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobante pendiente: {numeros}'**
+  String comprobantesPendientes(String numeros);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

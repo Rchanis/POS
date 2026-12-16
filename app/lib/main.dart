@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'api/api_http.dart';
 import 'aplicacion.dart';
+import 'caja/fotos.dart';
 import 'l10n/textos.dart';
 import 'local/base_local_sqlite.dart';
 import 'pantallas/entrar.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   final aplicacion = Aplicacion(
     api: ApiHttp(Uri.parse(direccionApi)),
     base: BaseLocalSqlite.abrir('${carpeta.path}/pos.db'),
+    fotos: FotosEnArchivos(carpeta.path),
   );
   await aplicacion.arrancar();
   runApp(PosApp(aplicacion: aplicacion));

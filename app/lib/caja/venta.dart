@@ -28,6 +28,50 @@ class PagoInsuficiente implements Exception {
   final Dinero falta;
 }
 
+/// Un pago que no se puede aceptar: método apagado o desconocido, o lo que no es efectivo pasa del total.
+class PagoInvalido implements Exception {
+  const PagoInvalido(this.motivo);
+  final String motivo;
+}
+
+/// El método de pago pide Comprobante (foto o referencia) y no se capturó.
+class FaltaComprobante implements Exception {
+  const FaltaComprobante(this.metodo);
+  final String metodo;
+}
+
+/// Un método de pago del Negocio.
+class MetodoPago {
+  const MetodoPago({required this.nombre, required this.encendido, required this.pideComprobante});
+
+  factory MetodoPago.deJson(Map<String, Object?> j) => MetodoPago(
+        nombre: j['nombre'] as String,
+        encendido: j['encendido'] as bool? ?? true,
+        pideComprobante: j['pideComprobante'] as bool? ?? false,
+      );
+
+  final String nombre;
+  final bool encendido;
+  final bool pideComprobante;
+
+  Map<String, Object?> aJson() => {'nombre': nombre, 'encendido': encendido, 'pideComprobante': pideComprobante};
+}
+
+/// Comprobante de pago: número de referencia y foto (ruta local hasta que sube; en base64 al subir).
+class ComprobantePago {
+  const ComprobantePago({this.referencia, this.foto});
+
+  factory ComprobantePago.deJson(Map<String, Object?> j) =>
+      ComprobantePago(referencia: j['referencia'] as String?, foto: j['foto'] as String?);
+
+  final String? referencia;
+  final String? foto;
+
+  bool get estaVacio => (referencia == null || referencia!.trim().isEmpty) && foto == null;
+
+  Map<String, Object?> aJson() => {'referencia': referencia, 'foto': foto};
+}
+
 /// Una línea de la Venta en curso.
 class LineaEnCurso {
   LineaEnCurso({required this.producto, required this.cantidad});
@@ -50,7 +94,7 @@ class VentaEnCurso {
 
 /// Cómo se paga una parte de la Venta.
 class Pago {
-  const Pago({required this.metodo, required this.monto, this.recibido});
+  const Pago({required this.metodo, required this.monto, this.recibido, this.comprobante});
 
   /// En efectivo: [recibido] es lo que entrega el Cliente; el monto aplicado se calcula al cobrar.
   factory Pago.efectivo(Dinero recibido) => Pago(metodo: metodoEfectivo, monto: recibido, recibido: recibido);
@@ -59,6 +103,7 @@ class Pago {
         metodo: j['metodo'] as String,
         monto: Dinero.deQuetzales(j['monto'] as num),
         recibido: j['recibido'] == null ? null : Dinero.deQuetzales(j['recibido'] as num),
+        comprobante: j['comprobante'] == null ? null : ComprobantePago.deJson(j['comprobante'] as Map<String, Object?>),
       );
 
   static const metodoEfectivo = 'Efectivo';
@@ -66,9 +111,14 @@ class Pago {
   final String metodo;
   final Dinero monto;
   final Dinero? recibido;
+  final ComprobantePago? comprobante;
+
+  bool get esEfectivo => metodo == metodoEfectivo;
+
+  Pago conMonto(Dinero nuevo) => Pago(metodo: metodo, monto: nuevo, recibido: recibido, comprobante: comprobante);
 
   Map<String, Object?> aJson() =>
-      {'metodo': metodo, 'monto': monto.quetzales, 'recibido': recibido?.quetzales, 'comprobante': null};
+      {'metodo': metodo, 'monto': monto.quetzales, 'recibido': recibido?.quetzales, 'comprobante': comprobante?.aJson()};
 }
 
 /// Una Venta cobrada y guardada en la Caja. Se guarda como JSON tal cual se sube al servidor.
@@ -84,6 +134,7 @@ class Venta {
   DateTime get fechaHora => DateTime.parse(_json['fechaHora'] as String);
   Dinero get total => Dinero.deQuetzales(_json['total'] as num);
   Dinero get vuelto => Dinero.deQuetzales(_json['vuelto'] as num);
+  List<String> get marcas => (_json['marcas'] as List<Object?>).cast<String>();
   List<Pago> get pagos => [for (final p in (_json['pagos'] as List<Object?>)) Pago.deJson(p as Map<String, Object?>)];
 
   Map<String, Object?> aJson() => _json;

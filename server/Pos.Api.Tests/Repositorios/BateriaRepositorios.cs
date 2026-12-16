@@ -19,8 +19,26 @@ public abstract class BateriaRepositorios
 
         await repos.Negocios.Crear(negocio);
 
-        Assert.Equal(negocio, await repos.Negocios.Obtener(negocio.Id));
+        Assert.Equal(Json.Escribir(negocio), Json.Escribir(await repos.Negocios.Obtener(negocio.Id)));
         Assert.Null(await repos.Negocios.Obtener(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task Actualiza_un_negocio_con_sus_datos_fiscales_y_configuracion()
+    {
+        var repos = Crear();
+        var negocio = new Negocio(Guid.NewGuid(), "Tienda");
+        await repos.Negocios.Crear(negocio);
+        var cambiado = negocio with
+        {
+            Regimen = Regimen.PequenoContribuyente,
+            DatosFiscales = new DatosFiscales("123", "Ana", "Tienda Ana", "1", "Zona 1", null, null),
+            Configuracion = new Configuracion { MetodosPago = [new MetodoPago("Efectivo", true, false)] },
+        };
+
+        await repos.Negocios.Actualizar(cambiado);
+
+        Assert.Equal(Json.Escribir(cambiado), Json.Escribir(await repos.Negocios.Obtener(negocio.Id)));
     }
 
     [Fact]

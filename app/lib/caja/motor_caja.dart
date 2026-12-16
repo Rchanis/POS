@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:uuid/uuid.dart';
 
 import '../api/api_pos.dart';
@@ -6,6 +9,7 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../dominio/precio.dart';
 import '../local/base_local.dart';
+import 'fotos.dart';
 import 'texto.dart';
 import 'turno.dart';
 import 'venta.dart';
@@ -79,6 +83,7 @@ class ConfiguracionCaja {
     required this.serie,
     required this.regimen,
     this.datosFiscales,
+    this.metodosPago = const [MetodoPago(nombre: Pago.metodoEfectivo, encendido: true, pideComprobante: false)],
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -87,7 +92,13 @@ class ConfiguracionCaja {
         serie: j['serie'] as String,
         regimen: Regimen.deCodigo(j['regimen'] as String),
         datosFiscales: j['datosFiscales'] == null ? null : DatosFiscales.deJson(j['datosFiscales'] as Map<String, Object?>),
+        metodosPago: [
+          for (final m in (j['metodosPago'] as List<Object?>? ?? const []).cast<Map<String, Object?>>()) MetodoPago.deJson(m),
+        ],
       );
+
+  /// Los métodos de pago del Negocio (encendidos y apagados).
+  final List<MetodoPago> metodosPago;
 
   final DatosFiscales? datosFiscales;
 
@@ -106,6 +117,7 @@ class ConfiguracionCaja {
         'serie': serie,
         'regimen': regimen.codigo,
         'datosFiscales': datosFiscales?.aJson(),
+        'metodosPago': [for (final m in metodosPago) m.aJson()],
       };
 }
 
@@ -127,7 +139,12 @@ class MotorCaja {
     required this.dispositivo,
     required this.usuario,
     DateTime Function()? ahora,
-  }) : _ahora = ahora ?? DateTime.now;
+    AlmacenFotos? fotos,
+  })  : _ahora = ahora ?? DateTime.now,
+        fotos = fotos ?? _SinFotos();
+
+  /// Fotos de Comprobante guardadas en el dispositivo hasta que suben.
+  final AlmacenFotos fotos;
 
   final ApiPos api;
   final BaseLocal base;
@@ -228,7 +245,7 @@ class MotorCaja {
   /// Sube la cola en lotes, en orden. Lo aceptado sale de la cola; lo rechazado se aparta con su motivo.
   Future<void> _subir() async {
     while (true) {
-      final lote = (await base.todos(_cola)).take(_tamanoDeLote).toList();
+      final lote = [for (final o in (await base.todos(_cola)).take(_tamanoDeLote)) await _paraSubir(o)];
       if (lote.isEmpty) return;
       final respuesta = await api.postCaja('/subida', {'operaciones': lote}) as Map<String, Object?>;
       final aceptadas = (respuesta['aceptadas'] as List<Object?>).cast<String>();
@@ -264,6 +281,10 @@ class MotorCaja {
         datosFiscales: negocio['datosFiscales'] == null
             ? null
             : DatosFiscales.deJson(negocio['datosFiscales'] as Map<String, Object?>),
+        metodosPago: [
+          for (final m in (negocio['metodosPago'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+            MetodoPago.deJson(m),
+        ],
       ).aJson()),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
     ]);
@@ -343,7 +364,13 @@ class MotorCaja {
         if (turno == null) throw const SinTurnoAbierto();
         if (contado.esNegativo || seQueda.esNegativo || seQueda > contado) throw const MontoInvalido();
         final esperado = await _esperadoEnEfectivo(turno);
+        final ventas = [for (final v in await base.todos(_ventas)) if (v['turnoId'] == turno.id && v['estado'] != 'anulada') Venta(v)];
         final corte = Corte({
+          'porMetodo': _totalesPorMetodo(ventas),
+          'ventasConComprobantePendiente': [
+            for (final v in ventas)
+              if (await _comprobantePendiente(v)) v.numero,
+          ],
           'id': _uuid.v4(),
           'turnoId': turno.id,
           'cajaId': dispositivo.id,
@@ -364,6 +391,29 @@ class MotorCaja {
         _subirEnSegundoPlano();
         return corte;
       });
+
+  List<Map<String, Object?>> _totalesPorMetodo(List<Venta> ventas) {
+    final totales = <String, (Dinero, int)>{};
+    for (final v in ventas) {
+      for (final p in v.pagos) {
+        final (total, operaciones) = totales[p.metodo] ?? (Dinero.cero, 0);
+        totales[p.metodo] = (total + p.monto, operaciones + 1);
+      }
+    }
+    return [
+      for (final MapEntry(key: metodo, value: (total, operaciones)) in totales.entries)
+        {'metodo': metodo, 'total': total.quetzales, 'operaciones': operaciones},
+    ];
+  }
+
+  Future<bool> _comprobantePendiente(Venta venta) async {
+    if (venta.marcas.contains(marcaComprobantePendiente)) return true;
+    for (final p in venta.pagos) {
+      final ruta = p.comprobante?.foto;
+      if (ruta != null && await fotos.leer(ruta) == null) return true;
+    }
+    return false;
+  }
 
   /// Fondo inicial + efectivo de Ventas (neto del vuelto) + Entradas − Salidas. Las Ventas anuladas no cuentan.
   Future<Dinero> _esperadoEnEfectivo(Turno turno) async {
@@ -417,11 +467,10 @@ class MotorCaja {
         if (lineas.isEmpty) throw const VentaVacia();
         final config = (await configuracion())!;
         final total = ventaEnCurso.total;
+        _validarPagos(pagos, config, total);
         final pagado = pagos.fold(Dinero.cero, (s, p) => s + p.monto);
         if (pagado < total) throw PagoInsuficiente(total - pagado);
         final vuelto = pagado - total;
-        final efectivo = pagos.where((p) => p.metodo == Pago.metodoEfectivo).fold(Dinero.cero, (s, p) => s + p.monto);
-        if (vuelto > efectivo) throw const PagoInsuficiente(Dinero.cero);
 
         final siguiente = (await base.leer(_caja, 'serie'))?['siguiente'] as int? ?? 1;
         final lineasJson = [for (final l in lineas) _lineaJson(l, config.regimen)];
@@ -458,6 +507,21 @@ class MotorCaja {
         _subirEnSegundoPlano();
         return venta;
       });
+
+  /// Los métodos de pago encendidos.
+  Future<List<MetodoPago>> metodosDePago() async =>
+      [for (final m in (await configuracion())?.metodosPago ?? const <MetodoPago>[]) if (m.encendido) m];
+
+  void _validarPagos(List<Pago> pagos, ConfiguracionCaja config, Dinero total) {
+    for (final pago in pagos) {
+      final metodo = config.metodosPago.where((m) => m.nombre == pago.metodo && m.encendido).firstOrNull;
+      if (metodo == null) throw PagoInvalido('El método ${pago.metodo} no está encendido.');
+      if (pago.monto.esNegativo) throw const PagoInvalido('Un pago no puede ser negativo.');
+      if (metodo.pideComprobante && (pago.comprobante?.estaVacio ?? true)) throw FaltaComprobante(pago.metodo);
+    }
+    final sinVuelto = pagos.where((p) => !p.esEfectivo).fold(Dinero.cero, (s, p) => s + p.monto);
+    if (sinVuelto > total) throw const PagoInvalido('Lo que no es efectivo no puede pasar del total: el vuelto sale del efectivo.');
+  }
 
   /// Las Ventas del Turno abierto de esta Caja, de la más reciente a la más vieja.
   Future<List<Venta>> ventasDelTurno() async {
@@ -499,11 +563,11 @@ class MotorCaja {
     var restante = vuelto;
     return [
       for (final p in pagos)
-        if (p.metodo == Pago.metodoEfectivo && !restante.esCero)
+        if (p.esEfectivo && !restante.esCero)
           () {
             final quitar = restante < p.monto ? restante : p.monto;
             restante -= quitar;
-            return Pago(metodo: p.metodo, monto: p.monto - quitar, recibido: p.recibido);
+            return p.conMonto(p.monto - quitar);
           }()
         else
           p,
@@ -511,6 +575,34 @@ class MotorCaja {
   }
 
   // ---------------------------------------------------------------- Cola de sincronización
+
+  static const marcaComprobantePendiente = 'comprobante pendiente';
+
+  /// Prepara una operación para subir: las fotos de Comprobante viajan en base64; si se perdió una,
+  /// la Venta sube marcada "comprobante pendiente".
+  Future<Map<String, Object?>> _paraSubir(Map<String, Object?> operacion) async {
+    if (operacion['tipo'] != 'venta') return operacion;
+    final venta = Map<String, Object?>.of(operacion['datos'] as Map<String, Object?>);
+    var pendiente = false;
+    final pagos = <Object?>[];
+    for (final p in (venta['pagos'] as List<Object?>).cast<Map<String, Object?>>()) {
+      final comprobante = p['comprobante'] as Map<String, Object?>?;
+      final ruta = comprobante?['foto'] as String?;
+      if (ruta == null) {
+        pagos.add(p);
+        continue;
+      }
+      final bytes = await fotos.leer(ruta);
+      pendiente |= bytes == null;
+      pagos.add({
+        ...p,
+        'comprobante': {...comprobante!, 'foto': bytes == null ? null : base64Encode(bytes)},
+      });
+    }
+    venta['pagos'] = pagos;
+    if (pendiente) venta['marcas'] = {...(venta['marcas'] as List<Object?>).cast<String>(), marcaComprobantePendiente}.toList();
+    return {...operacion, 'datos': venta};
+  }
 
   List<Escritura> _encolar(String tipo, String id, Map<String, Object?> datos) => [
         Guardar(_cola, id, {'id': id, 'tipo': tipo, 'datos': datos}),
@@ -522,4 +614,13 @@ class MotorCaja {
     String dos(int n) => n.toString().padLeft(2, '0');
     return '${local.year}-${dos(local.month)}-${dos(local.day)}T${dos(local.hour)}:${dos(local.minute)}:${dos(local.second)}-06:00';
   }
+}
+
+/// Sin almacén de fotos: ningún Comprobante lleva foto.
+class _SinFotos implements AlmacenFotos {
+  @override
+  Future<String> guardar(Uint8List bytes) => throw UnsupportedError('Esta Caja no guarda fotos');
+
+  @override
+  Future<Uint8List?> leer(String ruta) async => null;
 }

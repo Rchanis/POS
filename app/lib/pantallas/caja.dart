@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../caja/motor_caja.dart';
@@ -253,7 +254,7 @@ class PanelVentaEnCurso extends StatelessWidget {
   }
 }
 
-/// Cobro en efectivo: muestra el total, lo recibido y el vuelto.
+/// Cobro con uno o varios métodos de pago. El vuelto sale solo del efectivo.
 class DialogoCobro extends StatefulWidget {
   const DialogoCobro({super.key, required this.motor});
 
@@ -263,22 +264,70 @@ class DialogoCobro extends StatefulWidget {
   State<DialogoCobro> createState() => _DialogoCobroState();
 }
 
+class _FilaPago {
+  _FilaPago(this.metodo, String monto) : monto = TextEditingController(text: monto);
+  MetodoPago metodo;
+  final TextEditingController monto;
+  final referencia = TextEditingController();
+  String? foto;
+}
+
 class _DialogoCobroState extends State<DialogoCobro> {
-  final _recibido = TextEditingController();
+  List<MetodoPago> _metodos = const [];
+  final _filas = <_FilaPago>[];
   Venta? _cobrada;
   String? _error;
 
   Dinero get _total => widget.motor.ventaEnCurso.total;
 
+  @override
+  void initState() {
+    super.initState();
+    widget.motor.metodosDePago().then((metodos) {
+      if (!mounted) return;
+      setState(() {
+        _metodos = metodos;
+        _filas.add(_FilaPago(metodos.first, ''));
+      });
+    });
+  }
+
+  Dinero _montoDe(_FilaPago fila) => Dinero.leer(fila.monto.text) ?? Dinero.cero;
+
+  Dinero get _pagado => _filas.fold(Dinero.cero, (s, f) => s + _montoDe(f));
+
+  Future<void> _tomarFoto(_FilaPago fila) async {
+    final archivos = await FilePicker.pickFiles(type: FileType.image);
+    if (archivos.isEmpty) return;
+    final ruta = await widget.motor.fotos.guardar(await archivos.single.readAsBytes());
+    setState(() => fila.foto = ruta);
+  }
+
   Future<void> _cobrar() async {
     final t = Textos.of(context);
-    final recibido = _recibido.text.trim().isEmpty ? _total : Dinero.leer(_recibido.text);
-    if (recibido == null) return;
+    // Con una sola fila vacía se cobra el total exacto.
+    final pagos = [
+      for (final f in _filas)
+        Pago(
+          metodo: f.metodo.nombre,
+          monto: _filas.length == 1 && f.monto.text.trim().isEmpty ? _total : _montoDe(f),
+          recibido: f.metodo.nombre == Pago.metodoEfectivo
+              ? (_filas.length == 1 && f.monto.text.trim().isEmpty ? _total : _montoDe(f))
+              : null,
+          comprobante: f.metodo.pideComprobante
+              ? ComprobantePago(referencia: f.referencia.text.trim().isEmpty ? null : f.referencia.text.trim(), foto: f.foto)
+              : null,
+        ),
+    ];
     try {
-      final venta = await widget.motor.cobrar([Pago.efectivo(recibido)]);
+      final venta = await widget.motor.cobrar(pagos);
       setState(() => _cobrada = venta);
     } on PagoInsuficiente catch (e) {
       setState(() => _error = t.faltaMonto(formatoQuetzales(e.falta)));
+    } on FaltaComprobante catch (e) {
+      setState(() => _error = t.faltaComprobante(e.metodo));
+    } on PagoInvalido catch (e) {
+      setState(() => _error = e.motivo);
     }
   }
 
@@ -297,24 +346,60 @@ class _DialogoCobroState extends State<DialogoCobro> {
         actions: [FilledButton(onPressed: () => Navigator.pop(context, cobrada), child: Text(t.listo))],
       );
     }
-    final recibido = Dinero.leer(_recibido.text);
-    final vuelto = recibido == null ? null : recibido - _total;
+    final diferencia = _pagado - _total;
     return AlertDialog(
-      title: Text(t.cobrarEnEfectivo),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${t.total}: ${formatoQuetzales(_total)}', style: Theme.of(context).textTheme.titleLarge),
-        TextField(
-          controller: _recibido,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: t.recibido, prefixText: 'Q', hintText: _total.quetzales.toStringAsFixed(2)),
-          onChanged: (_) => setState(() => _error = null),
-          onSubmitted: (_) => _cobrar(),
+      title: Text('${t.cobrarVenta} ${formatoQuetzales(_total)}'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final fila in _filas) ...[
+              Row(children: [
+                Expanded(
+                  child: DropdownButton<MetodoPago>(
+                    value: fila.metodo,
+                    isExpanded: true,
+                    items: [for (final m in _metodos) DropdownMenuItem(value: m, child: Text(m.nombre))],
+                    onChanged: (m) => setState(() => fila.metodo = m!),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 120,
+                  child: TextField(
+                    controller: fila.monto,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(prefixText: 'Q', hintText: _filas.length == 1 ? _total.quetzales.toStringAsFixed(2) : null),
+                    onChanged: (_) => setState(() => _error = null),
+                  ),
+                ),
+                if (_filas.length > 1)
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _filas.remove(fila))),
+              ]),
+              if (fila.metodo.pideComprobante)
+                Row(children: [
+                  Expanded(child: TextField(controller: fila.referencia, decoration: InputDecoration(labelText: t.referencia))),
+                  TextButton.icon(
+                    onPressed: () => _tomarFoto(fila),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(fila.foto == null ? t.foto : t.fotoLista),
+                  ),
+                ]),
+            ],
+            if (_metodos.length > 1)
+              TextButton(
+                onPressed: () => setState(() {
+                  final falta = _total - _pagado;
+                  _filas.add(_FilaPago(_metodos.first, falta.esNegativo ? '' : falta.quetzales.toStringAsFixed(2)));
+                }),
+                child: Text(t.agregarMetodo),
+              ),
+            if (_filas.length > 1 || _filas.first.monto.text.isNotEmpty)
+              Text(diferencia.esNegativo ? t.faltaMonto(formatoQuetzales(-diferencia)) : t.vueltoMonto(formatoQuetzales(diferencia))),
+            if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ]),
         ),
-        const SizedBox(height: 8),
-        if (vuelto != null && !vuelto.esNegativo) Text(t.vueltoMonto(formatoQuetzales(vuelto))),
-        if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      ]),
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
         FilledButton(onPressed: _cobrar, child: Text(t.cobrar)),

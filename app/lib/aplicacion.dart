@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'api/api_pos.dart';
+import 'caja/fotos.dart';
 import 'caja/motor_caja.dart';
 import 'local/base_local.dart';
 
@@ -10,10 +11,13 @@ import 'local/base_local.dart';
 ///
 /// La sesión y el dispositivo se guardan en la base local para no pedirlos cada vez que se abre la app.
 class Aplicacion extends ChangeNotifier {
-  Aplicacion({required this.api, required this.base});
+  Aplicacion({required this.api, required this.base, this.fotos});
 
   final ApiPos api;
   final BaseLocal base;
+
+  /// Dónde se guardan las fotos de Comprobante hasta que suben.
+  final AlmacenFotos? fotos;
 
   SesionApi? _sesion;
   String? _nombreNegocio;
@@ -104,6 +108,7 @@ class Aplicacion extends ChangeNotifier {
       base: base,
       dispositivo: dispositivo,
       usuario: UsuarioCaja(id: sesion.usuarioId, nombre: sesion.nombre, rol: sesion.rol),
+      fotos: fotos,
     );
     _reloj?.cancel();
     _reloj = Timer.periodic(cadaCuantoSincronizar, (_) => motor.sincronizar());

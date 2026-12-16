@@ -31,6 +31,13 @@ class Turno {
   Map<String, Object?> aJson() => _json;
 }
 
+class TotalPorMetodo {
+  const TotalPorMetodo(this.metodo, this.total, this.operaciones);
+  final String metodo;
+  final Dinero total;
+  final int operaciones;
+}
+
 /// El Corte de caja de un Turno. No se edita.
 class Corte {
   const Corte(this._json);
@@ -43,6 +50,15 @@ class Corte {
   Dinero get contado => Dinero.deQuetzales(_json['contado'] as num);
   Dinero get diferencia => Dinero.deQuetzales(_json['diferencia'] as num);
   Dinero get seQueda => Dinero.deQuetzales(_json['seQueda'] as num);
+
+  /// Lo cobrado con cada método, con su número de operaciones.
+  List<TotalPorMetodo> get porMetodo => [
+        for (final m in (_json['porMetodo'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+          TotalPorMetodo(m['metodo'] as String, Dinero.deQuetzales(m['total'] as num), m['operaciones'] as int),
+      ];
+
+  List<String> get ventasConComprobantePendiente =>
+      (_json['ventasConComprobantePendiente'] as List<Object?>? ?? const []).cast<String>();
 
   ResultadoCorte get resultado => diferencia.esCero
       ? ResultadoCorte.cuadra

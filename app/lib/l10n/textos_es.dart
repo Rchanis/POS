@@ -351,4 +351,49 @@ class TextosEs extends Textos {
 
   @override
   String get guardado => 'Guardado';
+
+  @override
+  String get cobrarVenta => 'Cobrar';
+
+  @override
+  String get metodoDePago => 'Método';
+
+  @override
+  String get agregarMetodo => 'Agregar otro método';
+
+  @override
+  String get referencia => 'Número de referencia';
+
+  @override
+  String get foto => 'Foto';
+
+  @override
+  String get fotoLista => 'Foto lista';
+
+  @override
+  String faltaComprobante(String metodo) {
+    return '$metodo pide Comprobante: escribe la referencia o toma una foto.';
+  }
+
+  @override
+  String get metodosDePago => 'Métodos de pago';
+
+  @override
+  String get pideComprobante => 'Pide Comprobante';
+
+  @override
+  String porMetodo(String metodo, String total, int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n operaciones',
+      one: '1 operación',
+    );
+    return '$metodo: $total ($_temp0)';
+  }
+
+  @override
+  String comprobantesPendientes(String numeros) {
+    return 'Comprobante pendiente: $numeros';
+  }
 }

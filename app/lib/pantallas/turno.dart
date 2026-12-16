@@ -110,7 +110,14 @@ class _DialogoCorteState extends State<DialogoCorte> {
     if (corte != null) {
       return AlertDialog(
         title: Text(t.corteDeCaja),
-        content: Text(textoResultadoCorte(t, corte), style: Theme.of(context).textTheme.headlineMedium),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(textoResultadoCorte(t, corte), style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 12),
+          for (final m in corte.porMetodo) Text(t.porMetodo(m.metodo, formatoQuetzales(m.total), m.operaciones)),
+          if (corte.ventasConComprobantePendiente.isNotEmpty)
+            Text(t.comprobantesPendientes(corte.ventasConComprobantePendiente.join(', ')),
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(context, corte), child: Text(t.listo))],
       );
     }

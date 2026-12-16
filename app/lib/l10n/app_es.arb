@@ -191,5 +191,43 @@
   "cambiarRegimenTitulo": "¿Cambiar el Régimen?",
   "cambiarRegimenAviso": "El nuevo Régimen se aplica solo a las Ventas desde ahora. Las Ventas pasadas no cambian. Las Cajas lo usan después de sincronizar.",
   "cambiar": "Cambiar",
-  "guardado": "Guardado"
+  "guardado": "Guardado",
+  "cobrarVenta": "Cobrar",
+  "metodoDePago": "Método",
+  "agregarMetodo": "Agregar otro método",
+  "referencia": "Número de referencia",
+  "foto": "Foto",
+  "fotoLista": "Foto lista",
+  "faltaComprobante": "{metodo} pide Comprobante: escribe la referencia o toma una foto.",
+  "@faltaComprobante": {
+    "placeholders": {
+      "metodo": {
+        "type": "String"
+      }
+    }
+  },
+  "metodosDePago": "Métodos de pago",
+  "pideComprobante": "Pide Comprobante",
+  "porMetodo": "{metodo}: {total} ({n, plural, =1{1 operación} other{{n} operaciones}})",
+  "@porMetodo": {
+    "placeholders": {
+      "metodo": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "comprobantesPendientes": "Comprobante pendiente: {numeros}",
+  "@comprobantesPendientes": {
+    "placeholders": {
+      "numeros": {
+        "type": "String"
+      }
+    }
+  }
 }

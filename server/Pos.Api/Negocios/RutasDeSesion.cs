@@ -8,9 +8,9 @@ public sealed record PedidoSesion(string Correo, string Contrasena);
 
 public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId, string Rol, string Nombre);
 
-public sealed record NegocioVista(Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales)
+public sealed record NegocioVista(Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago)
 {
-    public static NegocioVista De(Negocio n) => new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales);
+    public static NegocioVista De(Negocio n) => new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago);
 }
 
 public sealed record PedidoDatosFiscales(
@@ -37,6 +37,22 @@ public static class RutasDeSesion
             var negocio = await repos.Negocios.Obtener(negocioId);
             return negocio is null ? Errores.NoEncontrado("el Negocio") : Results.Ok(NegocioVista.De(negocio));
         });
+
+        rutas.GrupoDelNegocio().MapPut("/metodos-pago", async (Guid negocioId, List<MetodoPago> metodos, IRepositorios repos) =>
+        {
+            if (metodos.Any(m => string.IsNullOrWhiteSpace(m.Nombre)) ||
+                metodos.Select(m => m.Nombre.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != metodos.Count)
+                return Errores.Invalido("metodos_invalidos", "Cada método de pago necesita un nombre distinto.");
+            if (!metodos.Any(m => m.Nombre == Configuracion.Efectivo && m.Encendido))
+                return Errores.Invalido("efectivo_obligatorio", "El Efectivo siempre está encendido.");
+            var negocio = (await repos.Negocios.Obtener(negocioId))!;
+            negocio = negocio with
+            {
+                Configuracion = negocio.Configuracion with { MetodosPago = metodos.Select(m => m with { Nombre = m.Nombre.Trim() }).ToList() },
+            };
+            await repos.Negocios.Actualizar(negocio);
+            return Results.Ok(negocio.Configuracion.MetodosPago);
+        }).SoloDueno();
 
         // Cambiar el Régimen aplica solo a las Ventas desde ese momento: cada Venta guarda su copia.
         rutas.GrupoDelNegocio().MapPut("/datos-fiscales", async (Guid negocioId, PedidoDatosFiscales pedido, IRepositorios repos) =>
