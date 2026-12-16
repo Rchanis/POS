@@ -1,3 +1,14 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../caja/diseno_caja.dart';
+import '../caja/motor_caja.dart';
+import '../caja/venta.dart';
+import '../catalogo/producto.dart';
+import '../dominio/dinero.dart';
+import '../dominio/medidas.dart';
+import '../formato.dart';
+import '../l10n/textos.dart';
 import 'autorizacion.dart';
 import 'buscar_venta.dart';
 import 'catalogo_caja.dart';
@@ -5,8 +16,6 @@ import 'compartir_ticket.dart';
 import 'disposicion_caja.dart';
 import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
 
