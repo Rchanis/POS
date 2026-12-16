@@ -27,7 +27,7 @@ Régimen del IVA del Negocio, General o Pequeño Contribuyente, que decide cómo
 _Avoid_: Tipo de contribuyente, categoría
 
 **Cliente**:
-Persona que le compra al Negocio; registrarlo es opcional salvo cuando compra al Fiado.
+Persona que le compra al Negocio; registrarlo es opcional salvo para comprar al Fiado, que además requiere que el Dueño lo habilite.
 _Avoid_: Comprador, consumidor
 
 **Consumidor Final (CF)**:
@@ -37,7 +37,7 @@ _Avoid_: Cliente genérico, mostrador
 ### Productos y medidas
 
 **Producto**:
-Algo que el Negocio vende y cuyas existencias controla.
+Algo que el Negocio vende y cuyas Existencias normalmente controla; puede marcarse para no llevar Existencias (un plato preparado, un servicio).
 _Avoid_: Artículo, ítem, SKU
 
 **Unidad de medida**:
@@ -102,6 +102,46 @@ _Avoid_: Deuda, balance
 Pago de un Cliente que reduce su Saldo.
 _Avoid_: Pago parcial, cuota
 
+**Saldo a favor**:
+Saldo negativo de un Cliente, que nace de una anulación o devolución, o de un Abono registrado sin conexión, y que se usa en su próxima compra al Fiado.
+_Avoid_: Crédito, anticipo
+
+**Límite de Fiado**:
+Saldo máximo que el Dueño le permite a un Cliente; al pasarlo, la caja avisa o bloquea según lo configure el Negocio.
+_Avoid_: Línea de crédito, cupo
+
+**Estado de cuenta**:
+Lista en orden de los Fiados, Abonos y anulaciones de un Cliente, con el Saldo después de cada uno.
+_Avoid_: Historial, extracto
+
+**Ticket de Abono**:
+Documento no fiscal de un Abono, con el Saldo anterior, el monto abonado y el Saldo nuevo.
+_Avoid_: Recibo, comprobante de abono
+
+**Turno**:
+Lo que va de la apertura de una Caja, con su Fondo inicial, hasta su Corte de caja; cada Caja tiene a lo más un Turno abierto y toda Venta pertenece a uno.
+_Avoid_: Sesión, jornada, caja abierta
+
+**Fondo inicial**:
+Efectivo con el que arranca un Turno, para dar vuelto.
+_Avoid_: Base, sencillo, fondo de caja
+
+**Entrada de efectivo**:
+Dinero que se mete a la gaveta durante un Turno sin ser Venta ni Abono, con su motivo.
+_Avoid_: Ingreso, depósito (y no confundir con la Entrada de mercadería)
+
+**Salida de efectivo**:
+Dinero que se saca de la gaveta durante un Turno, con su motivo (retiro del Dueño, pago a un repartidor).
+_Avoid_: Gasto, retiro, egreso
+
+**Corte de caja**:
+Cierre de un Turno en el que se cuenta el efectivo a ciegas, se compara con el esperado y queda guardado el faltante o sobrante; no se edita.
+_Avoid_: Cierre, arqueo, cuadre
+
+**Ticket de corte**:
+Documento impreso o compartido con el resumen de un Corte de caja.
+_Avoid_: Reporte Z, comprobante de cierre
+
 ### Inventario
 
 **Existencias**:
@@ -116,6 +156,14 @@ _Avoid_: Compra, recepción, ingreso
 Corrección de Existencias por conteo físico, merma, robo o daño, con su motivo.
 _Avoid_: Corrección, movimiento
 
+**Conteo**:
+Registro de las Cantidades contadas a mano de varios Productos, del que salen Ajustes con motivo Conteo físico cuando el Dueño lo aplica; puede pedirlo o programarlo el Dueño.
+_Avoid_: Inventario físico, toma de inventario, auditoría
+
+**Mínimo**:
+Existencias de un Producto en o bajo las cuales aparece en la alerta de Existencias bajas.
+_Avoid_: Stock mínimo, punto de reorden
+
 **Costo**:
-Lo que le cuesta al Negocio una Unidad de medida de un Producto; base del margen.
+Lo que le cuesta al Negocio una Unidad base de un Producto, promediado entre sus Entradas; base del margen.
 _Avoid_: Precio de compra
