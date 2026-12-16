@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 (Corte de caja a ciegas), 09 (Datos fiscales y Ticket compartido), 11 (Varios métodos de pago y Comprobante), 19 (Cajeros con PIN y cambio de Usuario)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Ticket de corte con Caja, apertura y cierre, Fondo inicial, totales por método, Abonos, Fiado, Entradas y Salidas, anuladas, devoluciones, esperado, contado, diferencia, lo que se queda y rango de Tickets, sin Costo ni margen
 - [ ] Desglose por Cajero dentro del corte

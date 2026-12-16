@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Categorías para los Productos
 - [ ] Cada Caja tiene su Diseño de caja

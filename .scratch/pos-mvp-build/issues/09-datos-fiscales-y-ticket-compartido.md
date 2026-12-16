@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] El Ticket muestra logo, nombre del Negocio, número, líneas con Cantidad y unidad, total, método de pago y la leyenda "Este documento no es una factura"
 - [ ] Régimen General desglosa el IVA incluido; Pequeño Contribuyente no lo desglosa

@@ -4,7 +4,7 @@
 
 **Blocked by:** 20 (Permisos del Cajero y cambios de Usuarios), 32 (Ajustes, Mínimo y Existencias bajas)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Elegir Productos por categoría, escaneo, Existencias bajas o todos
 - [ ] Contar en Unidad de almacén + base, a ciegas para el Cajero

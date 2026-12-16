@@ -4,7 +4,7 @@
 
 **Blocked by:** 11 (Varios métodos de pago y Comprobante), 29 (Anulación de Venta)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Por línea y Cantidad en la unidad vendida, hasta lo vendido menos lo ya devuelto
 - [ ] Se valúa al precio cobrado proporcional

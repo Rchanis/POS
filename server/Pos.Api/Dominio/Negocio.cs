@@ -49,6 +49,9 @@ public sealed record Configuracion
     /// <summary>Al devolver una Venta más vieja que esto, la Caja avisa sin bloquear.</summary>
     public int DiasAvisoDevolucion { get; init; } = 30;
 
+    /// <summary>Plazo para emitir la FEL fuera del POS; "Para facturar" destaca lo que lo pasa.</summary>
+    public int DiasPlazoFel { get; init; } = 10;
+
     /// <summary>La Guía de inicio del Dueño. Null en los Negocios de antes de la guía: cuentan como ya terminados.</summary>
     public GuiaDeInicio? Guia { get; init; }
 }

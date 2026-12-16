@@ -1393,4 +1393,63 @@ class TextosEs extends Textos {
   @override
   String get guiaPendienteVender =>
       'Falta terminar la Guía de inicio del Dueño para empezar a vender.';
+
+  @override
+  String get paraFacturar => 'Para facturar';
+
+  @override
+  String get nadaParaFacturar => 'No tienes nada pendiente de facturar.';
+
+  @override
+  String get pendientesDeFel => 'Pendientes de FEL';
+
+  @override
+  String get pendienteAnularFel => 'Anular la FEL en tu facturador';
+
+  @override
+  String get pendienteNotaCredito => 'Emitir nota de crédito en tu facturador';
+
+  @override
+  String get pendienteCorregirFacturaDiaria =>
+      'Corregir la Factura diaria de ese día';
+
+  @override
+  String avisoVentaFacturada(String que) {
+    return 'Esta Venta ya estaba facturada: $que. Queda en \"Para facturar\".';
+  }
+
+  @override
+  String get numeroFelOpcional => 'Número de FEL (opcional)';
+
+  @override
+  String get marcarFacturada => 'Facturada';
+
+  @override
+  String get iva => 'IVA';
+
+  @override
+  String get fel => 'FEL';
+
+  @override
+  String get hecho => 'Hecho';
+
+  @override
+  String ventaNumero(String numero) {
+    return 'Venta $numero';
+  }
+
+  @override
+  String diasPendiente(int dias, int plazo) {
+    return '$dias de $plazo días';
+  }
+
+  @override
+  String facturaDiaria(String total, int cantidad) {
+    return 'Factura diaria: $total ($cantidad Ventas menores de Q50)';
+  }
+
+  @override
+  String facturaDiariaDel(String fecha) {
+    return 'Factura diaria del $fecha';
+  }
 }

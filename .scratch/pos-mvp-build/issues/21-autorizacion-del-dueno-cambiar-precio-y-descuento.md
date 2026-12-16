@@ -4,7 +4,7 @@
 
 **Blocked by:** 19 (Cajeros con PIN y cambio de Usuario)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cambiar precio o dar descuento pide el PIN de un Dueño, sin cambiar de Usuario
 - [ ] Funciona sin conexión

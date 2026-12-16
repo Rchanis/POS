@@ -16,6 +16,7 @@ import 'existencias_bajas.dart';
 import 'fiados.dart';
 import 'guia.dart';
 import 'metodos_pago.dart';
+import 'para_facturar.dart';
 import 'productos.dart';
 import 'usuarios.dart';
 import 'ventas.dart';
@@ -200,6 +201,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.metodosDePago),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaMetodosPago(api: aplicacion.api),
+              )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.assignment_outlined),
+              title: Text(t.paraFacturar),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaParaFacturar(api: aplicacion.api),
               )),
             ),
           if (esDueno)

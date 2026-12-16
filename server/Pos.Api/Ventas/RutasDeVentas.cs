@@ -64,10 +64,12 @@ public static class RutasDeVentas
                 return Errores.Respuesta(StatusCodes.Status409Conflict, "turno_cerrado", "El Turno de la Venta ya tiene su Corte de caja.");
             var pidio = await repos.Usuarios.Obtener(sesion.UsuarioId);
             var ahora = reloj.GetUtcNow();
+            var pendienteFel = RutasParaFacturar.PendienteAl(venta, anular: true);
             venta = venta with
             {
                 Estado = "anulada",
                 Anulacion = new Anulacion(pedido.Motivo.Trim(), sesion.UsuarioId, pidio?.Nombre ?? "", dueno.Id, dueno.Nombre, ahora),
+                PendientesFel = pendienteFel is null ? venta.PendientesFel : [.. venta.PendientesFel, new PendienteFel(Guid.NewGuid(), pendienteFel, ahora)],
             };
             await repos.Ventas.Guardar(negocioId, venta);
             await Regresos.RegresarAExistencias(repos, negocioId, venta, venta.Lineas.Select(l => (l, l.Cantidad)),
@@ -136,8 +138,15 @@ public static class RutasDeVentas
                 Monto = total, ACuenta = aCuenta, Dinero = total - aCuenta, Metodo = metodo,
                 ClienteId = venta.ClienteId, SaldoNuevo = saldoNuevo,
                 PedidoPor = sesion.UsuarioId, PedidoPorNombre = pidio?.Nombre ?? "", AutorizadoPor = dueno.Id, Fecha = ahora,
+                PendienteFel = RutasParaFacturar.PendienteAl(venta, anular: false),
             };
-            await repos.Ventas.Guardar(negocioId, venta with { Devoluciones = [.. venta.Devoluciones, devolucion] });
+            await repos.Ventas.Guardar(negocioId, venta with
+            {
+                Devoluciones = [.. venta.Devoluciones, devolucion],
+                PendientesFel = devolucion.PendienteFel is { } tipo
+                    ? [.. venta.PendientesFel, new PendienteFel(Guid.NewGuid(), tipo, ahora, devolucion.Id)]
+                    : venta.PendientesFel,
+            });
             await repos.Turnos.Guardar(negocioId, turno with { Devoluciones = [.. turno.Devoluciones, devolucion] });
             await Regresos.RegresarAExistencias(repos, negocioId, venta,
                 lineas.Where(l => l.Destino == "existencias").Select(l => (venta.Lineas[l.Indice], l.Cantidad)),

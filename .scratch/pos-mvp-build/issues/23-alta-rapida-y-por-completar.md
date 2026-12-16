@@ -4,7 +4,7 @@
 
 **Blocked by:** 17 (Lector de código de barras), 18 (Existencias y Entradas con Costo promedio), 21 (Autorización del Dueño: cambiar precio y descuento)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Desde "código no registrado", el Dueño crea el Producto y queda agregado a la Venta
 - [ ] Funciona sin conexión y sube por la cola

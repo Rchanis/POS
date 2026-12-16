@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Al agregar el Producto se pide el total, partiendo del sugerido si hay
 - [ ] No acepta Q0

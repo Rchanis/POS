@@ -48,6 +48,7 @@ RutasDeDispositivos.Mapear(app);
 RutasDeDispositivos.MapearDisenos(app);
 RutasDeSincronizacion.Mapear(app);
 RutasDeVentas.Mapear(app);
+RutasParaFacturar.Mapear(app);
 RutasDeInventario.Mapear(app);
 RutasDeConteos.Mapear(app);
 RutasDeProgramaciones.Mapear(app);

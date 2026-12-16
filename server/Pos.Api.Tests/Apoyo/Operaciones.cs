@@ -5,7 +5,7 @@ public static class Operaciones
 {
     public static object Venta(Guid id, string numero, Guid turnoId, decimal total, string fechaHora = "2026-12-15T09:30:00-06:00",
         Guid? productoId = null, decimal cantidad = 1, decimal precio = 0, Guid? usuarioId = null,
-        Guid? presentacionId = null, string unidad = "pza", object? receptor = null, Guid? clienteId = null, object[]? pagos = null) => new
+        Guid? presentacionId = null, string unidad = "pza", object? receptor = null, Guid? clienteId = null, object[]? pagos = null, string regimen = "General") => new
     {
         id,
         tipo = "venta",
@@ -17,7 +17,7 @@ public static class Operaciones
             numero,
             fechaHora,
             moneda = "GTQ",
-            regimen = "General",
+            regimen,
             turnoId,
             usuarioId = usuarioId ?? Guid.NewGuid(),
             usuarioNombre = "Don Beto",

@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 (Corte de caja a ciegas), 25 (Venta al Fiado)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Abono con monto y método, dentro del Turno abierto, también sin conexión
 - [ ] Con conexión no se acepta un Abono mayor que el Saldo

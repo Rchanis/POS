@@ -43,6 +43,9 @@ public sealed record Venta : IDocumento
     /// <summary>Campos FEL reservados: en el MVP la Factura se emite fuera del POS.</summary>
     public Fel Fel { get; init; } = new();
 
+    /// <summary>Lo que el Dueño debe hacer en su facturador porque anuló o devolvió esta Venta ya facturada.</summary>
+    public List<PendienteFel> PendientesFel { get; init; } = [];
+
     public DateTimeOffset RecibidaEn { get; init; }
 }
 
@@ -72,6 +75,9 @@ public sealed record Devolucion
     public string PedidoPorNombre { get; init; } = "";
     public Guid AutorizadoPor { get; init; }
     public required DateTimeOffset Fecha { get; init; }
+
+    /// <summary>Si la Venta estaba facturada: "notaCredito" o "corregirFacturaDiaria".</summary>
+    public string? PendienteFel { get; init; }
 }
 
 /// <summary>Destino: "existencias", o a pérdida como "merma", "vencido" o "dano".</summary>
@@ -122,4 +128,16 @@ public sealed record Fel
     public string? Certificador { get; init; }
     public string? NumeroAcceso { get; init; }
     public string? Xml { get; init; }
+
+    /// <summary>Cuándo la marcó el Dueño como facturada fuera del POS.</summary>
+    public DateTimeOffset? FacturadaEn { get; init; }
+}
+
+/// <summary>
+/// Un pendiente en "Para facturar": "anularFel", "notaCredito" o "corregirFacturaDiaria". El Dueño lo hace en su facturador
+/// y lo marca hecho.
+/// </summary>
+public sealed record PendienteFel(Guid Id, string Tipo, DateTimeOffset Fecha, Guid? DevolucionId = null)
+{
+    public DateTimeOffset? HechoEn { get; init; }
 }

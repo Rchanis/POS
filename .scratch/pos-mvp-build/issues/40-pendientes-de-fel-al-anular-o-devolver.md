@@ -4,7 +4,7 @@
 
 **Blocked by:** 31 (Devolución y Anulación de Venta fiada), 39 (Para facturar)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Anular una Venta facturada crea el pendiente "Anular FEL"
 - [ ] Devolver una Venta facturada crea el pendiente "Nota de crédito"

@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 (Corte de caja a ciegas)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Una Venta se paga con varios métodos combinados; el vuelto sale solo del efectivo
 - [ ] El Dueño enciende y apaga métodos y decide cuáles piden Comprobante

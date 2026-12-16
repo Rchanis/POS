@@ -4,7 +4,7 @@
 
 **Blocked by:** 18 (Existencias y Entradas con Costo promedio)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Motivos fijos: Conteo físico, Merma o vencido, Daño, Robo o faltante, Consumo propio, Devolución a proveedor, Otro con nota
 - [ ] Cada Ajuste guarda el Costo del momento y aparece en el historial

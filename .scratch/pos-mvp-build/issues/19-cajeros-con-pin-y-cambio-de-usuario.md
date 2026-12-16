@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] El Dueño crea Cajeros con nombre y PIN
 - [ ] El PIN es de 4 dígitos y único por Negocio

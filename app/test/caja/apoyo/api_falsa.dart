@@ -51,6 +51,9 @@ class ApiFalsa implements ApiPos {
   final recibidas = <String, Map<String, Object?>>{};
   final anulaciones = <Map<String, Object?>>[];
   final devoluciones = <Map<String, Object?>>[];
+
+  /// Ventas ya facturadas fuera del POS: qué pendiente de FEL deja anularlas o devolverlas.
+  final facturadas = <String, String>{};
   final aCuentaDevuelto = <String, num>{};
   final turnosCortados = <String>{};
   int subidas = 0;
@@ -112,6 +115,7 @@ class ApiFalsa implements ApiPos {
         'id': 'd-${devoluciones.length}', 'ventaId': m.group(1), 'ventaNumero': venta['numero'], 'turnoId': pedido['turnoId'],
         'lineas': lineas, 'monto': total, 'aCuenta': aCuenta, 'dinero': total - aCuenta, 'metodo': pedido['metodo'],
         'fecha': '2026-12-16T18:00:00Z',
+        'pendienteFel': ?facturadas[m.group(1)],
       };
     }
     if (RegExp(r'^/ventas/([^/]+)/anular$').firstMatch(ruta) case final m?) {
@@ -121,7 +125,13 @@ class ApiFalsa implements ApiPos {
         throw const ErrorApi(409, 'turno_cerrado', 'El Turno de la Venta ya tiene su Corte de caja.');
       }
       anulaciones.add({'ventaId': m.group(1), ...cuerpo as Map<String, Object?>});
-      return {...subida['datos'] as Map<String, Object?>, 'estado': 'anulada'};
+      return {
+        ...subida['datos'] as Map<String, Object?>,
+        'estado': 'anulada',
+        'pendientesFel': [
+          if (facturadas[m.group(1)] case final pendiente?) {'id': 'p-1', 'tipo': pendiente, 'fecha': '2026-12-16T18:00:00Z'},
+        ],
+      };
     }
     if (ruta == '/clientes') {
       final pedido = cuerpo as Map<String, Object?>;

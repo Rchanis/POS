@@ -1021,7 +1021,12 @@ class MotorCaja {
       'motivo': motivo.trim(),
       'autorizadoPor': autorizacion.duenoId,
     }) as Map<String, Object?>;
-    final anulada = Venta({...venta.aJson(), 'estado': 'anulada', 'anulacion': respuesta['anulacion']});
+    final anulada = Venta({
+      ...venta.aJson(),
+      'estado': 'anulada',
+      'anulacion': respuesta['anulacion'],
+      'pendientesFel': respuesta['pendientesFel'] ?? const [],
+    });
     await _enOrden(() async {
       if (await base.leer(_ventas, venta.id) != null) await base.escribir([Guardar(_ventas, venta.id, anulada.aJson())]);
     });

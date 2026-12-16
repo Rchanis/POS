@@ -5,6 +5,7 @@ import '../caja/motor_caja.dart';
 import '../caja/venta.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'para_facturar.dart';
 import 'autorizacion.dart';
 import 'productos.dart';
 
@@ -38,6 +39,15 @@ class _DialogoAnularState extends State<_DialogoAnular> {
     setState(() => _anulando = true);
     try {
       final anulada = await widget.motor.anular(widget.venta, _motivo.text, autorizacion);
+      if (anulada.pendienteFel case final pendiente? when mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            content: Text(t.avisoVentaFacturada(textoPendienteFel(t, pendiente))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(context), child: Text(t.listo))],
+          ),
+        );
+      }
       if (mounted) Navigator.pop(context, anulada);
     } on SinConexion {
       setState(() => _error = t.anularPideConexion);

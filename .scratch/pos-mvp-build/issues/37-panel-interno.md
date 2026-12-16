@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Esqueleto de punta a punta)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Soporte crea un Negocio y el Dueño titular recibe el enlace para poner su contraseña
 - [ ] Soporte marca si un Negocio pagó

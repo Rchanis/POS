@@ -4,7 +4,7 @@
 
 **Blocked by:** 21 (Autorización del Dueño: cambiar precio y descuento), 25 (Venta al Fiado)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Límite opcional por Cliente; el Negocio elige avisar o bloquear
 - [ ] Al bloquear, solo se frena la parte fiada que pasa del Límite y el resto se cobra con otro método

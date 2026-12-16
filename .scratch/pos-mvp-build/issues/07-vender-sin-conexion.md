@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Subir las Ventas al servidor)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Sin conexión se vende y cada Venta queda en la cola
 - [ ] Al volver la conexión la cola sube sola y queda vacía

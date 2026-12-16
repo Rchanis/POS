@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Medidas y Precio e impuestos), 04 (Registrar Caja y bajar el catálogo)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Vender sin Turno pide el Fondo inicial, abre el Turno y sigue con la Venta
 - [ ] A lo más un Turno abierto por Caja

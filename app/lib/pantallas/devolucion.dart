@@ -7,6 +7,7 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'para_facturar.dart';
 import 'autorizacion.dart';
 import 'compartir_ticket.dart';
 import 'productos.dart';
@@ -106,6 +107,10 @@ class _DialogoDevolucionState extends State<_DialogoDevolucion> {
             Text('${formatoQuetzales(hecha.dinero)} · ${hecha.metodo}', style: Theme.of(context).textTheme.headlineSmall),
           if (hecha.aJson()['aCuenta'] case final num aCuenta when aCuenta > 0)
             Text('${t.abonadoAlSaldo}: ${formatoQuetzales(Dinero.deQuetzales(aCuenta))}'),
+          if (hecha.pendienteFel case final pendiente?) ...[
+            const SizedBox(height: 8),
+            Text(t.avisoVentaFacturada(textoPendienteFel(t, pendiente)), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
           const SizedBox(height: 12),
           BotonesCompartirTicket.deDevolucion(motor: widget.motor, devolucion: hecha),
         ]),

@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja), 12 (Presentaciones, Unidad de almacén y Unidades propias)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Un Producto por pieza sin Presentaciones sigue agregando 1 con un toque
 - [ ] Los demás abren la hoja con sus formas de venta y su precio

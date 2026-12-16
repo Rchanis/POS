@@ -2435,6 +2435,102 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Falta terminar la Guía de inicio del Dueño para empezar a vender.'**
   String get guiaPendienteVender;
+
+  /// No description provided for @paraFacturar.
+  ///
+  /// In es, this message translates to:
+  /// **'Para facturar'**
+  String get paraFacturar;
+
+  /// No description provided for @nadaParaFacturar.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes nada pendiente de facturar.'**
+  String get nadaParaFacturar;
+
+  /// No description provided for @pendientesDeFel.
+  ///
+  /// In es, this message translates to:
+  /// **'Pendientes de FEL'**
+  String get pendientesDeFel;
+
+  /// No description provided for @pendienteAnularFel.
+  ///
+  /// In es, this message translates to:
+  /// **'Anular la FEL en tu facturador'**
+  String get pendienteAnularFel;
+
+  /// No description provided for @pendienteNotaCredito.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitir nota de crédito en tu facturador'**
+  String get pendienteNotaCredito;
+
+  /// No description provided for @pendienteCorregirFacturaDiaria.
+  ///
+  /// In es, this message translates to:
+  /// **'Corregir la Factura diaria de ese día'**
+  String get pendienteCorregirFacturaDiaria;
+
+  /// No description provided for @avisoVentaFacturada.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta Venta ya estaba facturada: {que}. Queda en \"Para facturar\".'**
+  String avisoVentaFacturada(String que);
+
+  /// No description provided for @numeroFelOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de FEL (opcional)'**
+  String get numeroFelOpcional;
+
+  /// No description provided for @marcarFacturada.
+  ///
+  /// In es, this message translates to:
+  /// **'Facturada'**
+  String get marcarFacturada;
+
+  /// No description provided for @iva.
+  ///
+  /// In es, this message translates to:
+  /// **'IVA'**
+  String get iva;
+
+  /// No description provided for @fel.
+  ///
+  /// In es, this message translates to:
+  /// **'FEL'**
+  String get fel;
+
+  /// No description provided for @hecho.
+  ///
+  /// In es, this message translates to:
+  /// **'Hecho'**
+  String get hecho;
+
+  /// No description provided for @ventaNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Venta {numero}'**
+  String ventaNumero(String numero);
+
+  /// No description provided for @diasPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'{dias} de {plazo} días'**
+  String diasPendiente(int dias, int plazo);
+
+  /// No description provided for @facturaDiaria.
+  ///
+  /// In es, this message translates to:
+  /// **'Factura diaria: {total} ({cantidad} Ventas menores de Q50)'**
+  String facturaDiaria(String total, int cantidad);
+
+  /// No description provided for @facturaDiariaDel.
+  ///
+  /// In es, this message translates to:
+  /// **'Factura diaria del {fecha}'**
+  String facturaDiariaDel(String fecha);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

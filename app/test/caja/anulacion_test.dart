@@ -43,6 +43,18 @@ void main() {
     expect(corte.esperado, const Dinero(20000));
   });
 
+  test('si la Venta estaba facturada, la Anulación avisa que hay que anular la FEL', () async {
+    final venta = await vender();
+    final otra = await vender();
+    api.facturadas[venta.id] = 'anularFel';
+
+    final anulada = await motor.anular(venta, 'Error', await motor.autorizar('1990'));
+    final sinFacturar = await motor.anular(otra, 'Error', await motor.autorizar('1990'));
+
+    expect(anulada.pendienteFel, 'anularFel');
+    expect(sinFacturar.pendienteFel, isNull);
+  });
+
   test('sin motivo no se anula', () async {
     final venta = await vender();
 

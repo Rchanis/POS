@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Subir las Ventas al servidor)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Registrar Cliente pide conexión; nombre y teléfono son obligatorios
 - [ ] Un teléfono repetido pregunta "Ya existe un Cliente con este teléfono. ¿Es el mismo?"

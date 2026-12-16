@@ -322,6 +322,9 @@ class Devolucion {
   DateTime get fecha => DateTime.parse(_json['fecha'] as String);
   List<Map<String, Object?>> get lineas => (_json['lineas'] as List<Object?>).cast<Map<String, Object?>>();
 
+  /// Si la Venta estaba facturada: "notaCredito" o "corregirFacturaDiaria", que queda en "Para facturar".
+  String? get pendienteFel => _json['pendienteFel'] as String?;
+
   Map<String, Object?> aJson() => _json;
 }
 
@@ -407,6 +410,12 @@ class Venta {
   const Venta(this._json);
 
   final Map<String, Object?> _json;
+
+  /// El último pendiente de FEL que dejó anular o devolver esta Venta ya facturada ("anularFel"…), si hay.
+  String? get pendienteFel {
+    final pendientes = (_json['pendientesFel'] as List<Object?>? ?? const []).cast<Map<String, Object?>>();
+    return pendientes.isEmpty ? null : pendientes.last['tipo'] as String;
+  }
 
   String get id => _json['id'] as String;
   String get numero => _json['numero'] as String;

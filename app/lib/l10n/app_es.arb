@@ -809,5 +809,62 @@
   "pasoLogo": "Subir tu logo",
   "pasoImpresora": "Conectar la impresora (tócalo cuando esté lista)",
   "pasoCajeros": "Agregar Cajeros",
-  "guiaPendienteVender": "Falta terminar la Guía de inicio del Dueño para empezar a vender."
+  "guiaPendienteVender": "Falta terminar la Guía de inicio del Dueño para empezar a vender.",
+  "paraFacturar": "Para facturar",
+  "nadaParaFacturar": "No tienes nada pendiente de facturar.",
+  "pendientesDeFel": "Pendientes de FEL",
+  "pendienteAnularFel": "Anular la FEL en tu facturador",
+  "pendienteNotaCredito": "Emitir nota de crédito en tu facturador",
+  "pendienteCorregirFacturaDiaria": "Corregir la Factura diaria de ese día",
+  "avisoVentaFacturada": "Esta Venta ya estaba facturada: {que}. Queda en \"Para facturar\".",
+  "@avisoVentaFacturada": {
+    "placeholders": {
+      "que": {
+        "type": "String"
+      }
+    }
+  },
+  "numeroFelOpcional": "Número de FEL (opcional)",
+  "marcarFacturada": "Facturada",
+  "iva": "IVA",
+  "fel": "FEL",
+  "hecho": "Hecho",
+  "ventaNumero": "Venta {numero}",
+  "@ventaNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "diasPendiente": "{dias} de {plazo} días",
+  "@diasPendiente": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      },
+      "plazo": {
+        "type": "int"
+      }
+    }
+  },
+  "facturaDiaria": "Factura diaria: {total} ({cantidad} Ventas menores de Q50)",
+  "@facturaDiaria": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "facturaDiariaDel": "Factura diaria del {fecha}",
+  "@facturaDiariaDel": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  }
 }
