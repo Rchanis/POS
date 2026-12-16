@@ -13,6 +13,11 @@ public sealed record PedidoEntrarCaja(Guid? UsuarioId, string? Pin);
 
 public sealed record PedidoCambiarPin(string? PinActual, string? PinNuevo);
 
+public sealed record PedidoActivo(bool? Activo);
+
+/// <summary>Quien entró en la Caja, con una sesión suya para lo que pide conexión (Entradas, buscar Ventas…).</summary>
+public sealed record EntradaEnCaja(Guid Id, string Nombre, Rol Rol, string Token);
+
 /// <summary>Lo que el Dueño ve de cada Usuario: nunca el PIN ni su hash.</summary>
 public sealed record UsuarioVista(Guid Id, string Nombre, Rol Rol, bool TienePin, bool Activo)
 {
@@ -58,13 +63,35 @@ public static partial class RutasDeUsuarios
             return Results.NoContent();
         });
 
+        // Desactivar no borra: lo que hizo queda a su nombre. Sus sesiones dejan de valer.
+        usuarios.MapPut("/{usuarioId:guid}/activo", async (Guid negocioId, Guid usuarioId, PedidoActivo pedido, IRepositorios repos) =>
+        {
+            if (pedido.Activo is not { } activo) return Errores.FaltanCampos(["activo"]);
+            if (await CajeroDelNegocio(repos, negocioId, usuarioId) is not { } cajero) return Errores.NoEncontrado("el Cajero");
+            await repos.Usuarios.Actualizar(cajero with { Activo = activo });
+            return Results.NoContent();
+        }).SoloDueno();
+
+        // Reiniciar el PIN de un Cajero que lo olvidó.
+        usuarios.MapPut("/{usuarioId:guid}/pin", async (Guid negocioId, Guid usuarioId, PedidoPin pedido, IRepositorios repos) =>
+        {
+            if (pedido.Pin is null) return Errores.FaltanCampos(["pin"]);
+            if (await CajeroDelNegocio(repos, negocioId, usuarioId) is not { } cajero) return Errores.NoEncontrado("el Cajero");
+            if (await ValidarPin(repos, negocioId, pedido.Pin, cajero.Id) is { } error) return error;
+            await repos.Usuarios.Actualizar(cajero with { HashPin = Contrasenas.HashPin(pedido.Pin) });
+            return Results.NoContent();
+        }).SoloDueno();
+
         var caja = rutas.GrupoDeLaCaja();
 
         // El primer inicio de un Usuario en una Caja lo verifica el servidor; después la Caja lo verifica sola.
         caja.MapPost("/entrar", async (Guid negocioId, PedidoEntrarCaja pedido, IRepositorios repos) =>
         {
             var usuario = await UsuarioConPin(repos, negocioId, pedido.UsuarioId, pedido.Pin);
-            return usuario is null ? PinIncorrecto() : Results.Ok(UsuarioVista.De(usuario));
+            if (usuario is null) return PinIncorrecto();
+            var sesion = new Sesion(Contrasenas.NuevoToken(), usuario.Id, negocioId, usuario.Rol);
+            await repos.Sesiones.Crear(sesion);
+            return Results.Ok(new EntradaEnCaja(usuario.Id, usuario.Nombre, usuario.Rol, sesion.Token));
         });
 
         caja.MapPut("/usuarios/{usuarioId:guid}/pin", async (Guid negocioId, Guid usuarioId, PedidoCambiarPin pedido, IRepositorios repos) =>
@@ -84,6 +111,9 @@ public static partial class RutasDeUsuarios
             .Where(u => u is { Activo: true, HashPin: not null })
             .Select(u => new UsuarioDeCaja(u.Id, u.Nombre, u.Rol, u.HashPin!))
             .ToList();
+
+    private static async Task<Usuario?> CajeroDelNegocio(IRepositorios repos, Guid negocioId, Guid usuarioId) =>
+        await repos.Usuarios.Obtener(usuarioId) is { Rol: Rol.Cajero } u && u.NegocioId == negocioId ? u : null;
 
     private static async Task<Usuario?> UsuarioConPin(IRepositorios repos, Guid negocioId, Guid? usuarioId, string? pin)
     {

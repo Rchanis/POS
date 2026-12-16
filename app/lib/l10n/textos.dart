@@ -1223,6 +1223,54 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'PIN'**
   String get pin;
+
+  /// No description provided for @desactivado.
+  ///
+  /// In es, this message translates to:
+  /// **'desactivado'**
+  String get desactivado;
+
+  /// No description provided for @desactivar.
+  ///
+  /// In es, this message translates to:
+  /// **'Desactivar'**
+  String get desactivar;
+
+  /// No description provided for @activar.
+  ///
+  /// In es, this message translates to:
+  /// **'Activar'**
+  String get activar;
+
+  /// No description provided for @reiniciarPin.
+  ///
+  /// In es, this message translates to:
+  /// **'Reiniciar PIN'**
+  String get reiniciarPin;
+
+  /// No description provided for @reiniciarPinDe.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN nuevo de {nombre}'**
+  String reiniciarPinDe(String nombre);
+
+  /// No description provided for @buscarVentaPorNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar Venta por número'**
+  String get buscarVentaPorNumero;
+
+  /// No description provided for @cerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cerrar'**
+  String get cerrar;
+
+  /// No description provided for @buscar.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar'**
+  String get buscar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

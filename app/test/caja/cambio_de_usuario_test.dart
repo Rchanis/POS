@@ -118,4 +118,26 @@ void main() {
 
     expect(api.pinesCambiados['u-luis'], '5555');
   });
+
+  group('ticket 20: lo que pide conexión va con la sesión de quien está en la Caja', () {
+    test('al entrar, las llamadas usan la sesión de ese Usuario (con su rol)', () async {
+      motor.cambiarUsuario();
+      await motor.entrar('u-luis', '4821');
+
+      expect(api.sesionEnUso!.usuarioId, 'u-luis');
+      expect(api.sesionEnUso!.rol, 'Cajero');
+      expect(api.sesionEnUso!.token, 'token-u-luis-1');
+    });
+
+    test('al volver a entrar sin conexión usa la sesión que guardó la primera vez', () async {
+      await motor.entrar('u-luis', '4821');
+      motor.cambiarUsuario();
+      expect(api.sesionEnUso, isNull);
+
+      api.conectada = false;
+      await motor.entrar('u-luis', '4821');
+
+      expect(api.sesionEnUso!.token, 'token-u-luis-1');
+    });
+  });
 }

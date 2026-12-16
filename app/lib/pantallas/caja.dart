@@ -12,6 +12,7 @@ import '../l10n/textos.dart';
 import 'catalogo_caja.dart';
 import 'compartir_ticket.dart';
 import 'disposicion_caja.dart';
+import 'buscar_venta.dart';
 import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
 import 'turno.dart';
@@ -252,6 +253,10 @@ class _PantallaCajaState extends State<PantallaCaja> {
               }
               return;
             }
+            if (opcion == 'buscarVenta') {
+              await showDialog<void>(context: context, builder: (_) => DialogoBuscarVenta(api: _motor.api));
+              return;
+            }
             if (opcion == 'ventas') {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaVentasDelTurno(motor: _motor)));
               return;
@@ -269,6 +274,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
             PopupMenuItem(value: 'entrada', child: Text(t.entradaDeEfectivo)),
             PopupMenuItem(value: 'salida', child: Text(t.salidaDeEfectivo)),
             PopupMenuItem(value: 'corte', child: Text(t.corteDeCaja)),
+            PopupMenuItem(value: 'buscarVenta', child: Text(t.buscarVentaPorNumero)),
             PopupMenuItem(value: 'pin', child: Text(t.cambiarMiPin)),
           ],
         ),

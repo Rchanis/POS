@@ -15,7 +15,12 @@ public static class RutasDeProductos
     {
         var productos = rutas.GrupoDelNegocio().MapGroup("/productos");
 
-        productos.MapGet("", async (Guid negocioId, IRepositorios repos) => Results.Ok(await repos.Productos.Todos(negocioId)));
+        // El Cajero ve el catálogo y las Existencias, nunca el Costo.
+        productos.MapGet("", async (Guid negocioId, HttpContext http, IRepositorios repos) =>
+        {
+            var todos = await repos.Productos.Todos(negocioId);
+            return Results.Ok(http.SesionActual().Rol == Rol.Dueno ? todos : todos.Select(p => p with { Costo = null, UltimoCosto = null }));
+        });
 
         productos.MapPost("", async (Guid negocioId, PedidoProducto pedido, Catalogo catalogo, IRepositorios repos) =>
         {

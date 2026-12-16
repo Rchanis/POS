@@ -80,6 +80,15 @@ class _PantallaUsuariosState extends State<PantallaUsuarios> {
     if (datos != null) await _intentar(() => widget.api.put('/usuarios/yo/pin', {'pin': datos.$2}));
   }
 
+  Future<void> _reiniciarPin(Map<String, Object?> usuario) async {
+    final datos = await _pedir(Textos.of(context).reiniciarPinDe(usuario['nombre'] as String), conNombre: false);
+    if (datos != null) await _intentar(() => widget.api.put('/usuarios/${usuario['id']}/pin', {'pin': datos.$2}));
+  }
+
+  /// Desactivar no borra: lo que hizo queda a su nombre. Las Cajas sin conexión se enteran al sincronizar.
+  Future<void> _activar(Map<String, Object?> usuario, bool activo) =>
+      _intentar(() => widget.api.put('/usuarios/${usuario['id']}/activo', {'activo': activo}));
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
@@ -104,7 +113,17 @@ class _PantallaUsuariosState extends State<PantallaUsuarios> {
                 subtitle: Text([
                   u['rol'] == 'Dueno' ? t.dueno : t.cajero,
                   if (u['tienePin'] != true) t.sinPin,
+                  if (u['activo'] != true) t.desactivado,
                 ].join(' · ')),
+                trailing: u['rol'] == 'Dueno'
+                    ? null
+                    : PopupMenuButton<String>(
+                        onSelected: (opcion) => opcion == 'pin' ? _reiniciarPin(u) : _activar(u, u['activo'] != true),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'pin', child: Text(t.reiniciarPin)),
+                          PopupMenuItem(value: 'activo', child: Text(u['activo'] == true ? t.desactivar : t.activar)),
+                        ],
+                      ),
               ),
           ]);
         },

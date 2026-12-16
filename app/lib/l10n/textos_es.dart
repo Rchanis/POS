@@ -660,4 +660,30 @@ class TextosEs extends Textos {
 
   @override
   String get pin => 'PIN';
+
+  @override
+  String get desactivado => 'desactivado';
+
+  @override
+  String get desactivar => 'Desactivar';
+
+  @override
+  String get activar => 'Activar';
+
+  @override
+  String get reiniciarPin => 'Reiniciar PIN';
+
+  @override
+  String reiniciarPinDe(String nombre) {
+    return 'PIN nuevo de $nombre';
+  }
+
+  @override
+  String get buscarVentaPorNumero => 'Buscar Venta por número';
+
+  @override
+  String get cerrar => 'Cerrar';
+
+  @override
+  String get buscar => 'Buscar';
 }

@@ -35,7 +35,9 @@ public static class Autenticacion
         var encabezado = http.Request.Headers.Authorization.ToString();
         if (!encabezado.StartsWith("Bearer ", StringComparison.Ordinal)) return null;
         var repos = http.RequestServices.GetRequiredService<IRepositorios>();
-        return await repos.Sesiones.Obtener(encabezado["Bearer ".Length..].Trim());
+        var sesion = await repos.Sesiones.Obtener(encabezado["Bearer ".Length..].Trim());
+        // Un Usuario desactivado ya no entra, aunque tenga una sesión abierta.
+        return sesion is not null && await repos.Usuarios.Obtener(sesion.UsuarioId) is { Activo: true } ? sesion : null;
     }
 }
 

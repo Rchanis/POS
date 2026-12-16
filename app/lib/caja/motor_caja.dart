@@ -350,7 +350,10 @@ class MotorCaja {
       ((await base.leer(_caja, 'usuarios'))?['usuarios'] as List<Object?>? ?? const []).cast<Map<String, Object?>>();
 
   /// "Cambiar Usuario": la Caja queda esperando PIN. La Venta en curso se queda para quien entre.
-  void cambiarUsuario() => usuario = null;
+  void cambiarUsuario() {
+    usuario = null;
+    api.usarSesion(null);
+  }
 
   /// Entra con nombre y PIN. La primera vez en esta Caja pide internet; después se verifica aquí mismo.
   Future<void> entrar(String usuarioId, String pin) => _enOrden(() async {
@@ -368,7 +371,8 @@ class MotorCaja {
           correcto = Pin.verificar(pin, guardado['hashPin'] as String?);
         } else {
           try {
-            await api.postCaja('/entrar', {'usuarioId': usuarioId, 'pin': pin});
+            final entrada = await api.postCaja('/entrar', {'usuarioId': usuarioId, 'pin': pin}) as Map<String, Object?>;
+            await base.guardar(_caja, 'sesion-$usuarioId', {'token': entrada['token']});
             correcto = true;
           } on SinConexion {
             throw const PrimerInicioPideInternet();
@@ -392,7 +396,12 @@ class MotorCaja {
           Guardar(_caja, 'intentos-$usuarioId', {'fallos': 0}),
           if (!conocidos.contains(usuarioId)) Guardar(_caja, 'conocidos', {'ids': [...conocidos, usuarioId]}),
         ]);
-        usuario = UsuarioCaja(id: usuarioId, nombre: guardado!['nombre'] as String, rol: guardado['rol'] as String);
+        final quien = usuario = UsuarioCaja(id: usuarioId, nombre: guardado!['nombre'] as String, rol: guardado['rol'] as String);
+        // Lo que pide conexión (Entradas, buscar Ventas…) va con la sesión de quien está: la API aplica su rol.
+        final token = (await base.leer(_caja, 'sesion-$usuarioId'))?['token'] as String?;
+        api.usarSesion(token == null
+            ? null
+            : SesionApi(token: token, negocioId: dispositivo.negocioId, usuarioId: quien.id, rol: quien.rol, nombre: quien.nombre));
       });
 
   /// El Usuario que está en la Caja cambia su propio PIN. Pide conexión; las demás Cajas se enteran al sincronizar.

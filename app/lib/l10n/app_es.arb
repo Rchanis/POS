@@ -382,5 +382,20 @@
   "cajero": "Cajero",
   "dueno": "Dueño",
   "sinPin": "sin PIN",
-  "pin": "PIN"
+  "pin": "PIN",
+  "desactivado": "desactivado",
+  "desactivar": "Desactivar",
+  "activar": "Activar",
+  "reiniciarPin": "Reiniciar PIN",
+  "reiniciarPinDe": "PIN nuevo de {nombre}",
+  "@reiniciarPinDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "buscarVentaPorNumero": "Buscar Venta por número",
+  "cerrar": "Cerrar",
+  "buscar": "Buscar"
 }

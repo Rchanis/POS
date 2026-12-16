@@ -52,7 +52,10 @@ class ApiFalsa implements ApiPos {
       _productos[producto['id'] as String] = (marca: ++_marca, json: producto);
 
   @override
-  void usarSesion(SesionApi? sesion) {}
+  void usarSesion(SesionApi? sesion) => sesionEnUso = sesion;
+
+  /// La sesión con la que la app haría las llamadas que piden conexión.
+  SesionApi? sesionEnUso;
 
   @override
   void usarDispositivo(DispositivoApi? dispositivo) {}
@@ -114,7 +117,7 @@ class ApiFalsa implements ApiPos {
       if (usuario == null || !Pin.verificar(pedido['pin'] as String, usuario['hashPin'] as String?)) {
         throw const ErrorApi(401, 'pin_incorrecto', 'El PIN no es correcto.');
       }
-      return {'id': usuario['id'], 'nombre': usuario['nombre'], 'rol': usuario['rol']};
+      return {'id': usuario['id'], 'nombre': usuario['nombre'], 'rol': usuario['rol'], 'token': 'token-${usuario['id']}-$entradas'};
     }
     if (ruta == '/subida') {
       subidas++;
