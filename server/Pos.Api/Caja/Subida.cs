@@ -82,6 +82,7 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
         "corteCaja" => Cortar,
         "altaRapida" => AltaRapida,
         "activarFiado" => ActivarFiado,
+        "abono" => RegistrarAbono,
         _ => null,
     };
 
@@ -169,6 +170,26 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
         {
             Id = Guid.NewGuid(), ClienteId = clienteId, Tipo = "fiado", Monto = fiado, SaldoDespues = cliente.Saldo,
             ReferenciaId = venta.Id, Numero = venta.Numero, FechaHora = venta.FechaHora,
+        });
+    }
+
+    /// <summary>Un Abono baja el Saldo. Sin conexión pudo pasar del Saldo: lo que sobra queda como Saldo a favor.</summary>
+    private async Task RegistrarAbono(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)
+    {
+        var abono = Leer<Abono>(datos);
+        if (abono.Monto <= 0) throw new OperacionInvalida("Un Abono necesita un monto mayor que cero.");
+        if (await repos.Clientes.Obtener(negocioId, abono.ClienteId) is not { } cliente)
+            throw new OperacionInvalida("El Cliente no existe.");
+        var turno = await TurnoDeLaCaja(negocioId, dispositivo, abono.TurnoId);
+        cliente = cliente with { Saldo = cliente.Saldo - abono.Monto, SaldoAl = reloj.GetUtcNow() };
+        if (cliente.Saldo < 0)
+            avisos.Add(new Aviso("saldo_a_favor", $"{cliente.Nombre} quedó con Saldo a favor de Q{-cliente.Saldo:0.00}."));
+        await repos.Clientes.Guardar(negocioId, cliente);
+        await repos.Turnos.Guardar(negocioId, turno with { Abonos = [.. turno.Abonos, abono] });
+        await repos.Cuentas.Guardar(negocioId, new MovimientoDeCuenta
+        {
+            Id = Guid.NewGuid(), ClienteId = cliente.Id, Tipo = "abono", Monto = -abono.Monto, SaldoDespues = cliente.Saldo,
+            ReferenciaId = abono.Id, Numero = abono.Numero, Metodo = abono.Metodo, FechaHora = abono.FechaHora,
         });
     }
 

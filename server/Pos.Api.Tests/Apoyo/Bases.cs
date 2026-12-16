@@ -29,6 +29,7 @@ public static class Bases
         conexion.Open();
         using var comando = new NpgsqlCommand($"CREATE SCHEMA {esquema}", conexion);
         comando.ExecuteNonQuery();
-        return new NpgsqlConnectionStringBuilder(ConexionPostgres) { SearchPath = esquema }.ConnectionString;
+        // Sin pool: cada prueba usa su propio esquema, y un pool por esquema agota las conexiones del servidor.
+        return new NpgsqlConnectionStringBuilder(ConexionPostgres) { SearchPath = esquema, Pooling = false }.ConnectionString;
     }
 }

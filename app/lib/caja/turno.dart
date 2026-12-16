@@ -57,6 +57,15 @@ class Corte {
           TotalPorMetodo(m['metodo'] as String, Dinero.deQuetzales(m['total'] as num), m['operaciones'] as int),
       ];
 
+  /// Abonos de Fiado por método; los de efectivo ya están en el esperado.
+  List<TotalPorMetodo> get abonosDeFiado => [
+        for (final m in (_json['abonosDeFiado'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+          TotalPorMetodo(m['metodo'] as String, Dinero.deQuetzales(m['total'] as num), m['operaciones'] as int),
+      ];
+
+  /// Lo vendido al Fiado en el Turno: no es dinero, no suma al esperado.
+  Dinero get vendidoAlFiado => Dinero.deQuetzales(_json['vendidoAlFiado'] as num? ?? 0);
+
   List<String> get ventasConComprobantePendiente =>
       (_json['ventasConComprobantePendiente'] as List<Object?>? ?? const []).cast<String>();
 

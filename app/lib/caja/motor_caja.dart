@@ -180,6 +180,7 @@ class MotorCaja {
   static const _cola = 'cola';
   static const _movimientos = 'movimientos';
   static const _cortes = 'cortes';
+  static const _abonos = 'abonos';
   static const _uuid = Uuid();
 
   /// Las operaciones que cambian la base se hacen de a una, para que la numeración no se cruce.
@@ -598,8 +599,12 @@ class MotorCaja {
         if (contado.esNegativo || seQueda.esNegativo || seQueda > contado) throw const MontoInvalido();
         final esperado = await _esperadoEnEfectivo(turno);
         final ventas = [for (final v in await base.todos(_ventas)) if (v['turnoId'] == turno.id && v['estado'] != 'anulada') Venta(v)];
+        final abonos = await _abonosDelTurno(turno);
+        final pagos = [for (final v in ventas) ...v.pagos];
         final corte = Corte({
-          'porMetodo': _totalesPorMetodo(ventas),
+          'porMetodo': _totalesPorMetodo([for (final p in pagos) if (p.metodo != Pago.metodoFiado) (p.metodo, p.monto)]),
+          'abonosDeFiado': _totalesPorMetodo([for (final a in abonos) (a.metodo, a.monto)]),
+          'vendidoAlFiado': pagos.where((p) => p.metodo == Pago.metodoFiado).fold(Dinero.cero, (s, p) => s + p.monto).quetzales,
           'ventasConComprobantePendiente': [
             for (final v in ventas)
               if (await _comprobantePendiente(v)) v.numero,
@@ -625,13 +630,14 @@ class MotorCaja {
         return corte;
       });
 
-  List<Map<String, Object?>> _totalesPorMetodo(List<Venta> ventas) {
+  Future<List<Abono>> _abonosDelTurno(Turno turno) async =>
+      [for (final a in await base.todos(_abonos)) if (a['turnoId'] == turno.id) Abono(a)];
+
+  List<Map<String, Object?>> _totalesPorMetodo(List<(String, Dinero)> montos) {
     final totales = <String, (Dinero, int)>{};
-    for (final v in ventas) {
-      for (final p in v.pagos) {
-        final (total, operaciones) = totales[p.metodo] ?? (Dinero.cero, 0);
-        totales[p.metodo] = (total + p.monto, operaciones + 1);
-      }
+    for (final (metodo, monto) in montos) {
+      final (total, operaciones) = totales[metodo] ?? (Dinero.cero, 0);
+      totales[metodo] = (total + monto, operaciones + 1);
     }
     return [
       for (final MapEntry(key: metodo, value: (total, operaciones)) in totales.entries)
@@ -648,7 +654,8 @@ class MotorCaja {
     return false;
   }
 
-  /// Fondo inicial + efectivo de Ventas (neto del vuelto) + Entradas − Salidas. Las Ventas anuladas no cuentan.
+  /// Fondo inicial + efectivo de Ventas (neto del vuelto) + Abonos en efectivo + Entradas − Salidas.
+  /// Las Ventas anuladas no cuentan.
   Future<Dinero> _esperadoEnEfectivo(Turno turno) async {
     var esperado = turno.fondoInicial;
     for (final v in await base.todos(_ventas)) {
@@ -656,6 +663,9 @@ class MotorCaja {
       for (final p in Venta(v).pagos) {
         if (p.metodo == Pago.metodoEfectivo) esperado += p.monto;
       }
+    }
+    for (final a in await _abonosDelTurno(turno)) {
+      if (a.metodo == Pago.metodoEfectivo) esperado += a.monto;
     }
     for (final m in await base.todos(_movimientos)) {
       if (m['turnoId'] != turno.id) continue;
@@ -825,7 +835,7 @@ class MotorCaja {
         if (pagado < total) throw PagoInsuficiente(total - pagado);
         final vuelto = pagado - total;
 
-        final siguiente = (await base.leer(_caja, 'serie'))?['siguiente'] as int? ?? 1;
+        final siguiente = await _siguienteNumero();
         // Lo fiado sube el Saldo que la Caja conoce; el Ticket muestra lo fiado y el Saldo nuevo.
         final fiado = pagos.where((p) => p.metodo == Pago.metodoFiado).fold(Dinero.cero, (s, p) => s + p.monto);
         final cliente = ventaEnCurso.cliente;
@@ -842,7 +852,7 @@ class MotorCaja {
           'id': _uuid.v4(),
           'cajaId': dispositivo.id,
           'serie': config.serie,
-          'numero': '${config.serie}-${siguiente.toString().padLeft(4, '0')}',
+          'numero': _numero(config, siguiente),
           'fechaHora': _fechaHora(),
           'moneda': 'GTQ',
           'regimen': config.regimen.codigo,
@@ -880,6 +890,58 @@ class MotorCaja {
         _subirEnSegundoPlano();
         return venta;
       });
+
+  Future<int> _siguienteNumero() async => (await base.leer(_caja, 'serie'))?['siguiente'] as int? ?? 1;
+
+  /// Ventas y Abonos comparten la serie de la Caja.
+  String _numero(ConfiguracionCaja config, int siguiente) => '${config.serie}-${siguiente.toString().padLeft(4, '0')}';
+
+  // ---------------------------------------------------------------- Abonos
+
+  /// Abono a la cuenta de un Cliente, dentro del Turno abierto, también sin conexión.
+  /// Con conexión primero trae el Saldo del servidor y no acepta un Abono mayor; sin conexión, lo que sobra queda
+  /// como Saldo a favor.
+  Future<Abono> abonar(ClienteCaja cliente, Dinero monto, String metodo) async {
+    if (monto.esCero || monto.esNegativo) throw const MontoInvalido();
+    if (metodo == Pago.metodoFiado) throw const PagoInvalido('Un Abono no se paga al Fiado.');
+    if (await turnoAbierto() == null) throw const SinTurnoAbierto();
+    final enLinea = (await sincronizar()).conectado;
+    return _enOrden(() async {
+      final turno = await turnoAbierto();
+      if (turno == null) throw const SinTurnoAbierto();
+      final config = (await configuracion())!;
+      if (!config.metodosPago.any((m) => m.nombre == metodo && m.encendido)) {
+        throw PagoInvalido('El método $metodo no está encendido.');
+      }
+      final json = await base.leer(_clientes, cliente.id);
+      final actual = json == null ? cliente : ClienteCaja.deJson(json);
+      if (enLinea && monto > actual.saldo) throw AbonoMayorQueSaldo(actual.saldo);
+      final siguiente = await _siguienteNumero();
+      final saldoNuevo = actual.saldo - monto;
+      final abono = Abono({
+        'id': _uuid.v4(),
+        'turnoId': turno.id,
+        'clienteId': actual.id,
+        'clienteNombre': actual.nombre,
+        'monto': monto.quetzales,
+        'metodo': metodo,
+        'numero': _numero(config, siguiente),
+        'saldoAnterior': actual.saldo.quetzales,
+        'saldoNuevo': saldoNuevo.quetzales,
+        'usuarioId': _quien.id,
+        'usuarioNombre': _quien.nombre,
+        'fechaHora': _fechaHora(),
+      });
+      await base.escribir([
+        Guardar(_abonos, abono.id, abono.aJson()),
+        Guardar(_caja, 'serie', {'siguiente': siguiente + 1}),
+        Guardar(_clientes, actual.id, {...actual.aJson(), 'saldo': saldoNuevo.quetzales, 'saldoAl': _ahora().toIso8601String()}),
+        ..._encolar('abono', abono.id, abono.aJson()),
+      ]);
+      _subirEnSegundoPlano();
+      return abono;
+    });
+  }
 
   /// Los métodos de pago encendidos.
   Future<List<MetodoPago>> metodosDePago() async =>

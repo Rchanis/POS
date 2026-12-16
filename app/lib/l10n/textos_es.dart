@@ -876,4 +876,43 @@ class TextosEs extends Textos {
   @override
   String get limiteFiadoBloqueaDetalle =>
       'Si está apagado, solo avisa. Sin conexión siempre solo avisa.';
+
+  @override
+  String get abono => 'Abono';
+
+  @override
+  String get abonar => 'Abonar';
+
+  @override
+  String abonoNumero(String numero) {
+    return 'Abono $numero';
+  }
+
+  @override
+  String get ticketDeAbono => 'TICKET DE ABONO';
+
+  @override
+  String get saldoAnterior => 'Saldo anterior';
+
+  @override
+  String abonoMayorQueSaldo(String saldo) {
+    return 'El Abono no puede ser mayor que el Saldo ($saldo).';
+  }
+
+  @override
+  String get elegirCliente => 'Elegir Cliente';
+
+  @override
+  String get metodo => 'Método';
+
+  @override
+  String get abonosDeFiado => 'Abonos de Fiado';
+
+  @override
+  String vendidoAlFiado(String monto) {
+    return 'Vendido al Fiado: $monto';
+  }
+
+  @override
+  String get saldoAFavor => 'Saldo a favor';
 }

@@ -8,6 +8,35 @@ import 'documento.dart';
 
 /// Arma los documentos de la Caja a partir de lo guardado: nunca recalcula montos.
 abstract final class Ticket {
+  /// El Ticket de un Abono: Saldo anterior, monto y Saldo nuevo (o Saldo a favor), con su número de la serie.
+  static Documento deAbono(Abono abono, ConfiguracionCaja config, Textos t) {
+    final datos = config.datosFiscales;
+    return Documento(
+      titulo: t.abonoNumero(abono.numero),
+      renglones: [
+        if (datos?.logo != null) RenglonLogo(datos!.logo!),
+        RenglonTexto(datos?.nombreComercial ?? config.nombreNegocio, negrita: true, grande: true),
+        if (datos?.direccion != null) RenglonTexto(datos!.direccion!),
+        const RenglonSeparador(),
+        RenglonTexto(t.ticketDeAbono, negrita: true),
+        RenglonTexto(t.abonoNumero(abono.numero), negrita: true),
+        RenglonTexto('${formatoFecha(abono.fechaHora)} ${formatoHora(abono.fechaHora)}'),
+        RenglonTexto('${config.nombreCaja} · ${abono.usuarioNombre}'),
+        RenglonTexto(abono.clienteNombre),
+        const RenglonSeparador(),
+        RenglonColumnas(t.saldoAnterior, formatoQuetzales(abono.saldoAnterior)),
+        RenglonColumnas('${t.abono} (${abono.metodo})', '-${formatoQuetzales(abono.monto)}', negrita: true),
+        if (abono.saldoNuevo.esNegativo)
+          RenglonColumnas(t.saldoAFavor, formatoQuetzales(-abono.saldoNuevo), negrita: true)
+        else
+          RenglonColumnas(t.saldoNuevo, formatoQuetzales(abono.saldoNuevo), negrita: true),
+        const RenglonSeparador(),
+        RenglonTexto(t.noEsFactura, negrita: true),
+        RenglonCodigoBarras(abono.numero),
+      ],
+    );
+  }
+
   /// El Ticket de una Venta.
   static Documento deVenta(Venta venta, ConfiguracionCaja config, Textos t) {
     final json = venta.aJson();

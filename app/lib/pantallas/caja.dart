@@ -9,6 +9,7 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'abono.dart';
 import 'autorizacion.dart';
 import 'buscar_venta.dart';
 import 'catalogo_caja.dart';
@@ -304,6 +305,13 @@ class _PantallaCajaState extends State<PantallaCaja> {
               await showDialog<void>(context: context, builder: (_) => DialogoBuscarVenta(api: _motor.api));
               return;
             }
+            if (opcion == 'abono') {
+              await showDialog<Object>(
+                context: context,
+                builder: (_) => DialogoAbono(motor: _motor, cliente: _motor.ventaEnCurso.cliente),
+              );
+              return;
+            }
             if (opcion == 'ventas') {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaVentasDelTurno(motor: _motor)));
               return;
@@ -317,6 +325,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
             await _cargar();
           },
           itemBuilder: (_) => [
+            PopupMenuItem(value: 'abono', child: Text(t.abono)),
             PopupMenuItem(value: 'ventas', child: Text(t.ventasDelTurno)),
             PopupMenuItem(value: 'entrada', child: Text(t.entradaDeEfectivo)),
             PopupMenuItem(value: 'salida', child: Text(t.salidaDeEfectivo)),

@@ -72,6 +72,26 @@ void main() {
     expect(texto, contains('Este documento no es una factura'));
   });
 
+  test('el Ticket de Abono muestra Saldo anterior, monto y Saldo nuevo con su número', () async {
+    final abono = Abono({
+      'id': 'a1', 'numero': 'C1-0007', 'clienteId': 'c-rosa', 'clienteNombre': 'Doña Rosa', 'metodo': 'Efectivo',
+      'monto': 30, 'saldoAnterior': 100, 'saldoNuevo': 70, 'usuarioNombre': 'Don Beto',
+      'fechaHora': '2026-12-15T15:30:00Z',
+    });
+    final (_, config) = await vender();
+
+    final texto = Ticket.deAbono(abono, config, t).comoTexto(columnas: 40);
+
+    expect(texto, contains('TICKET DE ABONO'));
+    expect(texto, contains('Abono C1-0007'));
+    expect(texto, contains('Doña Rosa'));
+    expect(texto, contains('Saldo anterior'));
+    expect(texto, contains('Q100.00'));
+    expect(texto, contains('-Q30.00'));
+    expect(texto, contains('SALDO NUEVO'));
+    expect(texto, contains('Q70.00'));
+  });
+
   test('Régimen General desglosa el IVA incluido', () async {
     final (venta, config) = await vender();
 

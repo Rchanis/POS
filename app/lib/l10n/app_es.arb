@@ -509,5 +509,37 @@
   "limiteFiado": "Límite de Fiado",
   "sinLimite": "Sin límite",
   "limiteFiadoBloquea": "Bloquear al pasar el Límite de Fiado",
-  "limiteFiadoBloqueaDetalle": "Si está apagado, solo avisa. Sin conexión siempre solo avisa."
+  "limiteFiadoBloqueaDetalle": "Si está apagado, solo avisa. Sin conexión siempre solo avisa.",
+  "abono": "Abono",
+  "abonar": "Abonar",
+  "abonoNumero": "Abono {numero}",
+  "@abonoNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketDeAbono": "TICKET DE ABONO",
+  "saldoAnterior": "Saldo anterior",
+  "abonoMayorQueSaldo": "El Abono no puede ser mayor que el Saldo ({saldo}).",
+  "@abonoMayorQueSaldo": {
+    "placeholders": {
+      "saldo": {
+        "type": "String"
+      }
+    }
+  },
+  "elegirCliente": "Elegir Cliente",
+  "metodo": "Método",
+  "abonosDeFiado": "Abonos de Fiado",
+  "vendidoAlFiado": "Vendido al Fiado: {monto}",
+  "@vendidoAlFiado": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoAFavor": "Saldo a favor"
 }

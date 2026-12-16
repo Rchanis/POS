@@ -3,19 +3,24 @@ import 'package:material_ui/material_ui.dart';
 import '../caja/motor_caja.dart';
 import '../caja/venta.dart';
 import '../documentos/compartir.dart';
+import '../documentos/documento.dart';
 import '../documentos/ticket.dart';
 import '../l10n/textos.dart';
 
-/// Botones para compartir el Ticket de una Venta como PDF o por WhatsApp. Funcionan sin conexión.
+/// Botones para compartir el Ticket de una Venta o de un Abono como PDF o por WhatsApp. Funcionan sin conexión.
 class BotonesCompartirTicket extends StatelessWidget {
-  const BotonesCompartirTicket({super.key, required this.motor, required this.venta});
+  BotonesCompartirTicket({super.key, required this.motor, required Venta venta})
+      : _armar = ((config, t) => Ticket.deVenta(venta, config, t));
+
+  BotonesCompartirTicket.deAbono({super.key, required this.motor, required Abono abono})
+      : _armar = ((config, t) => Ticket.deAbono(abono, config, t));
 
   final MotorCaja motor;
-  final Venta venta;
+  final Documento Function(ConfiguracionCaja, Textos) _armar;
 
   Future<void> _compartir(BuildContext context, {required bool pdf}) async {
     final t = Textos.of(context);
-    final documento = Ticket.deVenta(venta, (await motor.configuracion())!, t);
+    final documento = _armar((await motor.configuracion())!, t);
     await (pdf ? Compartir.comoPdf(documento) : Compartir.comoTexto(documento));
   }
 

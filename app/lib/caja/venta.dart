@@ -286,6 +286,33 @@ class ClienteNoPuedeFiar implements Exception {
   const ClienteNoPuedeFiar();
 }
 
+/// Con conexión no se acepta un Abono mayor que el [saldo] que tiene el servidor.
+class AbonoMayorQueSaldo implements Exception {
+  const AbonoMayorQueSaldo(this.saldo);
+
+  final Dinero saldo;
+}
+
+/// Un Abono a la cuenta de un Cliente, numerado en la serie de la Caja. No se edita.
+class Abono {
+  const Abono(this._json);
+
+  final Map<String, Object?> _json;
+
+  String get id => _json['id'] as String;
+  String get numero => _json['numero'] as String;
+  String get clienteId => _json['clienteId'] as String;
+  String get clienteNombre => _json['clienteNombre'] as String;
+  String get metodo => _json['metodo'] as String;
+  Dinero get monto => Dinero.deQuetzales(_json['monto'] as num);
+  Dinero get saldoAnterior => Dinero.deQuetzales(_json['saldoAnterior'] as num);
+  Dinero get saldoNuevo => Dinero.deQuetzales(_json['saldoNuevo'] as num);
+  String get usuarioNombre => _json['usuarioNombre'] as String;
+  DateTime get fechaHora => DateTime.parse(_json['fechaHora'] as String);
+
+  Map<String, Object?> aJson() => _json;
+}
+
 /// El Negocio bloquea al pasar el Límite: [sePuedeFiar] es lo que todavía cabe; el resto va con otro método
 /// o con Autorización del Dueño.
 class LimiteDeFiadoExcedido implements Exception {

@@ -53,5 +53,9 @@ public sealed record MovimientoDeCuenta : IDocumento
     public required decimal SaldoDespues { get; init; }
     public Guid? ReferenciaId { get; init; }
     public string? Numero { get; init; }
+
+    /// <summary>Con qué se pagó un Abono.</summary>
+    public string? Metodo { get; init; }
+
     public required DateTimeOffset FechaHora { get; init; }
 }

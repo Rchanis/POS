@@ -1613,6 +1613,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Si está apagado, solo avisa. Sin conexión siempre solo avisa.'**
   String get limiteFiadoBloqueaDetalle;
+
+  /// No description provided for @abono.
+  ///
+  /// In es, this message translates to:
+  /// **'Abono'**
+  String get abono;
+
+  /// No description provided for @abonar.
+  ///
+  /// In es, this message translates to:
+  /// **'Abonar'**
+  String get abonar;
+
+  /// No description provided for @abonoNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Abono {numero}'**
+  String abonoNumero(String numero);
+
+  /// No description provided for @ticketDeAbono.
+  ///
+  /// In es, this message translates to:
+  /// **'TICKET DE ABONO'**
+  String get ticketDeAbono;
+
+  /// No description provided for @saldoAnterior.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo anterior'**
+  String get saldoAnterior;
+
+  /// No description provided for @abonoMayorQueSaldo.
+  ///
+  /// In es, this message translates to:
+  /// **'El Abono no puede ser mayor que el Saldo ({saldo}).'**
+  String abonoMayorQueSaldo(String saldo);
+
+  /// No description provided for @elegirCliente.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir Cliente'**
+  String get elegirCliente;
+
+  /// No description provided for @metodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Método'**
+  String get metodo;
+
+  /// No description provided for @abonosDeFiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Abonos de Fiado'**
+  String get abonosDeFiado;
+
+  /// No description provided for @vendidoAlFiado.
+  ///
+  /// In es, this message translates to:
+  /// **'Vendido al Fiado: {monto}'**
+  String vendidoAlFiado(String monto);
+
+  /// No description provided for @saldoAFavor.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo a favor'**
+  String get saldoAFavor;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

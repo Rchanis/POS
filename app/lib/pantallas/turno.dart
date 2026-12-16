@@ -114,6 +114,12 @@ class _DialogoCorteState extends State<DialogoCorte> {
           Text(textoResultadoCorte(t, corte), style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 12),
           for (final m in corte.porMetodo) Text(t.porMetodo(m.metodo, formatoQuetzales(m.total), m.operaciones)),
+          if (corte.abonosDeFiado.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(t.abonosDeFiado, style: Theme.of(context).textTheme.titleSmall),
+            for (final m in corte.abonosDeFiado) Text(t.porMetodo(m.metodo, formatoQuetzales(m.total), m.operaciones)),
+          ],
+          if (!corte.vendidoAlFiado.esCero) Text(t.vendidoAlFiado(formatoQuetzales(corte.vendidoAlFiado))),
           if (corte.ventasConComprobantePendiente.isNotEmpty)
             Text(t.comprobantesPendientes(corte.ventasConComprobantePendiente.join(', ')),
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
