@@ -594,5 +594,29 @@
   "ventaSinSubir": "La Venta todavía no ha subido al servidor. Intenta cuando haya conexión.",
   "anularTodoRegresa": "Se anula la Venta entera y todo regresa a Existencias.",
   "numeroOCliente": "C1-0001 o nombre del Cliente",
-  "sinResultados": "Sin resultados."
+  "sinResultados": "Sin resultados.",
+  "devolucion": "Devolución",
+  "devolver": "Devolver",
+  "devoluciones": "Devoluciones",
+  "devolucionDe": "Devolución de {numero}",
+  "@devolucionDe": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketDeDevolucion": "TICKET DE DEVOLUCIÓN",
+  "totalDevueltoMayusculas": "DEVUELTO",
+  "abonadoAlSaldo": "Rebajado del Saldo",
+  "devolverPideConexion": "Para devolver hace falta conexión.",
+  "devolucionTardia": "Esta Venta tiene más días de los acostumbrados para una Devolución.",
+  "cantidadInvalida": "Revisa la Cantidad.",
+  "eligeQueDevolver": "Escribe la Cantidad que se devuelve de al menos una línea.",
+  "cantidadADevolver": "Devuelve",
+  "elDineroSalePor": "El dinero sale por",
+  "regresaAExistencias": "A Existencias",
+  "merma": "Merma",
+  "vencido": "Vencido",
+  "dano": "Daño"
 }

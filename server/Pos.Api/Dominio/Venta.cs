@@ -34,6 +34,9 @@ public sealed record Venta : IDocumento
     /// <summary>Quién pidió la Anulación, quién la autorizó y por qué. La Venta no se borra.</summary>
     public Anulacion? Anulacion { get; init; }
 
+    /// <summary>Devoluciones hechas sobre esta Venta, para no devolver más de lo vendido.</summary>
+    public List<Devolucion> Devoluciones { get; init; } = [];
+
     /// <summary>"autorizada sobre el límite", "comprobante pendiente", "subida desde un dispositivo dado de baja"…</summary>
     public List<string> Marcas { get; init; } = [];
 
@@ -42,6 +45,31 @@ public sealed record Venta : IDocumento
 
     public DateTimeOffset RecibidaEn { get; init; }
 }
+
+/// <summary>Una Devolución total o parcial: por línea y Cantidad, con el dinero que sale del Turno abierto.</summary>
+public sealed record Devolucion
+{
+    public required Guid Id { get; init; }
+    public required Guid VentaId { get; init; }
+    public required string VentaNumero { get; init; }
+    public required Guid TurnoId { get; init; }
+    public required List<LineaDevuelta> Lineas { get; init; }
+
+    /// <summary>Lo devuelto, al precio cobrado proporcional.</summary>
+    public required decimal Monto { get; init; }
+
+    /// <summary>Lo que sale en dinero por <see cref="Metodo"/> (el Monto menos lo que bajó el Saldo del Cliente).</summary>
+    public decimal Dinero { get; init; }
+
+    public required string Metodo { get; init; }
+    public Guid PedidoPor { get; init; }
+    public string PedidoPorNombre { get; init; } = "";
+    public Guid AutorizadoPor { get; init; }
+    public required DateTimeOffset Fecha { get; init; }
+}
+
+/// <summary>Destino: "existencias", o a pérdida como "merma", "vencido" o "dano".</summary>
+public sealed record LineaDevuelta(int Indice, string Descripcion, decimal Cantidad, string Unidad, decimal Monto, string Destino);
 
 public sealed record Anulacion(
     string Motivo, Guid PedidoPor, string PedidoPorNombre, Guid AutorizadoPor, string AutorizadoPorNombre, DateTimeOffset Fecha);

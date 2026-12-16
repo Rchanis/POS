@@ -995,4 +995,59 @@ class TextosEs extends Textos {
 
   @override
   String get sinResultados => 'Sin resultados.';
+
+  @override
+  String get devolucion => 'Devolución';
+
+  @override
+  String get devolver => 'Devolver';
+
+  @override
+  String get devoluciones => 'Devoluciones';
+
+  @override
+  String devolucionDe(String numero) {
+    return 'Devolución de $numero';
+  }
+
+  @override
+  String get ticketDeDevolucion => 'TICKET DE DEVOLUCIÓN';
+
+  @override
+  String get totalDevueltoMayusculas => 'DEVUELTO';
+
+  @override
+  String get abonadoAlSaldo => 'Rebajado del Saldo';
+
+  @override
+  String get devolverPideConexion => 'Para devolver hace falta conexión.';
+
+  @override
+  String get devolucionTardia =>
+      'Esta Venta tiene más días de los acostumbrados para una Devolución.';
+
+  @override
+  String get cantidadInvalida => 'Revisa la Cantidad.';
+
+  @override
+  String get eligeQueDevolver =>
+      'Escribe la Cantidad que se devuelve de al menos una línea.';
+
+  @override
+  String get cantidadADevolver => 'Devuelve';
+
+  @override
+  String get elDineroSalePor => 'El dinero sale por';
+
+  @override
+  String get regresaAExistencias => 'A Existencias';
+
+  @override
+  String get merma => 'Merma';
+
+  @override
+  String get vencido => 'Vencido';
+
+  @override
+  String get dano => 'Daño';
 }

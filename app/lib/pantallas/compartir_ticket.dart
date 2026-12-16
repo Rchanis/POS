@@ -15,6 +15,9 @@ class BotonesCompartirTicket extends StatelessWidget {
   BotonesCompartirTicket.deAbono({super.key, required this.motor, required Abono abono})
       : _armar = ((config, t) => Ticket.deAbono(abono, config, t));
 
+  BotonesCompartirTicket.deDevolucion({super.key, required this.motor, required Devolucion devolucion})
+      : _armar = ((config, t) => Ticket.deDevolucion(devolucion, config, t));
+
   final MotorCaja motor;
   final Documento Function(ConfiguracionCaja, Textos) _armar;
 

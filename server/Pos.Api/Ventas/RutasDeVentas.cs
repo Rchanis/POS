@@ -6,6 +6,10 @@ namespace Pos.Api.Ventas;
 
 public sealed record PedidoAnulacion(string? Motivo, Guid? AutorizadoPor);
 
+public sealed record PedidoLineaDevuelta(int Indice, decimal Cantidad, string? Destino);
+
+public sealed record PedidoDevolucion(Guid? TurnoId, string? Metodo, Guid? AutorizadoPor, List<PedidoLineaDevuelta>? Lineas);
+
 public sealed record VentaResumen(Guid Id, string Numero, DateTimeOffset FechaHora, decimal Total, string Estado);
 
 /// <summary>Las Ventas que subieron las Cajas, para el Dueño.</summary>
@@ -68,6 +72,61 @@ public static class RutasDeVentas
             await Regresos.RegresarAExistencias(repos, negocioId, venta, venta.Lineas.Select(l => (l, l.Cantidad)),
                 "anulacion", venta.Id, sesion.UsuarioId, pidio?.Nombre ?? "", ahora);
             return Results.Ok(SinCostoSiEsCajero(http, venta));
+        });
+
+        // Devolución por línea y Cantidad, con conexión y Autorización del Dueño. El dinero sale del Turno abierto
+        // de la Caja donde se hace; los cortes cerrados no cambian.
+        ventas.MapPost("/{ventaId:guid}/devoluciones", async (Guid negocioId, Guid ventaId, PedidoDevolucion pedido, HttpContext http,
+            IRepositorios repos, TimeProvider reloj) =>
+        {
+            if (pedido.TurnoId is not { } turnoId || string.IsNullOrWhiteSpace(pedido.Metodo) || pedido.AutorizadoPor is not { } autorizadoPor
+                || pedido.Lineas is not { Count: > 0 } pedidas)
+                return Errores.FaltanCampos(["turnoId", "metodo", "autorizadoPor", "lineas"]);
+            var sesion = http.SesionActual();
+            if (await repos.Usuarios.Obtener(autorizadoPor) is not { Rol: Rol.Dueno, Activo: true } dueno || dueno.NegocioId != negocioId)
+                return Errores.Respuesta(StatusCodes.Status403Forbidden, "sin_autorizacion", "La Devolución la autoriza un Dueño.");
+            if (await repos.Ventas.Obtener(negocioId, ventaId) is not { } venta) return Errores.NoEncontrado("la Venta");
+            if (venta.Estado == "anulada") return Errores.Respuesta(StatusCodes.Status409Conflict, "ya_anulada", "La Venta está anulada.");
+            if (await repos.Turnos.Obtener(negocioId, turnoId) is not { Corte: null } turno)
+                return Errores.Respuesta(StatusCodes.Status409Conflict, "turno_cerrado", "La Devolución sale de un Turno abierto.");
+            if (venta.Pagos.Any(p => p.Metodo == Configuracion.Fiado))
+                return Errores.Respuesta(StatusCodes.Status409Conflict, "venta_fiada", "Una Venta al Fiado todavía no se puede devolver.");
+            var metodo = pedido.Metodo.Trim();
+            if (metodo != Configuracion.Efectivo && venta.Pagos.All(p => p.Metodo != metodo))
+                return Errores.Invalido("metodo_invalido", "El dinero sale por el mismo método de la Venta o en efectivo.");
+
+            var lineas = new List<LineaDevuelta>();
+            foreach (var pedida in pedidas)
+            {
+                if (pedida.Indice < 0 || pedida.Indice >= venta.Lineas.Count)
+                    return Errores.Invalido("linea_invalida", "La línea no es de esta Venta.");
+                var destino = pedida.Destino ?? "existencias";
+                if (destino is not ("existencias" or "merma" or "vencido" or "dano"))
+                    return Errores.Invalido("destino_invalido", "Regresa a Existencias o va a pérdida como Merma, vencido o Daño.");
+                var linea = venta.Lineas[pedida.Indice];
+                var yaDevuelto = venta.Devoluciones.SelectMany(d => d.Lineas).Where(l => l.Indice == pedida.Indice).Sum(l => l.Cantidad)
+                    + lineas.Where(l => l.Indice == pedida.Indice).Sum(l => l.Cantidad);
+                if (pedida.Cantidad <= 0 || pedida.Cantidad > linea.Cantidad - yaDevuelto)
+                    return Errores.Invalido("cantidad_invalida", $"De {linea.Descripcion} quedan {linea.Cantidad - yaDevuelto:0.###} por devolver.");
+                var monto = Math.Round(linea.Total * pedida.Cantidad / linea.Cantidad, 2, MidpointRounding.AwayFromZero);
+                lineas.Add(new LineaDevuelta(pedida.Indice, linea.Descripcion, pedida.Cantidad, linea.Unidad, monto, destino));
+            }
+
+            var pidio = await repos.Usuarios.Obtener(sesion.UsuarioId);
+            var ahora = reloj.GetUtcNow();
+            var total = lineas.Sum(l => l.Monto);
+            var devolucion = new Devolucion
+            {
+                Id = Guid.NewGuid(), VentaId = venta.Id, VentaNumero = venta.Numero, TurnoId = turno.Id, Lineas = lineas,
+                Monto = total, Dinero = total, Metodo = metodo,
+                PedidoPor = sesion.UsuarioId, PedidoPorNombre = pidio?.Nombre ?? "", AutorizadoPor = dueno.Id, Fecha = ahora,
+            };
+            await repos.Ventas.Guardar(negocioId, venta with { Devoluciones = [.. venta.Devoluciones, devolucion] });
+            await repos.Turnos.Guardar(negocioId, turno with { Devoluciones = [.. turno.Devoluciones, devolucion] });
+            await Regresos.RegresarAExistencias(repos, negocioId, venta,
+                lineas.Where(l => l.Destino == "existencias").Select(l => (venta.Lineas[l.Indice], l.Cantidad)),
+                "devolucion", devolucion.Id, sesion.UsuarioId, pidio?.Nombre ?? "", ahora);
+            return Results.Ok(devolucion);
         });
 
         rutas.GrupoDelNegocio().MapGet("/turnos", async (Guid negocioId, IRepositorios repos) =>

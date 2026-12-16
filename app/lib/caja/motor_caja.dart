@@ -88,6 +88,7 @@ class ConfiguracionCaja {
     this.metodosPago = const [MetodoPago(nombre: Pago.metodoEfectivo, encendido: true, pideComprobante: false)],
     this.altaRapidaAlVender = false,
     this.limiteFiadoBloquea = false,
+    this.diasAvisoDevolucion = 30,
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -101,7 +102,11 @@ class ConfiguracionCaja {
         ],
         altaRapidaAlVender: j['altaRapidaAlVender'] as bool? ?? false,
         limiteFiadoBloquea: j['limiteFiadoBloquea'] as bool? ?? false,
+        diasAvisoDevolucion: j['diasAvisoDevolucion'] as int? ?? 30,
       );
+
+  /// Al devolver una Venta más vieja, se avisa sin bloquear.
+  final int diasAvisoDevolucion;
 
   /// Al pasar el Límite de Fiado: false avisa, true bloquea la parte que lo pasa (solo con conexión).
   final bool limiteFiadoBloquea;
@@ -132,6 +137,7 @@ class ConfiguracionCaja {
         'metodosPago': [for (final m in metodosPago) m.aJson()],
         'altaRapidaAlVender': altaRapidaAlVender,
         'limiteFiadoBloquea': limiteFiadoBloquea,
+        'diasAvisoDevolucion': diasAvisoDevolucion,
       };
 }
 
@@ -181,6 +187,7 @@ class MotorCaja {
   static const _movimientos = 'movimientos';
   static const _cortes = 'cortes';
   static const _abonos = 'abonos';
+  static const _devoluciones = 'devoluciones';
   static const _uuid = Uuid();
 
   /// Las operaciones que cambian la base se hacen de a una, para que la numeración no se cruce.
@@ -331,6 +338,7 @@ class MotorCaja {
         ],
         altaRapidaAlVender: negocio['altaRapidaAlVender'] as bool? ?? false,
         limiteFiadoBloquea: negocio['limiteFiadoBloquea'] as bool? ?? false,
+        diasAvisoDevolucion: negocio['diasAvisoDevolucion'] as int? ?? 30,
       ).aJson()),
       Guardar(_caja, 'usuarios', {'usuarios': bajada['usuarios'] ?? const []}),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
@@ -604,6 +612,7 @@ class MotorCaja {
         final corte = Corte({
           'porMetodo': _totalesPorMetodo([for (final p in pagos) if (p.metodo != Pago.metodoFiado) (p.metodo, p.monto)]),
           'abonosDeFiado': _totalesPorMetodo([for (final a in abonos) (a.metodo, a.monto)]),
+          'devoluciones': _totalesPorMetodo([for (final d in await _devolucionesDelTurno(turno)) if (!d.dinero.esCero) (d.metodo, d.dinero)]),
           'vendidoAlFiado': pagos.where((p) => p.metodo == Pago.metodoFiado).fold(Dinero.cero, (s, p) => s + p.monto).quetzales,
           'ventasConComprobantePendiente': [
             for (final v in ventas)
@@ -630,6 +639,9 @@ class MotorCaja {
         return corte;
       });
 
+  Future<List<Devolucion>> _devolucionesDelTurno(Turno turno) async =>
+      [for (final d in await base.todos(_devoluciones)) if (d['turnoId'] == turno.id) Devolucion(d)];
+
   Future<List<Abono>> _abonosDelTurno(Turno turno) async =>
       [for (final a in await base.todos(_abonos)) if (a['turnoId'] == turno.id) Abono(a)];
 
@@ -654,7 +666,8 @@ class MotorCaja {
     return false;
   }
 
-  /// Fondo inicial + efectivo de Ventas (neto del vuelto) + Abonos en efectivo + Entradas − Salidas.
+  /// Fondo inicial + efectivo de Ventas (neto del vuelto) + Abonos en efectivo − Devoluciones en efectivo
+  /// + Entradas − Salidas.
   /// Las Ventas anuladas no cuentan.
   Future<Dinero> _esperadoEnEfectivo(Turno turno) async {
     var esperado = turno.fondoInicial;
@@ -666,6 +679,9 @@ class MotorCaja {
     }
     for (final a in await _abonosDelTurno(turno)) {
       if (a.metodo == Pago.metodoEfectivo) esperado += a.monto;
+    }
+    for (final d in await _devolucionesDelTurno(turno)) {
+      if (d.metodo == Pago.metodoEfectivo) esperado -= d.dinero;
     }
     for (final m in await base.todos(_movimientos)) {
       if (m['turnoId'] != turno.id) continue;
@@ -980,6 +996,33 @@ class MotorCaja {
       if (await base.leer(_ventas, venta.id) != null) await base.escribir([Guardar(_ventas, venta.id, anulada.aJson())]);
     });
     return anulada;
+  }
+
+  // ---------------------------------------------------------------- Devolución
+
+  /// Devolución por línea y Cantidad, con Autorización del Dueño y conexión. El dinero sale por [metodo] (el mismo
+  /// de la Venta o efectivo) del Turno abierto de esta Caja, aunque la Venta sea de otro Turno u otra Caja.
+  Future<Devolucion> devolver(Venta venta, List<LineaADevolver> lineas, String metodo, Autorizacion autorizacion,
+      {bool aSaldoAFavor = false}) async {
+    final turno = await turnoAbierto();
+    if (turno == null) throw const SinTurnoAbierto();
+    if (!(await sincronizar()).conectado) throw const SinConexion();
+    final respuesta = await api.post('/ventas/${venta.id}/devoluciones', {
+      'turnoId': turno.id,
+      'metodo': metodo,
+      'autorizadoPor': autorizacion.duenoId,
+      'lineas': [for (final l in lineas) l.aJson()],
+      if (aSaldoAFavor) 'aSaldoAFavor': true,
+    }) as Map<String, Object?>;
+    final devolucion = Devolucion(respuesta);
+    await _enOrden(() => base.escribir([Guardar(_devoluciones, devolucion.id, devolucion.aJson())]));
+    return devolucion;
+  }
+
+  /// La Venta tiene más días que el parámetro del Negocio: se avisa, sin bloquear.
+  Future<bool> devolucionTardia(Venta venta) async {
+    final dias = (await configuracion())?.diasAvisoDevolucion ?? 30;
+    return _ahora().difference(venta.fechaHora) > Duration(days: dias);
   }
 
   /// Las Ventas del Turno abierto de esta Caja, de la más reciente a la más vieja.

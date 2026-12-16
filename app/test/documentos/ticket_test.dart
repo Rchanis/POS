@@ -92,6 +92,25 @@ void main() {
     expect(texto, contains('Q70.00'));
   });
 
+  test('el Ticket de devolución lleva el número original, lo devuelto, el monto y el método', () async {
+    final (_, config) = await vender();
+    final devolucion = Devolucion({
+      'id': 'd1', 'ventaNumero': 'C1-0001', 'turnoId': 't', 'metodo': 'Tarjeta', 'monto': 18, 'dinero': 18,
+      'fecha': '2026-12-15T15:30:00Z',
+      'lineas': [
+        {'indice': 0, 'descripcion': 'Tubo PVC', 'cantidad': 1.5, 'unidad': 'm', 'monto': 18, 'destino': 'existencias'},
+      ],
+    });
+
+    final texto = Ticket.deDevolucion(devolucion, config, t).comoTexto(columnas: 40);
+
+    expect(texto, contains('TICKET DE DEVOLUCIÓN'));
+    expect(texto, contains('Devolución de C1-0001'));
+    expect(texto, contains('1.5 m Tubo PVC'));
+    expect(texto, contains('Tarjeta'));
+    expect(texto, contains('Q18.00'));
+  });
+
   test('Régimen General desglosa el IVA incluido', () async {
     final (venta, config) = await vender();
 

@@ -5,6 +5,7 @@ import '../caja/venta.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
 import 'anular_venta.dart';
+import 'devolucion.dart';
 import 'productos.dart';
 
 /// Una Venta de otro Turno o de otra Caja, por su número (o escaneando el código del Ticket) o por Cliente.
@@ -114,14 +115,18 @@ class _DialogoBuscarVentaState extends State<DialogoBuscarVenta> {
               const Divider(),
               Text('${t.total}: ${formatoQuetzales(venta.total)}', style: Theme.of(context).textTheme.titleMedium),
               if (venta.estado != 'anulada')
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
+                Wrap(alignment: WrapAlignment.end, children: [
+                  TextButton.icon(
+                    onPressed: () => devolverVenta(context, widget.motor, venta),
+                    icon: const Icon(Icons.assignment_return_outlined),
+                    label: Text(t.devolver),
+                  ),
+                  TextButton.icon(
                     onPressed: () => _anular(venta),
                     icon: const Icon(Icons.block),
                     label: Text(t.anularVenta),
                   ),
-                ),
+                ]),
             ],
           ]),
         ),

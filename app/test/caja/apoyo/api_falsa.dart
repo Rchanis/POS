@@ -49,6 +49,7 @@ class ApiFalsa implements ApiPos {
   /// Las operaciones que llegaron al servidor, por UUID, en orden de llegada.
   final recibidas = <String, Map<String, Object?>>{};
   final anulaciones = <Map<String, Object?>>[];
+  final devoluciones = <Map<String, Object?>>[];
   final turnosCortados = <String>{};
   int subidas = 0;
 
@@ -80,6 +81,30 @@ class ApiFalsa implements ApiPos {
   @override
   Future<Object?> post(String ruta, Object? cuerpo) async {
     _revisarConexion();
+    if (RegExp(r'^/ventas/([^/]+)/devoluciones$').firstMatch(ruta) case final m?) {
+      final subida = recibidas[m.group(1)];
+      if (subida == null) throw const ErrorApi(404, 'no_encontrado', 'No se encontró la Venta.');
+      final venta = subida['datos'] as Map<String, Object?>;
+      final pedido = cuerpo as Map<String, Object?>;
+      devoluciones.add({'ventaId': m.group(1), ...pedido});
+      final lineasVenta = (venta['lineas'] as List<Object?>).cast<Map<String, Object?>>();
+      final lineas = [
+        for (final l in (pedido['lineas'] as List<Object?>).cast<Map<String, Object?>>())
+          () {
+            final vendida = lineasVenta[l['indice'] as int];
+            final monto = (vendida['total'] as num) * (l['cantidad'] as num) / (vendida['cantidad'] as num);
+            return {
+              'indice': l['indice'], 'descripcion': vendida['descripcion'], 'cantidad': l['cantidad'],
+              'unidad': vendida['unidad'], 'monto': (monto * 100).round() / 100, 'destino': l['destino'],
+            };
+          }(),
+      ];
+      final total = lineas.fold<num>(0, (s, l) => s + (l['monto'] as num));
+      return {
+        'id': 'd-${devoluciones.length}', 'ventaId': m.group(1), 'ventaNumero': venta['numero'], 'turnoId': pedido['turnoId'],
+        'lineas': lineas, 'monto': total, 'dinero': total, 'metodo': pedido['metodo'], 'fecha': '2026-12-16T18:00:00Z',
+      };
+    }
     if (RegExp(r'^/ventas/([^/]+)/anular$').firstMatch(ruta) case final m?) {
       final subida = recibidas[m.group(1)];
       if (subida == null) throw const ErrorApi(404, 'no_encontrado', 'No se encontró la Venta.');

@@ -37,6 +37,42 @@ abstract final class Ticket {
     );
   }
 
+  /// El Ticket de devolución: el número del Ticket original, lo devuelto, el monto y el método.
+  static Documento deDevolucion(Devolucion devolucion, ConfiguracionCaja config, Textos t) {
+    final datos = config.datosFiscales;
+    final json = devolucion.aJson();
+    return Documento(
+      titulo: t.devolucionDe(devolucion.ventaNumero),
+      renglones: [
+        if (datos?.logo != null) RenglonLogo(datos!.logo!),
+        RenglonTexto(datos?.nombreComercial ?? config.nombreNegocio, negrita: true, grande: true),
+        if (datos?.direccion != null) RenglonTexto(datos!.direccion!),
+        const RenglonSeparador(),
+        RenglonTexto(t.ticketDeDevolucion, negrita: true),
+        RenglonTexto(t.devolucionDe(devolucion.ventaNumero), negrita: true),
+        RenglonTexto('${formatoFecha(devolucion.fecha)} ${formatoHora(devolucion.fecha)}'),
+        RenglonTexto(config.nombreCaja),
+        const RenglonSeparador(),
+        for (final l in devolucion.lineas)
+          RenglonColumnas(
+            '${Medidas.formatoNumero(Cantidad.deNumero(l['cantidad'] as num))} ${l['unidad']} ${l['descripcion']}',
+            formatoQuetzales(Dinero.deQuetzales(l['monto'] as num)),
+          ),
+        const RenglonSeparador(),
+        RenglonColumnas(t.totalDevueltoMayusculas, formatoQuetzales(devolucion.monto), negrita: true),
+        if (json['aCuenta'] case final num aCuenta when aCuenta != 0)
+          RenglonColumnas(t.abonadoAlSaldo, formatoQuetzales(Dinero.deQuetzales(aCuenta))),
+        if (!devolucion.dinero.esCero) RenglonColumnas(devolucion.metodo, formatoQuetzales(devolucion.dinero)),
+        if (json['saldoNuevo'] case final num saldoNuevo)
+          saldoNuevo < 0
+              ? RenglonColumnas(t.saldoAFavor, formatoQuetzales(Dinero.deQuetzales(-saldoNuevo)), negrita: true)
+              : RenglonColumnas(t.saldoNuevo, formatoQuetzales(Dinero.deQuetzales(saldoNuevo)), negrita: true),
+        const RenglonSeparador(),
+        RenglonTexto(t.noEsFactura, negrita: true),
+      ],
+    );
+  }
+
   /// El Ticket de una Venta.
   static Documento deVenta(Venta venta, ConfiguracionCaja config, Textos t) {
     final json = venta.aJson();

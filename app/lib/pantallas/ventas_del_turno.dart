@@ -6,6 +6,7 @@ import '../formato.dart';
 import '../l10n/textos.dart';
 import 'anular_venta.dart';
 import 'compartir_ticket.dart';
+import 'devolucion.dart';
 
 /// Las Ventas del Turno abierto de esta Caja, para reimprimir o compartir el Ticket.
 class PantallaVentasDelTurno extends StatefulWidget {
@@ -39,6 +40,12 @@ class _PantallaVentasDelTurnoState extends State<PantallaVentasDelTurno> {
                 subtitle: Text('${formatoHora(v.fechaHora)}${v.estado == 'anulada' ? ' · ${t.anulada}' : ''}'),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   BotonesCompartirTicket(motor: motor, venta: v),
+                  if (v.estado != 'anulada')
+                    IconButton(
+                      tooltip: t.devolver,
+                      icon: const Icon(Icons.assignment_return_outlined),
+                      onPressed: () => devolverVenta(context, motor, v),
+                    ),
                   if (v.estado != 'anulada')
                     IconButton(
                       tooltip: t.anularVenta,

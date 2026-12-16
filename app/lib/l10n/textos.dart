@@ -1787,6 +1787,108 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Sin resultados.'**
   String get sinResultados;
+
+  /// No description provided for @devolucion.
+  ///
+  /// In es, this message translates to:
+  /// **'Devolución'**
+  String get devolucion;
+
+  /// No description provided for @devolver.
+  ///
+  /// In es, this message translates to:
+  /// **'Devolver'**
+  String get devolver;
+
+  /// No description provided for @devoluciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Devoluciones'**
+  String get devoluciones;
+
+  /// No description provided for @devolucionDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Devolución de {numero}'**
+  String devolucionDe(String numero);
+
+  /// No description provided for @ticketDeDevolucion.
+  ///
+  /// In es, this message translates to:
+  /// **'TICKET DE DEVOLUCIÓN'**
+  String get ticketDeDevolucion;
+
+  /// No description provided for @totalDevueltoMayusculas.
+  ///
+  /// In es, this message translates to:
+  /// **'DEVUELTO'**
+  String get totalDevueltoMayusculas;
+
+  /// No description provided for @abonadoAlSaldo.
+  ///
+  /// In es, this message translates to:
+  /// **'Rebajado del Saldo'**
+  String get abonadoAlSaldo;
+
+  /// No description provided for @devolverPideConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Para devolver hace falta conexión.'**
+  String get devolverPideConexion;
+
+  /// No description provided for @devolucionTardia.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta Venta tiene más días de los acostumbrados para una Devolución.'**
+  String get devolucionTardia;
+
+  /// No description provided for @cantidadInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa la Cantidad.'**
+  String get cantidadInvalida;
+
+  /// No description provided for @eligeQueDevolver.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe la Cantidad que se devuelve de al menos una línea.'**
+  String get eligeQueDevolver;
+
+  /// No description provided for @cantidadADevolver.
+  ///
+  /// In es, this message translates to:
+  /// **'Devuelve'**
+  String get cantidadADevolver;
+
+  /// No description provided for @elDineroSalePor.
+  ///
+  /// In es, this message translates to:
+  /// **'El dinero sale por'**
+  String get elDineroSalePor;
+
+  /// No description provided for @regresaAExistencias.
+  ///
+  /// In es, this message translates to:
+  /// **'A Existencias'**
+  String get regresaAExistencias;
+
+  /// No description provided for @merma.
+  ///
+  /// In es, this message translates to:
+  /// **'Merma'**
+  String get merma;
+
+  /// No description provided for @vencido.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencido'**
+  String get vencido;
+
+  /// No description provided for @dano.
+  ///
+  /// In es, this message translates to:
+  /// **'Daño'**
+  String get dano;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

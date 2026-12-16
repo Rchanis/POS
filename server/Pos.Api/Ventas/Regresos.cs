@@ -3,7 +3,10 @@ using Pos.Api.Repositorios;
 
 namespace Pos.Api.Ventas;
 
-/// <summary>Lo vendido que regresa a Existencias (Anulación o Devolución), al Costo guardado en cada línea.</summary>
+/// <summary>
+/// Lo vendido que regresa a Existencias (Anulación o Devolución). El movimiento lleva el Costo guardado en la línea;
+/// el Costo promedio del Producto no cambia.
+/// </summary>
 public static class Regresos
 {
     public static async Task RegresarAExistencias(
@@ -18,11 +21,7 @@ public static class Regresos
             var cantidad = cantidadVendida * equivalencia;
             // La línea guardó Costo × Equivalencia; regresa al Costo por Unidad base de ese momento.
             var costo = linea.Costo is { } c && equivalencia != 0 ? c / equivalencia : (decimal?)null;
-            producto = producto with
-            {
-                Costo = costo is { } regreso ? Existencias.CostoPromedio(producto.Existencias, producto.Costo, cantidad, regreso) : producto.Costo,
-                Existencias = producto.Existencias + cantidad,
-            };
+            producto = producto with { Existencias = producto.Existencias + cantidad };
             await repos.Productos.Guardar(negocioId, producto);
             await repos.Movimientos.Guardar(negocioId, new MovimientoInventario
             {

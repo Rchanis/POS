@@ -27,6 +27,9 @@ public sealed record Configuracion
 
     /// <summary>Al pasar el Límite de Fiado: false avisa (por defecto), true bloquea la parte fiada que lo pasa.</summary>
     public bool LimiteFiadoBloquea { get; init; }
+
+    /// <summary>Al devolver una Venta más vieja que esto, la Caja avisa sin bloquear.</summary>
+    public int DiasAvisoDevolucion { get; init; } = 30;
 }
 
 /// <summary>Un método de pago: si está encendido y si pide Comprobante de pago.</summary>

@@ -286,6 +286,40 @@ class ClienteNoPuedeFiar implements Exception {
   const ClienteNoPuedeFiar();
 }
 
+/// A dónde va lo devuelto: regresa a Existencias o va a pérdida.
+enum DestinoDevolucion { existencias, merma, vencido, dano }
+
+/// Lo que se pide devolver de una línea de la Venta, en la unidad vendida.
+class LineaADevolver {
+  const LineaADevolver({required this.indice, required this.cantidad, required this.destino});
+
+  final int indice;
+  final Cantidad cantidad;
+  final DestinoDevolucion destino;
+
+  Map<String, Object?> aJson() => {'indice': indice, 'cantidad': cantidad.valor, 'destino': destino.name};
+}
+
+/// Una Devolución hecha: lo devuelto, al precio cobrado proporcional, y el dinero que salió del Turno.
+class Devolucion {
+  const Devolucion(this._json);
+
+  final Map<String, Object?> _json;
+
+  String get id => _json['id'] as String;
+  String get ventaNumero => _json['ventaNumero'] as String;
+  String get turnoId => _json['turnoId'] as String;
+  String get metodo => _json['metodo'] as String;
+  Dinero get monto => Dinero.deQuetzales(_json['monto'] as num);
+
+  /// Lo que salió en dinero por [metodo]; con Fiado, lo demás bajó el Saldo del Cliente.
+  Dinero get dinero => Dinero.deQuetzales(_json['dinero'] as num? ?? _json['monto'] as num);
+  DateTime get fecha => DateTime.parse(_json['fecha'] as String);
+  List<Map<String, Object?>> get lineas => (_json['lineas'] as List<Object?>).cast<Map<String, Object?>>();
+
+  Map<String, Object?> aJson() => _json;
+}
+
 /// La Anulación necesita un motivo.
 class FaltaMotivoDeAnulacion implements Exception {
   const FaltaMotivoDeAnulacion();

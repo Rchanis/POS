@@ -19,6 +19,9 @@ public sealed record Turno : IDocumento
     /// <summary>Abonos de Fiado recibidos en el Turno; los de efectivo suman al esperado del corte.</summary>
     public List<Abono> Abonos { get; init; } = [];
 
+    /// <summary>Devoluciones hechas en este Turno (de Ventas de cualquier Turno); las de efectivo restan al esperado.</summary>
+    public List<Devolucion> Devoluciones { get; init; } = [];
+
     /// <summary>El Corte de caja; mientras sea null el Turno sigue abierto. No se edita.</summary>
     public CorteCaja? Corte { get; init; }
 }
@@ -56,6 +59,9 @@ public sealed record CorteCaja
 
     /// <summary>Lo que se vendió al Fiado en el Turno; no suma al dinero.</summary>
     public decimal VendidoAlFiado { get; init; }
+
+    /// <summary>Devoluciones del Turno por método; las de efectivo ya restaron al esperado.</summary>
+    public List<TotalDeMetodo> Devoluciones { get; init; } = [];
 
     public List<string> VentasConComprobantePendiente { get; init; } = [];
 }
