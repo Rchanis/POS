@@ -21,4 +21,7 @@ public interface IColeccion<T> where T : class, IDocumento
 
     /// <summary>Lo guardado después de <paramref name="marca"/>, en orden. Con 0 trae todo.</summary>
     Task<Cambios<T>> CambiosDesde(Guid negocioId, long marca);
+
+    /// <summary>Borra todos los documentos del Negocio (al vencer el plazo de un Negocio sin pago).</summary>
+    Task BorrarTodo(Guid negocioId);
 }

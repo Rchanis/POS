@@ -4,6 +4,7 @@ import '../aplicacion.dart';
 import '../catalogo/catalogo_remoto.dart';
 import '../catalogo/conteos_remotos.dart';
 import '../catalogo/inventario_remoto.dart';
+import '../documentos/compartir.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
 import 'clientes.dart';
@@ -213,6 +214,14 @@ class PantallaInicio extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaReportes(api: aplicacion.api, negocio: aplicacion.nombreNegocio ?? ''),
               )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: Text(t.exportarTodo),
+              subtitle: Text(t.exportarTodoAyuda),
+              onTap: () => _intentar(context, () async =>
+                  Compartir.archivo(await aplicacion.api.descargar('/exportar'), '${aplicacion.nombreNegocio ?? 'Negocio'} - toda la información.xlsx')),
             ),
           if (esDueno && aplicacion.sesion != null)
             ListTile(

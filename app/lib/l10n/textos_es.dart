@@ -1710,4 +1710,11 @@ class TextosEs extends Textos {
   ) {
     return '$creados creados, $actualizados actualizados, $iguales sin cambios, $errores con error';
   }
+
+  @override
+  String get exportarTodo => 'Exportar toda la información';
+
+  @override
+  String get exportarTodoAyuda =>
+      'Un Excel con una hoja por tema, para tu propio respaldo.';
 }

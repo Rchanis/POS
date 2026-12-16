@@ -23,6 +23,13 @@ internal sealed class ColeccionEnMemoria<T>(Func<long> siguienteMarca) : IColecc
             return Task.FromResult(_filas.TryGetValue(id, out var fila) && fila.NegocioId == negocioId ? Json.Leer<T>(fila.Datos) : null);
     }
 
+    public Task BorrarTodo(Guid negocioId)
+    {
+        lock (_candado)
+            foreach (var id in _filas.Where(f => f.Value.NegocioId == negocioId).Select(f => f.Key).ToList()) _filas.Remove(id);
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyList<T>> Todos(Guid negocioId)
     {
         lock (_candado)

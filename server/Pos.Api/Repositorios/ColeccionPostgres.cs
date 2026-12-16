@@ -19,6 +19,13 @@ internal sealed class ColeccionPostgres<T>(NpgsqlDataSource datos, string tabla)
         await comando.ExecuteNonQueryAsync();
     }
 
+    public async Task BorrarTodo(Guid negocioId)
+    {
+        await using var comando = datos.CreateCommand($"DELETE FROM {tabla} WHERE negocio_id = @negocio");
+        comando.Parameters.AddWithValue("negocio", negocioId);
+        await comando.ExecuteNonQueryAsync();
+    }
+
     public async Task<T?> Obtener(Guid negocioId, Guid id)
     {
         var filas = await Leer($"SELECT datos, marca FROM {tabla} WHERE negocio_id = @negocio AND id = @id",

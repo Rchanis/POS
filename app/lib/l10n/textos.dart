@@ -2974,6 +2974,18 @@ abstract class Textos {
     int iguales,
     int errores,
   );
+
+  /// No description provided for @exportarTodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar toda la información'**
+  String get exportarTodo;
+
+  /// No description provided for @exportarTodoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Un Excel con una hoja por tema, para tu propio respaldo.'**
+  String get exportarTodoAyuda;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

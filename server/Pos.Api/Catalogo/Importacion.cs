@@ -356,18 +356,22 @@ public static class Importacion
 
         // El catálogo en el mismo formato de la plantilla, con Costo y Existencias actuales.
         catalogo.MapGet("/exportar", async (Guid negocioId, IRepositorios repos) =>
+            Excel.Archivo("Catálogo", await HojaDelCatalogo(repos, negocioId, "Catálogo")));
+    }
+
+    /// <summary>El catálogo en el formato de la plantilla, con Costo y Existencias actuales.</summary>
+    public static async Task<HojaExcel> HojaDelCatalogo(IRepositorios repos, Guid negocioId, string nombre)
+    {
+        var categorias = (await repos.Categorias.Todos(negocioId)).ToDictionary(c => c.Id, c => c.Nombre);
+        var filas = new List<IReadOnlyList<object?>> { Encabezados };
+        foreach (var p in (await repos.Productos.Todos(negocioId)).OrderBy(p => p.Nombre))
         {
-            var categorias = (await repos.Categorias.Todos(negocioId)).ToDictionary(c => c.Id, c => c.Nombre);
-            var filas = new List<IReadOnlyList<object?>> { Encabezados };
-            foreach (var p in (await repos.Productos.Todos(negocioId)).OrderBy(p => p.Nombre))
-            {
-                var categoria = p.CategoriaId is { } id ? categorias.GetValueOrDefault(id) : null;
-                filas.Add([p.Nombre, categoria, null, p.UnidadBase.Codigo, 1m, p.Precio, p.Codigo, p.UnidadAlmacen?.Nombre, p.UnidadAlmacen?.Equivalencia,
-                    p.Costo, p.LlevaExistencias ? p.Existencias : null, p.Minimo]);
-                foreach (var x in p.Presentaciones)
-                    filas.Add([p.Nombre, categoria, x.Nombre ?? x.Unidad.Nombre, x.Unidad.Codigo, x.Equivalencia, x.Precio, x.Codigo, null, null, null, null, null]);
-            }
-            return Excel.Archivo("Catálogo", new HojaExcel("Catálogo", filas));
-        });
+            var categoria = p.CategoriaId is { } id ? categorias.GetValueOrDefault(id) : null;
+            filas.Add([p.Nombre, categoria, null, p.UnidadBase.Codigo, 1m, p.Precio, p.Codigo, p.UnidadAlmacen?.Nombre, p.UnidadAlmacen?.Equivalencia,
+                p.Costo, p.LlevaExistencias ? p.Existencias : null, p.Minimo]);
+            foreach (var x in p.Presentaciones)
+                filas.Add([p.Nombre, categoria, x.Nombre ?? x.Unidad.Nombre, x.Unidad.Codigo, x.Equivalencia, x.Precio, x.Codigo, null, null, null, null, null]);
+        }
+        return new HojaExcel(nombre, filas);
     }
 }

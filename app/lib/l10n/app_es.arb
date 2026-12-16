@@ -1065,5 +1065,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "exportarTodo": "Exportar toda la información",
+  "exportarTodoAyuda": "Un Excel con una hoja por tema, para tu propio respaldo."
 }

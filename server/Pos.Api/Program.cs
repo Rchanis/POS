@@ -58,6 +58,7 @@ RutasDeSincronizacion.Mapear(app);
 RutasDeVentas.Mapear(app);
 RutasParaFacturar.Mapear(app);
 RutasDeReportes.Mapear(app);
+ExportarTodo.Mapear(app);
 RutasDeResumenDiario.Mapear(app);
 RutasDeInventario.Mapear(app);
 RutasDeConteos.Mapear(app);

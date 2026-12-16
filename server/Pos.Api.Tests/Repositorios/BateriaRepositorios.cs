@@ -140,6 +140,20 @@ public abstract class BateriaRepositorios
         Assert.Equal(nuevo.Marca, nada.Marca);
     }
 
+    [Fact]
+    public async Task Borrar_una_coleccion_de_un_negocio_no_toca_la_de_otro()
+    {
+        var repos = Crear();
+        var (uno, otro) = (await NuevoNegocio(repos), await NuevoNegocio(repos));
+        await repos.Productos.Guardar(uno, Tubo());
+        await repos.Productos.Guardar(otro, Tubo());
+
+        await repos.Productos.BorrarTodo(uno);
+
+        Assert.Empty(await repos.Productos.Todos(uno));
+        Assert.Single(await repos.Productos.Todos(otro));
+    }
+
     private static async Task<Guid> NuevoNegocio(IRepositorios repos)
     {
         var negocio = new Negocio(Guid.NewGuid(), "Negocio");
