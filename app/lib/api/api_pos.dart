@@ -48,6 +48,42 @@ class SesionApi {
       {'token': token, 'negocioId': negocioId, 'usuarioId': usuarioId, 'rol': rol, 'nombre': nombre};
 }
 
+/// Un dispositivo registrado (Caja o Solo administrar) y su token.
+class DispositivoApi {
+  const DispositivoApi({
+    required this.id,
+    required this.negocioId,
+    required this.tipo,
+    required this.nombre,
+    required this.serie,
+    required this.token,
+  });
+
+  factory DispositivoApi.deJson(Map<String, Object?> j) => DispositivoApi(
+        id: j['id'] as String,
+        negocioId: j['negocioId'] as String,
+        tipo: j['tipo'] as String,
+        nombre: j['nombre'] as String,
+        serie: j['serie'] as String?,
+        token: j['token'] as String,
+      );
+
+  final String id;
+  final String negocioId;
+  final String tipo;
+  final String nombre;
+  final String? serie;
+  final String token;
+
+  bool get esCaja => tipo == 'Caja';
+
+  DispositivoApi conNombre(String nombre) =>
+      DispositivoApi(id: id, negocioId: negocioId, tipo: tipo, nombre: nombre, serie: serie, token: token);
+
+  Map<String, Object?> aJson() =>
+      {'id': id, 'negocioId': negocioId, 'tipo': tipo, 'nombre': nombre, 'serie': serie, 'token': token};
+}
+
 /// La API propia, como la ve la app. La app nunca habla con una base de datos (ADR 0002).
 ///
 /// Toda llamada lanza [SinConexion] si no hay internet y [ErrorApi] si la API la rechaza.
@@ -63,4 +99,12 @@ abstract interface class ApiPos {
   Future<Object?> post(String ruta, Object? cuerpo);
 
   Future<Object?> put(String ruta, Object? cuerpo);
+
+  /// Usa el token del dispositivo en las llamadas de la Caja (o ninguno con null).
+  void usarDispositivo(DispositivoApi? dispositivo);
+
+  /// Llamadas de la Caja (bajada, subida de la cola), autenticadas con el token del dispositivo.
+  Future<Object?> getCaja(String ruta);
+
+  Future<Object?> postCaja(String ruta, Object? cuerpo);
 }

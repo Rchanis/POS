@@ -1,0 +1,119 @@
+import 'package:pos/api/api_pos.dart';
+import 'package:pos/caja/motor_caja.dart';
+
+/// API falsa para probar el motor de la Caja: un servidor mínimo en memoria que puede estar "sin conexión".
+///
+/// Imita los contratos de la API (bajada desde una marca, subida idempotente por UUID) sin reglas del servidor:
+/// esas se prueban en el servidor.
+class ApiFalsa implements ApiPos {
+  ApiFalsa({this.nombreNegocio = 'Ferretería El Clavo'});
+
+  String nombreNegocio;
+  bool conectada = true;
+
+  /// Si se pone, la siguiente subida guarda las operaciones pero falla antes de responder (subida a medias).
+  bool fallarAlResponderSubida = false;
+
+  final dispositivo = const DispositivoApi(
+    id: 'disp-1',
+    negocioId: 'neg-1',
+    tipo: 'Caja',
+    nombre: 'Caja 1',
+    serie: 'C1',
+    token: 'token-caja',
+  );
+
+  final _productos = <String, ({int marca, Map<String, Object?> json})>{};
+  int _marca = 0;
+
+  /// Las operaciones que llegaron al servidor, por UUID, en orden de llegada.
+  final recibidas = <String, Map<String, Object?>>{};
+  int subidas = 0;
+
+  /// Agrega o cambia un Producto en el servidor, como lo haría el Dueño.
+  void guardarProducto(Map<String, Object?> producto) =>
+      _productos[producto['id'] as String] = (marca: ++_marca, json: producto);
+
+  @override
+  void usarSesion(SesionApi? sesion) {}
+
+  @override
+  void usarDispositivo(DispositivoApi? dispositivo) {}
+
+  @override
+  Future<SesionApi> iniciarSesion(String correo, String contrasena) => throw UnimplementedError();
+
+  @override
+  Future<Object?> get(String ruta) async {
+    _revisarConexion();
+    throw UnimplementedError(ruta);
+  }
+
+  @override
+  Future<Object?> post(String ruta, Object? cuerpo) async {
+    _revisarConexion();
+    throw UnimplementedError(ruta);
+  }
+
+  @override
+  Future<Object?> put(String ruta, Object? cuerpo) async {
+    _revisarConexion();
+    throw UnimplementedError(ruta);
+  }
+
+  @override
+  Future<Object?> getCaja(String ruta) async {
+    _revisarConexion();
+    final uri = Uri.parse(ruta);
+    if (uri.path == '/bajada') {
+      final desde = int.parse(uri.queryParameters['marca'] ?? '0');
+      final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
+      return {
+        'marca': cambios.isEmpty ? desde : cambios.last.marca,
+        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio},
+        'dispositivo': {
+          'id': dispositivo.id,
+          'tipo': dispositivo.tipo,
+          'nombre': dispositivo.nombre,
+          'serie': dispositivo.serie,
+        },
+        'productos': [for (final c in cambios) c.json],
+      };
+    }
+    throw UnimplementedError(ruta);
+  }
+
+  @override
+  Future<Object?> postCaja(String ruta, Object? cuerpo) async {
+    _revisarConexion();
+    if (ruta == '/subida') {
+      subidas++;
+      final operaciones = (cuerpo as Map<String, Object?>)['operaciones'] as List<Object?>;
+      final aceptadas = <String>[];
+      for (final o in operaciones.cast<Map<String, Object?>>()) {
+        recibidas.putIfAbsent(o['id'] as String, () => o);
+        aceptadas.add(o['id'] as String);
+      }
+      if (fallarAlResponderSubida) {
+        fallarAlResponderSubida = false;
+        throw const SinConexion();
+      }
+      return {'aceptadas': aceptadas, 'avisos': <Object?>[]};
+    }
+    throw UnimplementedError(ruta);
+  }
+
+  void _revisarConexion() {
+    if (!conectada) throw const SinConexion();
+  }
+}
+
+/// Productos de ejemplo del dominio, como los manda la API.
+Map<String, Object?> productoPorPieza(String id, String nombre, double precio) => {
+      'id': id,
+      'nombre': nombre,
+      'unidadBase': {'codigo': 'pza', 'nombre': 'pieza', 'plural': 'piezas', 'decimales': 0},
+      'precio': precio,
+    };
+
+const duenoDePrueba = UsuarioCaja(id: 'u-dueno', nombre: 'Don Beto', rol: 'Dueno');

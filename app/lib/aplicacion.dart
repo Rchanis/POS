@@ -1,11 +1,12 @@
 import 'package:flutter/foundation.dart';
 
 import 'api/api_pos.dart';
+import 'caja/motor_caja.dart';
 import 'local/base_local.dart';
 
-/// Estado de la app por encima de las pantallas: la sesión del Usuario y el Negocio.
+/// Estado de la app por encima de las pantallas: la sesión, el dispositivo registrado y el motor de la Caja.
 ///
-/// La sesión se guarda en la base local para no pedir la contraseña cada vez que se abre la app.
+/// La sesión y el dispositivo se guardan en la base local para no pedirlos cada vez que se abre la app.
 class Aplicacion extends ChangeNotifier {
   Aplicacion({required this.api, required this.base});
 
@@ -14,17 +15,27 @@ class Aplicacion extends ChangeNotifier {
 
   SesionApi? _sesion;
   String? _nombreNegocio;
+  DispositivoApi? _dispositivo;
+  MotorCaja? _motor;
 
   SesionApi? get sesion => _sesion;
   String? get nombreNegocio => _nombreNegocio;
+  DispositivoApi? get dispositivo => _dispositivo;
 
-  /// Recupera la sesión guardada, si hay.
+  /// El motor de la Caja, si este dispositivo es Caja y hay un Usuario.
+  MotorCaja? get motor => _motor;
+
+  /// Recupera la sesión y el dispositivo guardados, si hay.
   Future<void> arrancar() async {
     final guardada = await base.leer('app', 'sesion');
-    if (guardada == null) return;
-    _sesion = SesionApi.deJson(guardada['sesion'] as Map<String, Object?>);
-    _nombreNegocio = guardada['nombreNegocio'] as String?;
-    api.usarSesion(_sesion);
+    if (guardada != null) {
+      _sesion = SesionApi.deJson(guardada['sesion'] as Map<String, Object?>);
+      _nombreNegocio = guardada['nombreNegocio'] as String?;
+      api.usarSesion(_sesion);
+    }
+    final dispositivo = await base.leer('app', 'dispositivo');
+    if (dispositivo != null) _usarDispositivo(DispositivoApi.deJson(dispositivo));
+    _armarMotor();
     notifyListeners();
   }
 
@@ -36,14 +47,56 @@ class Aplicacion extends ChangeNotifier {
     _sesion = sesion;
     _nombreNegocio = negocio['nombre'] as String;
     await base.guardar('app', 'sesion', {'sesion': sesion.aJson(), 'nombreNegocio': _nombreNegocio});
+    _armarMotor();
     notifyListeners();
   }
 
+  /// Cierra la sesión del Usuario. El registro del dispositivo y lo pendiente de subir se quedan.
   Future<void> cerrarSesion() async {
     _sesion = null;
     _nombreNegocio = null;
+    _motor = null;
     api.usarSesion(null);
-    await base.borrarTodo();
+    await base.borrar('app', 'sesion');
     notifyListeners();
+  }
+
+  /// Registra este dispositivo como "Caja" o "SoloAdministrar". Pide conexión.
+  Future<void> registrarDispositivo(String tipo) async {
+    final json = await api.post('/dispositivos', {'tipo': tipo}) as Map<String, Object?>;
+    final dispositivo = DispositivoApi.deJson({...json, 'negocioId': _sesion!.negocioId});
+    await base.guardar('app', 'dispositivo', dispositivo.aJson());
+    _usarDispositivo(dispositivo);
+    _armarMotor();
+    await _motor?.sincronizar();
+    notifyListeners();
+  }
+
+  /// Cambia el nombre de esta Caja. Pide conexión.
+  Future<void> renombrarCaja(String nombre) async {
+    final dispositivo = _dispositivo!;
+    await api.put('/dispositivos/${dispositivo.id}', {'nombre': nombre});
+    final renombrado = dispositivo.conNombre(nombre);
+    await base.guardar('app', 'dispositivo', renombrado.aJson());
+    _usarDispositivo(renombrado);
+    await _motor?.sincronizar();
+    notifyListeners();
+  }
+
+  void _usarDispositivo(DispositivoApi dispositivo) {
+    _dispositivo = dispositivo;
+    api.usarDispositivo(dispositivo);
+  }
+
+  void _armarMotor() {
+    final dispositivo = _dispositivo;
+    final sesion = _sesion;
+    if (dispositivo == null || !dispositivo.esCaja || sesion == null) return;
+    _motor = MotorCaja(
+      api: api,
+      base: base,
+      dispositivo: dispositivo,
+      usuario: UsuarioCaja(id: sesion.usuarioId, nombre: sesion.nombre, rol: sesion.rol),
+    );
   }
 }

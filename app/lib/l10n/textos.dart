@@ -245,6 +245,60 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'{precio} / {unidad}'**
   String precioPorUnidad(String precio, String unidad);
+
+  /// No description provided for @registrarDispositivoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cómo vas a usar este dispositivo?'**
+  String get registrarDispositivoTitulo;
+
+  /// No description provided for @registrarComoCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Como Caja (aquí se vende)'**
+  String get registrarComoCaja;
+
+  /// No description provided for @registrarSoloAdministrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo administrar'**
+  String get registrarSoloAdministrar;
+
+  /// No description provided for @vender.
+  ///
+  /// In es, this message translates to:
+  /// **'Vender'**
+  String get vender;
+
+  /// No description provided for @renombrarCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar el nombre de la Caja'**
+  String get renombrarCaja;
+
+  /// No description provided for @nombreDeLaCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de la Caja'**
+  String get nombreDeLaCaja;
+
+  /// No description provided for @buscarProducto.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar Producto'**
+  String get buscarProducto;
+
+  /// No description provided for @sinConexionAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin conexión. Sigues vendiendo con lo último que bajó.'**
+  String get sinConexionAviso;
+
+  /// No description provided for @esteDispositivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Este dispositivo: {nombre}'**
+  String esteDispositivo(String nombre);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

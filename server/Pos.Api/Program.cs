@@ -1,3 +1,4 @@
+using Pos.Api.Caja;
 using Pos.Api.Catalogo;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
@@ -29,6 +30,8 @@ if (args is ["sembrar", var nombre, var dueno, var correo, var contrasena])
 
 RutasDeSesion.Mapear(app);
 RutasDeProductos.Mapear(app);
+RutasDeDispositivos.Mapear(app);
+RutasDeSincronizacion.Mapear(app);
 
 app.Run();
 

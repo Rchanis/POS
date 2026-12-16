@@ -14,11 +14,27 @@ class ApiHttp implements ApiPos {
   final Uri base;
   final http.Client _cliente;
   SesionApi? _sesion;
+  DispositivoApi? _dispositivo;
 
   static const _espera = Duration(seconds: 15);
 
   @override
   void usarSesion(SesionApi? sesion) => _sesion = sesion;
+
+  @override
+  void usarDispositivo(DispositivoApi? dispositivo) => _dispositivo = dispositivo;
+
+  @override
+  Future<Object?> getCaja(String ruta) => _enviar('GET', _deLaCaja(ruta), null, token: _dispositivo?.token);
+
+  @override
+  Future<Object?> postCaja(String ruta, Object? cuerpo) => _enviar('POST', _deLaCaja(ruta), cuerpo, token: _dispositivo?.token);
+
+  String _deLaCaja(String ruta) {
+    final dispositivo = _dispositivo;
+    if (dispositivo == null) throw const ErrorApi(401, 'no_autenticado', 'El dispositivo no está registrado.');
+    return '/negocios/${dispositivo.negocioId}/caja$ruta';
+  }
 
   @override
   Future<SesionApi> iniciarSesion(String correo, String contrasena) async {
@@ -41,10 +57,10 @@ class ApiHttp implements ApiPos {
     return '/negocios/${sesion.negocioId}$ruta';
   }
 
-  Future<Object?> _enviar(String metodo, String ruta, Object? cuerpo) async {
+  Future<Object?> _enviar(String metodo, String ruta, Object? cuerpo, {String? token}) async {
     final pedido = http.Request(metodo, base.resolve(ruta));
     pedido.headers['Content-Type'] = 'application/json';
-    final token = _sesion?.token;
+    token ??= _sesion?.token;
     if (token != null) pedido.headers['Authorization'] = 'Bearer $token';
     if (cuerpo != null) pedido.body = jsonEncode(cuerpo);
     final http.Response respuesta;

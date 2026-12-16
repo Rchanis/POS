@@ -3,17 +3,49 @@ import 'package:material_ui/material_ui.dart';
 import '../aplicacion.dart';
 import '../catalogo/catalogo_remoto.dart';
 import '../l10n/textos.dart';
+import 'caja.dart';
 import 'productos.dart';
 
-/// Inicio del Usuario: el nombre de su Negocio y lo que puede hacer.
+/// Inicio del Usuario: el nombre de su Negocio y lo que puede hacer en este dispositivo.
 class PantallaInicio extends StatelessWidget {
   const PantallaInicio({super.key, required this.aplicacion});
 
   final Aplicacion aplicacion;
 
+  Future<void> _intentar(BuildContext context, Future<void> Function() accion) async {
+    final t = Textos.of(context);
+    try {
+      await accion();
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
+
+  Future<void> _renombrar(BuildContext context) async {
+    final t = Textos.of(context);
+    final control = TextEditingController(text: aplicacion.dispositivo?.nombre);
+    final nombre = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.renombrarCaja),
+        content: TextField(controller: control, decoration: InputDecoration(labelText: t.nombreDeLaCaja), autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+          FilledButton(onPressed: () => Navigator.pop(context, control.text.trim()), child: Text(t.guardar)),
+        ],
+      ),
+    );
+    if (nombre != null && nombre.isNotEmpty && context.mounted) {
+      await _intentar(context, () => aplicacion.renombrarCaja(nombre));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final esDueno = aplicacion.sesion?.esDueno ?? false;
+    final dispositivo = aplicacion.dispositivo;
+    final motor = aplicacion.motor;
     return Scaffold(
       appBar: AppBar(
         title: Text(aplicacion.nombreNegocio ?? ''),
@@ -24,7 +56,39 @@ class PantallaInicio extends StatelessWidget {
         children: [
           Text(t.hola(aplicacion.sesion?.nombre ?? ''), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
-          if (aplicacion.sesion?.esDueno ?? false)
+          if (dispositivo == null && esDueno)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(t.registrarDispositivoTitulo, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => _intentar(context, () => aplicacion.registrarDispositivo('Caja')),
+                    child: Text(t.registrarComoCaja),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () => _intentar(context, () => aplicacion.registrarDispositivo('SoloAdministrar')),
+                    child: Text(t.registrarSoloAdministrar),
+                  ),
+                ]),
+              ),
+            ),
+          if (dispositivo != null) Text(t.esteDispositivo(dispositivo.nombre)),
+          if (motor != null)
+            ListTile(
+              leading: const Icon(Icons.point_of_sale),
+              title: Text(t.vender),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaCaja(motor: motor))),
+            ),
+          if (motor != null && esDueno)
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(t.renombrarCaja),
+              onTap: () => _renombrar(context),
+            ),
+          if (esDueno)
             ListTile(
               leading: const Icon(Icons.inventory_2_outlined),
               title: Text(t.productos),

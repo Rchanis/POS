@@ -94,4 +94,34 @@ class TextosEs extends Textos {
   String precioPorUnidad(String precio, String unidad) {
     return '$precio / $unidad';
   }
+
+  @override
+  String get registrarDispositivoTitulo => '¿Cómo vas a usar este dispositivo?';
+
+  @override
+  String get registrarComoCaja => 'Como Caja (aquí se vende)';
+
+  @override
+  String get registrarSoloAdministrar => 'Solo administrar';
+
+  @override
+  String get vender => 'Vender';
+
+  @override
+  String get renombrarCaja => 'Cambiar el nombre de la Caja';
+
+  @override
+  String get nombreDeLaCaja => 'Nombre de la Caja';
+
+  @override
+  String get buscarProducto => 'Buscar Producto';
+
+  @override
+  String get sinConexionAviso =>
+      'Sin conexión. Sigues vendiendo con lo último que bajó.';
+
+  @override
+  String esteDispositivo(String nombre) {
+    return 'Este dispositivo: $nombre';
+  }
 }

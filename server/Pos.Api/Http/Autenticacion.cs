@@ -38,3 +38,29 @@ public static class Autenticacion
         return await repos.Sesiones.Obtener(encabezado["Bearer ".Length..].Trim());
     }
 }
+
+/// <summary>Autenticación de los dispositivos registrados (Caja o Solo administrar).</summary>
+public static class AutenticacionDeDispositivo
+{
+    private const string Clave = "pos.dispositivo";
+
+    public static Dispositivo DispositivoActual(this HttpContext contexto) => (Dispositivo)contexto.Items[Clave]!;
+
+    /// <summary>Grupo /negocios/{negocioId}/caja: exige el token de un dispositivo de ese Negocio.</summary>
+    public static RouteGroupBuilder GrupoDeLaCaja(this IEndpointRouteBuilder rutas) =>
+        rutas.MapGroup("/negocios/{negocioId:guid}/caja").AddEndpointFilter(async (contexto, siguiente) =>
+        {
+            var http = contexto.HttpContext;
+            var encabezado = http.Request.Headers.Authorization.ToString();
+            if (!encabezado.StartsWith("Bearer ", StringComparison.Ordinal) ||
+                !Caja.TokensDeDispositivo.Leer(encabezado["Bearer ".Length..].Trim(), out var negocioToken, out var dispositivoId, out var secreto))
+                return Errores.NoAutenticado();
+            var repos = http.RequestServices.GetRequiredService<IRepositorios>();
+            var dispositivo = await repos.Dispositivos.Obtener(negocioToken, dispositivoId);
+            if (dispositivo is null || !Caja.TokensDeDispositivo.Verificar(secreto, dispositivo.HashToken))
+                return Errores.NoAutenticado();
+            if (Guid.Parse((string)http.Request.RouteValues["negocioId"]!) != negocioToken) return Errores.Prohibido();
+            http.Items[Clave] = dispositivo;
+            return await siguiente(contexto);
+        });
+}

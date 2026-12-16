@@ -14,9 +14,11 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     {
         _datos = datos;
         Productos = new ColeccionPostgres<Producto>(datos, "productos");
+        Dispositivos = new ColeccionPostgres<Dispositivo>(datos, "dispositivos");
     }
 
     public IColeccion<Producto> Productos { get; }
+    public IColeccion<Dispositivo> Dispositivos { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)

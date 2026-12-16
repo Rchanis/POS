@@ -12,6 +12,7 @@ public interface IRepositorios
     IUsuarios Usuarios { get; }
     ISesiones Sesiones { get; }
     IColeccion<Producto> Productos { get; }
+    IColeccion<Dispositivo> Dispositivos { get; }
 }
 
 public interface INegocios

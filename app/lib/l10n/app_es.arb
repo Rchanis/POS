@@ -49,5 +49,21 @@
         "type": "String"
       }
     }
+  },
+  "registrarDispositivoTitulo": "¿Cómo vas a usar este dispositivo?",
+  "registrarComoCaja": "Como Caja (aquí se vende)",
+  "registrarSoloAdministrar": "Solo administrar",
+  "vender": "Vender",
+  "renombrarCaja": "Cambiar el nombre de la Caja",
+  "nombreDeLaCaja": "Nombre de la Caja",
+  "buscarProducto": "Buscar Producto",
+  "sinConexionAviso": "Sin conexión. Sigues vendiendo con lo último que bajó.",
+  "esteDispositivo": "Este dispositivo: {nombre}",
+  "@esteDispositivo": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
   }
 }

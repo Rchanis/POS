@@ -1,0 +1,32 @@
+using Pos.Api.Dominio;
+using Pos.Api.Http;
+using Pos.Api.Negocios;
+using Pos.Api.Repositorios;
+
+namespace Pos.Api.Caja;
+
+/// <summary>
+/// Lo que la Caja baja: los cambios del catálogo desde su marca, la configuración del Negocio y su propio dispositivo.
+/// </summary>
+public sealed record Bajada(long Marca, NegocioVista Negocio, DispositivoVista Dispositivo, IReadOnlyList<Producto> Productos);
+
+/// <summary>La sincronización de la Caja: bajada (ticket 04) y subida de la cola (ticket 06).</summary>
+public static class RutasDeSincronizacion
+{
+    public static void Mapear(IEndpointRouteBuilder rutas)
+    {
+        var caja = rutas.GrupoDeLaCaja();
+
+        caja.MapGet("/bajada", async (Guid negocioId, long? marca, HttpContext http, IRepositorios repos) =>
+        {
+            var desde = marca ?? 0;
+            var negocio = (await repos.Negocios.Obtener(negocioId))!;
+            var productos = await repos.Productos.CambiosDesde(negocioId, desde);
+            return Results.Ok(new Bajada(
+                Math.Max(desde, productos.Marca),
+                new NegocioVista(negocio.Id, negocio.Nombre),
+                DispositivoVista.De(http.DispositivoActual()),
+                productos.Documentos));
+        });
+    }
+}

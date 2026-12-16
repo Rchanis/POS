@@ -52,6 +52,40 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
     }
 }
 
+public static class AtajosDeLaApi
+{
+    public static async Task<DispositivoRespuesta> RegistrarDispositivo(this ApiDePrueba _, HttpClient dueno, NegocioSembrado negocio, string tipo)
+    {
+        var respuesta = await dueno.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/dispositivos", new { tipo });
+        respuesta.EnsureSuccessStatusCode();
+        return (await respuesta.Content.ReadFromJsonAsync<DispositivoRespuesta>())!;
+    }
+
+    /// <summary>Un cliente HTTP autenticado como el dispositivo (Caja o Solo administrar).</summary>
+    public static HttpClient ClienteDeLaCaja(this ApiDePrueba api, DispositivoRespuesta dispositivo)
+    {
+        var cliente = api.CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", dispositivo.Token);
+        return cliente;
+    }
+
+    public static async Task<ProductoCreado> CrearProducto(
+        this ApiDePrueba _, HttpClient dueno, NegocioSembrado negocio, string nombre, string unidadBase, decimal precio)
+    {
+        var respuesta = await dueno.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/productos", new { nombre, unidadBase, precio });
+        respuesta.EnsureSuccessStatusCode();
+        return (await respuesta.Content.ReadFromJsonAsync<ProductoCreado>())!;
+    }
+}
+
+public sealed record ProductoCreado(Guid Id, string Nombre, decimal? Precio);
+
+public sealed record DispositivoRespuesta(Guid Id, string Tipo, string Nombre, string? Serie, string? Token);
+
+public sealed record BajadaRespuesta(long Marca, BajadaNegocio Negocio, DispositivoRespuesta Dispositivo, List<ProductoCreado> Productos);
+
+public sealed record BajadaNegocio(Guid Id, string Nombre);
+
 public sealed record NegocioSembrado(Guid NegocioId, Guid DuenoId, string Correo, string Contrasena);
 
 public sealed record SesionRespuesta(string Token, Guid NegocioId, Guid UsuarioId, string Rol, string Nombre);

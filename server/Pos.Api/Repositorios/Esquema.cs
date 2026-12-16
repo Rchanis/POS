@@ -39,7 +39,19 @@ internal static class Esquema
         );
         CREATE INDEX productos_negocio_marca ON productos (negocio_id, marca);
         """,
+        Coleccion("dispositivos"),
     ];
+
+    /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>
+    private static string Coleccion(string tabla) => $"""
+        CREATE TABLE {tabla} (
+            id UUID PRIMARY KEY,
+            negocio_id UUID NOT NULL REFERENCES negocios (id),
+            marca BIGINT NOT NULL,
+            datos TEXT NOT NULL
+        );
+        CREATE INDEX {tabla}_negocio_marca ON {tabla} (negocio_id, marca);
+        """;
 
     public static void Aplicar(NpgsqlDataSource datos)
     {
