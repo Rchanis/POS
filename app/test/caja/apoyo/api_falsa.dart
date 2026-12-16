@@ -71,6 +71,9 @@ class ApiFalsa implements ApiPos {
   final turnosCortados = <String>{};
   int subidas = 0;
 
+  /// Cuántas veces llegó cada operación, para ver que no se sube dos veces a la vez.
+  final vecesRecibida = <String, int>{};
+
   /// Agrega o cambia un Producto en el servidor, como lo haría el Dueño.
   void guardarProducto(Map<String, Object?> producto) =>
       _productos[producto['id'] as String] = (marca: ++_marca, json: producto);
@@ -236,6 +239,7 @@ class ApiFalsa implements ApiPos {
       final aceptadas = <String>[];
       for (final o in operaciones.cast<Map<String, Object?>>()) {
         recibidas.putIfAbsent(o['id'] as String, () => o);
+        vecesRecibida.update(o['id'] as String, (n) => n + 1, ifAbsent: () => 1);
         aceptadas.add(o['id'] as String);
       }
       if (fallarAlResponderSubida) {

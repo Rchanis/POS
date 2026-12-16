@@ -34,6 +34,16 @@ void main() {
     expect(await motor.pendientesDeSubir(), 0);
   });
 
+  test('una sincronización mientras sube en segundo plano no manda la misma operación dos veces', () async {
+    await motor.abrirTurno(Dinero.cero);
+    await venderPan();
+
+    await Future.wait([motor.sincronizar(), motor.sincronizar(), motor.esperarSubida()]);
+
+    expect(api.vecesRecibida.values.toSet(), {1});
+    expect(await motor.pendientesDeSubir(), 0);
+  });
+
   test('al bajar, la Caja avisa cuánto le queda sin subir (para el aviso de Reportes)', () async {
     await motor.abrirTurno(Dinero.cero);
     await venderPan();

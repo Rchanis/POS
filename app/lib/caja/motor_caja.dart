@@ -337,8 +337,17 @@ class MotorCaja {
   bool _otraVuelta = false;
   static const _tamanoDeLote = 50;
 
+  Future<void> _ultimaSubida = Future.value();
+
+  /// Una subida a la vez: si dos leyeran la misma cola, mandarían las mismas operaciones dos veces.
+  Future<void> _subir() {
+    final resultado = _ultimaSubida.then((_) => _subirLotes());
+    _ultimaSubida = resultado.then((_) {}, onError: (_) {});
+    return resultado;
+  }
+
   /// Sube la cola en lotes, en orden. Lo aceptado sale de la cola; lo rechazado se aparta con su motivo.
-  Future<void> _subir() async {
+  Future<void> _subirLotes() async {
     while (true) {
       final lote = [for (final o in (await base.todos(_cola)).take(_tamanoDeLote)) await _paraSubir(o)];
       if (lote.isEmpty) return;
