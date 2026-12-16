@@ -72,17 +72,29 @@ class ComprobantePago {
   Map<String, Object?> aJson() => {'referencia': referencia, 'foto': foto};
 }
 
-/// Una línea de la Venta en curso.
+/// Una línea de la Venta en curso: una forma de venta de un Producto y su Cantidad.
 class LineaEnCurso {
-  LineaEnCurso({required this.producto, required this.cantidad});
+  LineaEnCurso({required this.forma, required Cantidad cantidad, this.totalFijo}) : _cantidad = cantidad;
 
-  final Producto producto;
-  Cantidad cantidad;
+  final FormaDeVenta forma;
+  Cantidad _cantidad;
 
-  String get descripcion => producto.nombre;
-  Unidad get unidad => producto.unidadBase;
-  Dinero get precio => producto.precio ?? Dinero.cero;
-  Dinero get total => Precio.totalLinea(cantidad, precio);
+  /// En la venta por monto se cobra exactamente el monto pedido ("Q20 de clavo").
+  Dinero? totalFijo;
+
+  Producto get producto => forma.producto;
+  Cantidad get cantidad => _cantidad;
+
+  /// Cambiar la Cantidad deja de ser venta por monto: el total vuelve a salir del precio.
+  set cantidad(Cantidad nueva) {
+    _cantidad = nueva;
+    totalFijo = null;
+  }
+
+  String get descripcion => forma.nombrePropio == null ? producto.nombre : '${producto.nombre} (${forma.nombrePropio})';
+  Unidad get unidad => forma.unidad;
+  Dinero get precio => forma.precio;
+  Dinero get total => totalFijo ?? Precio.totalLinea(cantidad, precio);
 }
 
 /// La Venta que el Cajero está armando, antes de cobrar.

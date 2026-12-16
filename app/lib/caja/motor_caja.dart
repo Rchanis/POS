@@ -436,21 +436,39 @@ class MotorCaja {
 
   // ---------------------------------------------------------------- Venta en curso
 
-  /// Agrega 1 de un Producto por pieza, o suma 1 a su línea si ya está. Pide Turno abierto.
-  Future<void> agregar(Producto producto) async {
+  /// Agrega 1 en la Unidad base (un toque en un Producto por pieza), o suma 1 a su línea. Pide Turno abierto.
+  Future<void> agregar(Producto producto) => agregarForma(producto.formasDeVenta.first, Cantidad.entera(1));
+
+  /// Agrega una Cantidad de una forma de venta. Si ya hay una línea de esa forma, suma a ella.
+  Future<void> agregarForma(FormaDeVenta forma, Cantidad cantidad) async {
     if (await turnoAbierto() == null) throw const SinTurnoAbierto();
-    final lineas = ventaEnCurso.lineas;
-    final existente = lineas.where((l) => l.producto.id == producto.id).firstOrNull;
+    _validarCantidad(cantidad, forma.unidad);
+    final existente = ventaEnCurso.lineas
+        .where((l) => l.producto.id == forma.producto.id && l.forma.presentacion?.id == forma.presentacion?.id && l.totalFijo == null)
+        .firstOrNull;
     if (existente != null) {
-      existente.cantidad += Cantidad.entera(1);
+      existente.cantidad += cantidad;
     } else {
-      lineas.add(LineaEnCurso(producto: producto, cantidad: Cantidad.entera(1)));
+      ventaEnCurso.lineas.add(LineaEnCurso(forma: forma, cantidad: cantidad));
     }
+  }
+
+  /// Venta por monto en una unidad con decimales: calcula la Cantidad y cobra exactamente el monto.
+  Future<void> agregarPorMonto(FormaDeVenta forma, Dinero monto) async {
+    if (await turnoAbierto() == null) throw const SinTurnoAbierto();
+    if (monto.esCero || monto.esNegativo) throw const MontoInvalido();
+    final cantidad = Medidas.cantidadPorMonto(monto, forma.precio, forma.unidad);
+    _validarCantidad(cantidad, forma.unidad);
+    ventaEnCurso.lineas.add(LineaEnCurso(forma: forma, cantidad: cantidad, totalFijo: monto));
+  }
+
+  void _validarCantidad(Cantidad cantidad, Unidad unidad) {
+    if (cantidad.esCero || cantidad.esNegativa || !unidad.acepta(cantidad)) throw const CantidadNoPermitida();
   }
 
   void cambiarCantidad(int indice, Cantidad cantidad) {
     final linea = ventaEnCurso.lineas[indice];
-    if (cantidad.esCero || cantidad.esNegativa || !linea.unidad.acepta(cantidad)) throw const CantidadNoPermitida();
+    _validarCantidad(cantidad, linea.unidad);
     linea.cantidad = cantidad;
   }
 
@@ -537,7 +555,7 @@ class MotorCaja {
     final desglose = Precio.desglose(total, regimen);
     return {
       'productoId': l.producto.id,
-      'presentacionId': null,
+      'presentacionId': l.forma.presentacion?.id,
       'descripcion': l.descripcion,
       'cantidad': l.cantidad.valor,
       'unidad': l.unidad.codigo,

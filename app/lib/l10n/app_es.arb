@@ -270,5 +270,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "montoQ": "Monto (Q)",
+  "agregar": "Agregar"
 }

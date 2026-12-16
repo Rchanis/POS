@@ -887,6 +887,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Por {unidad}'**
   String porUnidad(String unidad);
+
+  /// No description provided for @montoQ.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto (Q)'**
+  String get montoQ;
+
+  /// No description provided for @agregar.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar'**
+  String get agregar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

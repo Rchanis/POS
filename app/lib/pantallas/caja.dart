@@ -9,6 +9,7 @@ import '../dominio/medidas.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
 import 'compartir_ticket.dart';
+import 'hoja_forma_de_venta.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
 
@@ -57,10 +58,28 @@ class _PantallaCajaState extends State<PantallaCaja> {
     }
   }
 
-  /// Agrega el Producto. Si no hay Turno, pide el Fondo inicial, abre el Turno y sigue.
-  Future<void> _agregar(Producto producto) async {
+  /// Un Producto por pieza sin Presentaciones se agrega con un toque; los demás abren la hoja de formas de venta.
+  Future<void> _tocarProducto(Producto producto) async {
+    if (producto.seAgregaConUnToque) return _agregar(() => _motor.agregar(producto));
+    final seleccion = await showModalBottomSheet<SeleccionDeForma>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: HojaFormaDeVenta(producto: producto, alConfirmar: (s) => Navigator.pop(context, s)),
+        ),
+      ),
+    );
+    if (seleccion == null) return;
+    await _agregar(() => seleccion.monto != null
+        ? _motor.agregarPorMonto(seleccion.forma, seleccion.monto!)
+        : _motor.agregarForma(seleccion.forma, seleccion.cantidad!));
+  }
+
+  /// Agrega a la Venta. Si no hay Turno, pide el Fondo inicial, abre el Turno y sigue.
+  Future<void> _agregar(Future<void> Function() agregar) async {
     try {
-      await _motor.agregar(producto);
+      await agregar();
     } on SinTurnoAbierto {
       if (!mounted) return;
       final t = Textos.of(context);
@@ -78,7 +97,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
       } on TurnoYaAbierto {
         // Otro toque lo abrió primero; seguimos.
       }
-      await _motor.agregar(producto);
+      await agregar();
     }
     if (mounted) setState(() {});
   }
@@ -177,7 +196,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
               ListTile(
                 title: Text(p.nombre),
                 trailing: p.precio == null ? null : Text(formatoQuetzales(p.precio!)),
-                onTap: () => _agregar(p),
+                onTap: () => _tocarProducto(p),
               ),
           ]),
         ),

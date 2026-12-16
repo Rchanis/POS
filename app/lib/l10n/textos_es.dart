@@ -462,4 +462,10 @@ class TextosEs extends Textos {
   String porUnidad(String unidad) {
     return 'Por $unidad';
   }
+
+  @override
+  String get montoQ => 'Monto (Q)';
+
+  @override
+  String get agregar => 'Agregar';
 }
