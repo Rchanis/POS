@@ -30,6 +30,14 @@ _Avoid_: Aprobación, override, permiso de supervisor
 Régimen del IVA del Negocio, General o Pequeño Contribuyente, que decide cómo se calcula y se muestra el impuesto.
 _Avoid_: Tipo de contribuyente, categoría
 
+**Guía de inicio**:
+Pasos guiados que el Dueño sigue al dar de alta su Negocio, con unos obligatorios antes de vender y otros que puede dejar para después.
+_Avoid_: Onboarding, asistente de alta, configuración inicial
+
+**Primeros pasos**:
+Lista en el inicio del Dueño con lo que se saltó en la Guía de inicio, que se marca sola al completarse.
+_Avoid_: Checklist, pendientes, tareas
+
 **Cliente**:
 Persona que le compra al Negocio; registrarlo es opcional salvo para comprar al Fiado, que además requiere que el Dueño lo habilite.
 _Avoid_: Comprador, consumidor
