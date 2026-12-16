@@ -91,7 +91,7 @@ public class EstadoDePagoPruebas
         Hoy(api, "2027-03-10"); // 85 días
         await revision.Revisar();
         var a85 = api.Correo.Para(correo).Count(c => c.Asunto.Contains("pago"));
-        var productosAntes = api.Repositorios.Productos.Todos(negocio.NegocioId).Result.Count;
+        var productosAntes = (await api.Repositorios.Productos.Todos(negocio.NegocioId)).Count;
         Hoy(api, "2027-03-15"); // 90 días
         await revision.Revisar();
 

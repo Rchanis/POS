@@ -79,7 +79,7 @@ public class ResumenDiarioPruebas
 
         Assert.Equal(HttpStatusCode.NoContent, cambio.StatusCode);
         Assert.Equal(1, aLas1930);
-        Assert.Equal(1, api.Notificaciones.Enviadas.Count);
+        Assert.Single(api.Notificaciones.Enviadas);
         var ajustes = await dueno.GetFromJsonAsync<AjustesDeResumen>($"{n}/resumen-diario/ajustes");
         Assert.Equal((false, "19:30"), (ajustes!.Encendido, ajustes.Hora));
     }
