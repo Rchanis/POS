@@ -1,0 +1,14 @@
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+
+# Flutter
+app/.dart_tool/
+app/build/
+app/.flutter-plugins-dependencies
+app/pos.iml
+app/android/.gradle/
+app/android/local.properties
+app/android/app/.cxx/

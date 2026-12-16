@@ -1,0 +1,41 @@
+using System.Collections.Concurrent;
+using Pos.Api.Dominio;
+
+namespace Pos.Api.Repositorios;
+
+/// <summary>Versión en memoria de la capa de repositorios, para pruebas y para levantar la API sin base.</summary>
+public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios, ISesiones
+{
+    private readonly ConcurrentDictionary<Guid, Negocio> _negocios = new();
+    private readonly ConcurrentDictionary<Guid, Usuario> _usuarios = new();
+    private readonly ConcurrentDictionary<string, Sesion> _sesiones = new();
+
+    public INegocios Negocios => this;
+    public IUsuarios Usuarios => this;
+    public ISesiones Sesiones => this;
+
+    Task INegocios.Crear(Negocio negocio)
+    {
+        _negocios[negocio.Id] = negocio;
+        return Task.CompletedTask;
+    }
+
+    Task<Negocio?> INegocios.Obtener(Guid id) => Task.FromResult(_negocios.GetValueOrDefault(id));
+
+    Task IUsuarios.Crear(Usuario usuario)
+    {
+        _usuarios[usuario.Id] = usuario;
+        return Task.CompletedTask;
+    }
+
+    Task<Usuario?> IUsuarios.BuscarPorCorreo(string correo) =>
+        Task.FromResult(_usuarios.Values.FirstOrDefault(u => string.Equals(u.Correo, correo, StringComparison.OrdinalIgnoreCase)));
+
+    Task ISesiones.Crear(Sesion sesion)
+    {
+        _sesiones[sesion.Token] = sesion;
+        return Task.CompletedTask;
+    }
+
+    Task<Sesion?> ISesiones.Obtener(string token) => Task.FromResult(_sesiones.GetValueOrDefault(token));
+}

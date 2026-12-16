@@ -1,0 +1,31 @@
+using Pos.Api.Negocios;
+using Pos.Api.Repositorios;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// La versión de la capa de repositorios se elige por configuración: "postgres" (por defecto) o "memoria".
+builder.Services.AddSingleton<IRepositorios>(servicios =>
+{
+    var configuracion = servicios.GetRequiredService<IConfiguration>();
+    return configuracion["Repositorios"] == "memoria"
+        ? new RepositoriosEnMemoria()
+        : RepositoriosPostgres.Abrir(configuracion.GetConnectionString("Pos")
+            ?? throw new InvalidOperationException("Falta ConnectionStrings:Pos"));
+});
+
+var app = builder.Build();
+
+// `dotnet run -- sembrar <negocio> <dueño> <correo> <contraseña>` siembra un Negocio a mano.
+if (args is ["sembrar", var nombre, var dueno, var correo, var contrasena])
+{
+    var (negocioId, _) = await new Siembra(app.Services.GetRequiredService<IRepositorios>())
+        .SembrarNegocio(nombre, dueno, correo, contrasena);
+    Console.WriteLine($"Negocio sembrado: {negocioId}");
+    return;
+}
+
+RutasDeSesion.Mapear(app);
+
+app.Run();
+
+public partial class Program;

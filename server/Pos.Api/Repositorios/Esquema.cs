@@ -1,0 +1,55 @@
+using Npgsql;
+
+namespace Pos.Api.Repositorios;
+
+/// <summary>
+/// Migraciones del esquema en orden. Cada una se aplica una sola vez y nunca se edita: los cambios van en una nueva.
+/// </summary>
+internal static class Esquema
+{
+    private static readonly string[] Migraciones =
+    [
+        """
+        CREATE TABLE negocios (
+            id UUID PRIMARY KEY,
+            nombre VARCHAR(200) NOT NULL
+        );
+        CREATE TABLE usuarios (
+            id UUID PRIMARY KEY,
+            negocio_id UUID NOT NULL REFERENCES negocios (id),
+            nombre VARCHAR(200) NOT NULL,
+            correo VARCHAR(320),
+            hash_contrasena VARCHAR(500),
+            rol VARCHAR(20) NOT NULL
+        );
+        CREATE TABLE sesiones (
+            token VARCHAR(100) PRIMARY KEY,
+            usuario_id UUID NOT NULL REFERENCES usuarios (id),
+            negocio_id UUID NOT NULL REFERENCES negocios (id),
+            rol VARCHAR(20) NOT NULL
+        );
+        """,
+    ];
+
+    public static void Aplicar(NpgsqlDataSource datos)
+    {
+        using var conexion = datos.OpenConnection();
+        Ejecutar(conexion, null, "CREATE TABLE IF NOT EXISTS migraciones (numero INTEGER PRIMARY KEY)");
+        for (var numero = 1; numero <= Migraciones.Length; numero++)
+        {
+            using var transaccion = conexion.BeginTransaction();
+            using var existe = new NpgsqlCommand("SELECT COUNT(*) FROM migraciones WHERE numero = @n", conexion, transaccion);
+            existe.Parameters.AddWithValue("n", numero);
+            if ((long)existe.ExecuteScalar()! > 0) continue;
+            Ejecutar(conexion, transaccion, Migraciones[numero - 1]);
+            Ejecutar(conexion, transaccion, $"INSERT INTO migraciones (numero) VALUES ({numero})");
+            transaccion.Commit();
+        }
+    }
+
+    private static void Ejecutar(NpgsqlConnection conexion, NpgsqlTransaction? transaccion, string sql)
+    {
+        using var comando = new NpgsqlCommand(sql, conexion, transaccion);
+        comando.ExecuteNonQuery();
+    }
+}

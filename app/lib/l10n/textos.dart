@@ -1,0 +1,189 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'textos_es.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of Textos
+/// returned by `Textos.of(context)`.
+///
+/// Applications need to include `Textos.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/textos.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: Textos.localizationsDelegates,
+///   supportedLocales: Textos.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the Textos.supportedLocales
+/// property.
+abstract class Textos {
+  Textos(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static Textos of(BuildContext context) {
+    return Localizations.of<Textos>(context, Textos)!;
+  }
+
+  static const LocalizationsDelegate<Textos> delegate = _TextosDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('es')];
+
+  /// No description provided for @nombreApp.
+  ///
+  /// In es, this message translates to:
+  /// **'POS'**
+  String get nombreApp;
+
+  /// No description provided for @entrarTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar a tu Negocio'**
+  String get entrarTitulo;
+
+  /// No description provided for @correo.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo'**
+  String get correo;
+
+  /// No description provided for @contrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña'**
+  String get contrasena;
+
+  /// No description provided for @entrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrar'**
+  String get entrar;
+
+  /// No description provided for @salir.
+  ///
+  /// In es, this message translates to:
+  /// **'Salir'**
+  String get salir;
+
+  /// No description provided for @faltaCorreoOContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe tu correo y tu contraseña.'**
+  String get faltaCorreoOContrasena;
+
+  /// No description provided for @credencialesInvalidas.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo o la contraseña no son correctos.'**
+  String get credencialesInvalidas;
+
+  /// No description provided for @necesitaInternet.
+  ///
+  /// In es, this message translates to:
+  /// **'Esto necesita internet. Revisa tu conexión e intenta de nuevo.'**
+  String get necesitaInternet;
+
+  /// No description provided for @errorInesperado.
+  ///
+  /// In es, this message translates to:
+  /// **'Algo salió mal: {mensaje}'**
+  String errorInesperado(String mensaje);
+
+  /// No description provided for @hola.
+  ///
+  /// In es, this message translates to:
+  /// **'Hola, {nombre}'**
+  String hola(String nombre);
+}
+
+class _TextosDelegate extends LocalizationsDelegate<Textos> {
+  const _TextosDelegate();
+
+  @override
+  Future<Textos> load(Locale locale) {
+    return SynchronousFuture<Textos>(lookupTextos(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['es'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_TextosDelegate old) => false;
+}
+
+Textos lookupTextos(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'es':
+      return TextosEs();
+  }
+
+  throw FlutterError(
+    'Textos.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

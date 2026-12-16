@@ -1,0 +1,16 @@
+{
+  "@@locale": "es",
+  "nombreApp": "POS",
+  "entrarTitulo": "Entrar a tu Negocio",
+  "correo": "Correo",
+  "contrasena": "Contraseña",
+  "entrar": "Entrar",
+  "salir": "Salir",
+  "faltaCorreoOContrasena": "Escribe tu correo y tu contraseña.",
+  "credencialesInvalidas": "El correo o la contraseña no son correctos.",
+  "necesitaInternet": "Esto necesita internet. Revisa tu conexión e intenta de nuevo.",
+  "errorInesperado": "Algo salió mal: {mensaje}",
+  "@errorInesperado": {"placeholders": {"mensaje": {"type": "String"}}},
+  "hola": "Hola, {nombre}",
+  "@hola": {"placeholders": {"nombre": {"type": "String"}}}
+}

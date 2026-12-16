@@ -1,0 +1,68 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import 'api_pos.dart';
+
+/// La API propia por HTTP.
+class ApiHttp implements ApiPos {
+  ApiHttp(this.base, {http.Client? cliente}) : _cliente = cliente ?? http.Client();
+
+  /// Por ejemplo http://10.0.2.2:5137 desde el emulador de Android.
+  final Uri base;
+  final http.Client _cliente;
+  SesionApi? _sesion;
+
+  static const _espera = Duration(seconds: 15);
+
+  @override
+  void usarSesion(SesionApi? sesion) => _sesion = sesion;
+
+  @override
+  Future<SesionApi> iniciarSesion(String correo, String contrasena) async {
+    final json = await _enviar('POST', '/sesiones', {'correo': correo, 'contrasena': contrasena});
+    return SesionApi.deJson(json as Map<String, Object?>);
+  }
+
+  @override
+  Future<Object?> get(String ruta) => _enviar('GET', _delNegocio(ruta), null);
+
+  @override
+  Future<Object?> post(String ruta, Object? cuerpo) => _enviar('POST', _delNegocio(ruta), cuerpo);
+
+  @override
+  Future<Object?> put(String ruta, Object? cuerpo) => _enviar('PUT', _delNegocio(ruta), cuerpo);
+
+  String _delNegocio(String ruta) {
+    final sesion = _sesion;
+    if (sesion == null) throw const ErrorApi(401, 'no_autenticado', 'Hace falta iniciar sesión.');
+    return '/negocios/${sesion.negocioId}$ruta';
+  }
+
+  Future<Object?> _enviar(String metodo, String ruta, Object? cuerpo) async {
+    final pedido = http.Request(metodo, base.resolve(ruta));
+    pedido.headers['Content-Type'] = 'application/json';
+    final token = _sesion?.token;
+    if (token != null) pedido.headers['Authorization'] = 'Bearer $token';
+    if (cuerpo != null) pedido.body = jsonEncode(cuerpo);
+    final http.Response respuesta;
+    try {
+      respuesta = await http.Response.fromStream(await _cliente.send(pedido).timeout(_espera));
+    } on SocketException {
+      throw const SinConexion();
+    } on TimeoutException {
+      throw const SinConexion();
+    } on http.ClientException {
+      throw const SinConexion();
+    }
+    final texto = utf8.decode(respuesta.bodyBytes);
+    final json = texto.isEmpty ? null : jsonDecode(texto);
+    if (respuesta.statusCode >= 400) {
+      final error = json is Map<String, Object?> ? json : const <String, Object?>{};
+      throw ErrorApi(respuesta.statusCode, error['codigo'] as String? ?? 'error', error['mensaje'] as String? ?? texto);
+    }
+    return json;
+  }
+}

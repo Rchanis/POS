@@ -1,0 +1,32 @@
+using Pos.Api.Dominio;
+
+namespace Pos.Api.Repositorios;
+
+/// <summary>
+/// La capa de repositorios (ADR 0002). Las reglas del negocio dependen de esta interfaz, nunca de la base.
+/// Cada versión (en memoria, PostgreSQL) pasa la misma batería de pruebas.
+/// </summary>
+public interface IRepositorios
+{
+    INegocios Negocios { get; }
+    IUsuarios Usuarios { get; }
+    ISesiones Sesiones { get; }
+}
+
+public interface INegocios
+{
+    Task Crear(Negocio negocio);
+    Task<Negocio?> Obtener(Guid id);
+}
+
+public interface IUsuarios
+{
+    Task Crear(Usuario usuario);
+    Task<Usuario?> BuscarPorCorreo(string correo);
+}
+
+public interface ISesiones
+{
+    Task Crear(Sesion sesion);
+    Task<Sesion?> Obtener(string token);
+}
