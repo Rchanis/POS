@@ -106,6 +106,12 @@ class ApiFalsa implements ApiPos {
   }
 
   @override
+  Future<Object?> delete(String ruta) async {
+    _revisarConexion();
+    throw UnimplementedError(ruta);
+  }
+
+  @override
   Future<Object?> getCaja(String ruta) async {
     _revisarConexion();
     final uri = Uri.parse(ruta);

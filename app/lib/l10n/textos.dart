@@ -1679,6 +1679,78 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Saldo a favor'**
   String get saldoAFavor;
+
+  /// No description provided for @estadoDeCuentaDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado de cuenta de {cliente}'**
+  String estadoDeCuentaDe(String cliente);
+
+  /// No description provided for @tipoDeMovimientoDeCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'{tipo, select, fiado{Fiado} abono{Abono} anulacion{Anulación} devolucion{Devolución} other{Movimiento}}'**
+  String tipoDeMovimientoDeCuenta(String tipo);
+
+  /// No description provided for @saldoMayusculas.
+  ///
+  /// In es, this message translates to:
+  /// **'SALDO'**
+  String get saldoMayusculas;
+
+  /// No description provided for @fiados.
+  ///
+  /// In es, this message translates to:
+  /// **'Fiados'**
+  String get fiados;
+
+  /// No description provided for @sinFiados.
+  ///
+  /// In es, this message translates to:
+  /// **'Nadie debe nada.'**
+  String get sinFiados;
+
+  /// No description provided for @diasDesdeUltimoAbono.
+  ///
+  /// In es, this message translates to:
+  /// **'{dias, plural, =0{Abonó hoy} =1{Último Abono hace 1 día} other{Último Abono hace {dias} días}}'**
+  String diasDesdeUltimoAbono(int dias);
+
+  /// No description provided for @nuncaHaAbonado.
+  ///
+  /// In es, this message translates to:
+  /// **'Nunca ha abonado'**
+  String get nuncaHaAbonado;
+
+  /// No description provided for @pasoSuLimite.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasó su Límite'**
+  String get pasoSuLimite;
+
+  /// No description provided for @enviarEstadoDeCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Enviar estado de cuenta'**
+  String get enviarEstadoDeCuenta;
+
+  /// No description provided for @quitarCliente.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar Cliente'**
+  String get quitarCliente;
+
+  /// No description provided for @quitarClienteConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quitar a {cliente}? Se conserva su historial.'**
+  String quitarClienteConfirmar(String cliente);
+
+  /// No description provided for @saldoDespues.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo {monto}'**
+  String saldoDespues(String monto);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

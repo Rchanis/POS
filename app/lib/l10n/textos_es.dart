@@ -915,4 +915,64 @@ class TextosEs extends Textos {
 
   @override
   String get saldoAFavor => 'Saldo a favor';
+
+  @override
+  String estadoDeCuentaDe(String cliente) {
+    return 'Estado de cuenta de $cliente';
+  }
+
+  @override
+  String tipoDeMovimientoDeCuenta(String tipo) {
+    String _temp0 = intl.Intl.selectLogic(tipo, {
+      'fiado': 'Fiado',
+      'abono': 'Abono',
+      'anulacion': 'Anulación',
+      'devolucion': 'Devolución',
+      'other': 'Movimiento',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get saldoMayusculas => 'SALDO';
+
+  @override
+  String get fiados => 'Fiados';
+
+  @override
+  String get sinFiados => 'Nadie debe nada.';
+
+  @override
+  String diasDesdeUltimoAbono(int dias) {
+    String _temp0 = intl.Intl.pluralLogic(
+      dias,
+      locale: localeName,
+      other: 'Último Abono hace $dias días',
+      one: 'Último Abono hace 1 día',
+      zero: 'Abonó hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nuncaHaAbonado => 'Nunca ha abonado';
+
+  @override
+  String get pasoSuLimite => 'Pasó su Límite';
+
+  @override
+  String get enviarEstadoDeCuenta => 'Enviar estado de cuenta';
+
+  @override
+  String get quitarCliente => 'Quitar Cliente';
+
+  @override
+  String quitarClienteConfirmar(String cliente) {
+    return '¿Quitar a $cliente? Se conserva su historial.';
+  }
+
+  @override
+  String saldoDespues(String monto) {
+    return 'Saldo $monto';
+  }
 }

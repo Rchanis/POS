@@ -57,6 +57,9 @@ class ApiHttp implements ApiPos {
   @override
   Future<Object?> put(String ruta, Object? cuerpo) => _enviar('PUT', _delNegocio(ruta), cuerpo);
 
+  @override
+  Future<Object?> delete(String ruta) => _enviar('DELETE', _delNegocio(ruta), null);
+
   String _delNegocio(String ruta) {
     final sesion = _sesion;
     if (sesion == null) throw const ErrorApi(401, 'no_autenticado', 'Hace falta iniciar sesión.');

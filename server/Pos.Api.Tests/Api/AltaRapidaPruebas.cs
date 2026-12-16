@@ -60,7 +60,7 @@ public class AltaRapidaPruebas
         var porCompletar = await dueno.GetFromJsonAsync<List<ProductoPorCompletar>>($"{n}/productos/por-completar");
 
         Assert.Equal(["Lija", "Silicón"], porCompletar!.Select(p => p.Nombre).Order());
-        Assert.Contains(porCompletar, p => p is { Nombre: "Silicón", AltaRapida: true });
+        Assert.Contains(porCompletar!, p => p is { Nombre: "Silicón", AltaRapida: true });
     }
 
     [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]

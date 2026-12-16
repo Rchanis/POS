@@ -107,6 +107,8 @@ abstract interface class ApiPos {
 
   Future<Object?> put(String ruta, Object? cuerpo);
 
+  Future<Object?> delete(String ruta);
+
   /// Usa el token del dispositivo en las llamadas de la Caja (o ninguno con null).
   void usarDispositivo(DispositivoApi? dispositivo);
 

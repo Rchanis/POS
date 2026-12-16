@@ -98,6 +98,24 @@ public static class AtajosDeLaCaja
         return (new NegocioConCaja(sembrado, caja), dueno, api.ClienteDeLaCaja(caja));
     }
 
+    /// <summary>Crea un Cajero con PIN y devuelve un cliente HTTP con la sesión que le da la Caja al entrar.</summary>
+    public static async Task<HttpClient> SesionDeCajero(this ApiDePrueba api, NegocioConCaja negocio, string nombre, string pin)
+    {
+        var dueno = await api.ClienteDelDueno(negocio.Sembrado);
+        var caja = api.ClienteDeLaCaja(negocio.Caja);
+        var cajero = await (await dueno.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/usuarios", new { nombre, pin }))
+            .Content.ReadFromJsonAsync<IdDeUsuario>();
+        var entrada = await (await caja.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/caja/entrar", new { usuarioId = cajero!.Id, pin }))
+            .Content.ReadFromJsonAsync<TokenDeEntrada>();
+        var cliente = api.CreateClient();
+        cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", entrada!.Token);
+        return cliente;
+    }
+
+    private sealed record IdDeUsuario(Guid Id);
+
+    private sealed record TokenDeEntrada(string Token);
+
     public static async Task<RespuestaSubida> Subir(this HttpClient caja, NegocioConCaja negocio, params object[] operaciones)
     {
         var respuesta = await caja.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/caja/subida", new { operaciones });

@@ -9,6 +9,7 @@ import 'clientes.dart';
 import 'datos_fiscales.dart';
 import 'diseno_de_caja.dart';
 import 'entrada.dart';
+import 'fiados.dart';
 import 'metodos_pago.dart';
 import 'productos.dart';
 import 'usuarios.dart';
@@ -127,9 +128,17 @@ class PantallaInicio extends StatelessWidget {
             ),
           if (esDueno)
             ListTile(
+              leading: const Icon(Icons.request_quote_outlined),
+              title: Text(t.fiados),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaFiados(api: aplicacion.api, negocio: aplicacion.nombreNegocio ?? ''),
+              )),
+            ),
+          if (esDueno)
+            ListTile(
               leading: const Icon(Icons.contacts_outlined),
               title: Text(t.clientes),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaClientes(api: aplicacion.api))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaClientes(api: aplicacion.api, negocio: aplicacion.nombreNegocio ?? ''))),
             ),
           if (esDueno)
             ListTile(

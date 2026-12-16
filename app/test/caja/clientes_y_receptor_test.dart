@@ -34,6 +34,13 @@ void main() {
     expect((await motor.buscarClientes('5555')).single.nombre, 'Doña Rosa');
   });
 
+  test('un Cliente desactivado ya no aparece al buscar en la Caja', () async {
+    api.clientes.single['activo'] = false;
+    await motor.sincronizar();
+
+    expect(await motor.buscarClientes('rosa'), isEmpty);
+  });
+
   test('la Venta es a Consumidor Final por defecto', () async {
     await agregarTaladros(1);
     final venta = await motor.cobrar([Pago.efectivo(const Dinero(130000))]);

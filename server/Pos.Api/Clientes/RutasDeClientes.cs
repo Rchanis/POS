@@ -12,6 +12,9 @@ public sealed record PedidoPuedeFiar(bool? PuedeFiar);
 
 public sealed record PedidoLimite(decimal? Limite);
 
+/// <summary>Una fila de la pantalla Fiados.</summary>
+public sealed record FiadoVista(Guid Id, string Nombre, string Telefono, decimal Saldo, decimal? LimiteFiado, int? DiasDesdeUltimoAbono, bool SobreLimite);
+
 public sealed record PedidoCliente(string? Nombre, string? Telefono, string? NitCui, string? Nota, bool CrearAunqueSeRepita = false);
 
 /// <summary>Clientes: los registra el Cajero o el Dueño, con conexión, y bajan a la Caja.</summary>
@@ -22,7 +25,38 @@ public static class RutasDeClientes
         var clientes = rutas.GrupoDelNegocio().MapGroup("/clientes");
 
         clientes.MapGet("", async (Guid negocioId, IRepositorios repos) =>
-            Results.Ok((await repos.Clientes.Todos(negocioId)).OrderBy(c => c.Nombre)));
+            Results.Ok((await repos.Clientes.Todos(negocioId)).Where(c => c.Activo).OrderBy(c => c.Nombre)));
+
+        // Estado de cuenta: Fiados, Abonos, anulaciones y devoluciones en orden, con el Saldo después de cada uno.
+        clientes.MapGet("/{clienteId:guid}/cuenta", async (Guid negocioId, Guid clienteId, IRepositorios repos) =>
+        {
+            if (await repos.Clientes.Obtener(negocioId, clienteId) is null) return Errores.NoEncontrado("el Cliente");
+            return Results.Ok(await Cuenta(repos, negocioId, clienteId));
+        }).SoloDueno();
+
+        // No se borra un Cliente con Saldo: con Saldo cero se desactiva y conserva su historial.
+        clientes.MapDelete("/{clienteId:guid}", async (Guid negocioId, Guid clienteId, IRepositorios repos) =>
+        {
+            if (await repos.Clientes.Obtener(negocioId, clienteId) is not { } cliente) return Errores.NoEncontrado("el Cliente");
+            if (cliente.Saldo != 0)
+                return Errores.Respuesta(StatusCodes.Status409Conflict, "saldo_pendiente", "No se puede quitar un Cliente con Saldo distinto de cero.");
+            await repos.Clientes.Guardar(negocioId, cliente with { Activo = false });
+            return Results.NoContent();
+        }).SoloDueno();
+
+        // Fiados: a quién cobrar, del Saldo más alto al más bajo.
+        rutas.GrupoDelNegocio().MapGet("/fiados", async (Guid negocioId, IRepositorios repos, TimeProvider reloj) =>
+        {
+            var hoy = reloj.GetUtcNow();
+            var ultimoAbono = (await repos.Cuentas.Todos(negocioId)).Where(m => m.Tipo == "abono")
+                .GroupBy(m => m.ClienteId).ToDictionary(g => g.Key, g => g.Max(m => m.FechaHora));
+            return Results.Ok((await repos.Clientes.Todos(negocioId))
+                .Where(c => c.Activo && c.Saldo > 0)
+                .OrderByDescending(c => c.Saldo)
+                .Select(c => new FiadoVista(c.Id, c.Nombre, c.Telefono, c.Saldo, c.LimiteFiado,
+                    ultimoAbono.TryGetValue(c.Id, out var fecha) ? (int)(hoy - fecha).TotalDays : null,
+                    c.LimiteFiado is { } limite && c.Saldo > limite)));
+        }).SoloDueno();
 
         clientes.MapPost("", async (Guid negocioId, PedidoCliente pedido, IRepositorios repos) =>
         {
@@ -77,6 +111,9 @@ public static class RutasDeClientes
             return Results.Ok(cliente);
         });
     }
+
+    private static async Task<List<MovimientoDeCuenta>> Cuenta(IRepositorios repos, Guid negocioId, Guid clienteId) =>
+        (await repos.Cuentas.Todos(negocioId)).Where(m => m.ClienteId == clienteId).ToList();
 
     private static IResult? Validar(PedidoCliente pedido) =>
         string.IsNullOrWhiteSpace(pedido.Nombre) || string.IsNullOrWhiteSpace(pedido.Telefono) || SoloDigitos(pedido.Telefono).Length < 8

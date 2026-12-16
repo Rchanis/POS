@@ -541,5 +541,52 @@
       }
     }
   },
-  "saldoAFavor": "Saldo a favor"
+  "saldoAFavor": "Saldo a favor",
+  "estadoDeCuentaDe": "Estado de cuenta de {cliente}",
+  "@estadoDeCuentaDe": {
+    "placeholders": {
+      "cliente": {
+        "type": "String"
+      }
+    }
+  },
+  "tipoDeMovimientoDeCuenta": "{tipo, select, fiado{Fiado} abono{Abono} anulacion{Anulación} devolucion{Devolución} other{Movimiento}}",
+  "@tipoDeMovimientoDeCuenta": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoMayusculas": "SALDO",
+  "fiados": "Fiados",
+  "sinFiados": "Nadie debe nada.",
+  "diasDesdeUltimoAbono": "{dias, plural, =0{Abonó hoy} =1{Último Abono hace 1 día} other{Último Abono hace {dias} días}}",
+  "@diasDesdeUltimoAbono": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "nuncaHaAbonado": "Nunca ha abonado",
+  "pasoSuLimite": "Pasó su Límite",
+  "enviarEstadoDeCuenta": "Enviar estado de cuenta",
+  "quitarCliente": "Quitar Cliente",
+  "quitarClienteConfirmar": "¿Quitar a {cliente}? Se conserva su historial.",
+  "@quitarClienteConfirmar": {
+    "placeholders": {
+      "cliente": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoDespues": "Saldo {monto}",
+  "@saldoDespues": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  }
 }

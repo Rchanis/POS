@@ -755,7 +755,8 @@ class MotorCaja {
     final digitos = texto.replaceAll(RegExp(r'\D'), '');
     return [
       for (final c in await base.todos(_clientes))
-        if (normalizar(c['nombre'] as String).contains(buscado) || (digitos.isNotEmpty && (c['telefono'] as String).contains(digitos)))
+        if (c['activo'] != false &&
+            normalizar(c['nombre'] as String).contains(buscado) || (digitos.isNotEmpty && (c['telefono'] as String).contains(digitos)))
           ClienteCaja.deJson(c),
     ];
   }
