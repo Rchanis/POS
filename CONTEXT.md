@@ -37,7 +37,7 @@ _Avoid_: Cliente genérico, mostrador
 ### Productos y medidas
 
 **Producto**:
-Algo que el Negocio vende y cuyas existencias controla.
+Algo que el Negocio vende y cuyas Existencias normalmente controla; puede marcarse para no llevar Existencias (un plato preparado, un servicio).
 _Avoid_: Artículo, ítem, SKU
 
 **Unidad de medida**:
@@ -132,6 +132,14 @@ _Avoid_: Compra, recepción, ingreso
 Corrección de Existencias por conteo físico, merma, robo o daño, con su motivo.
 _Avoid_: Corrección, movimiento
 
+**Conteo**:
+Registro de las Cantidades contadas a mano de varios Productos, del que salen Ajustes con motivo Conteo físico cuando el Dueño lo aplica; puede pedirlo o programarlo el Dueño.
+_Avoid_: Inventario físico, toma de inventario, auditoría
+
+**Mínimo**:
+Existencias de un Producto en o bajo las cuales aparece en la alerta de Existencias bajas.
+_Avoid_: Stock mínimo, punto de reorden
+
 **Costo**:
-Lo que le cuesta al Negocio una Unidad de medida de un Producto; base del margen.
+Lo que le cuesta al Negocio una Unidad base de un Producto, promediado entre sus Entradas; base del margen.
 _Avoid_: Precio de compra
