@@ -1,7 +1,13 @@
+import 'package:uuid/uuid.dart';
+
 import '../api/api_pos.dart';
 import '../catalogo/producto.dart';
+import '../dominio/dinero.dart';
+import '../dominio/medidas.dart';
+import '../dominio/precio.dart';
 import '../local/base_local.dart';
 import 'texto.dart';
+import 'venta.dart';
 
 /// El Usuario que está usando la Caja.
 class UsuarioCaja {
@@ -21,12 +27,18 @@ class UsuarioCaja {
 
 /// La configuración que la Caja bajó del servidor.
 class ConfiguracionCaja {
-  const ConfiguracionCaja({required this.nombreNegocio, required this.nombreCaja, required this.serie});
+  const ConfiguracionCaja({
+    required this.nombreNegocio,
+    required this.nombreCaja,
+    required this.serie,
+    required this.regimen,
+  });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
         nombreNegocio: j['nombreNegocio'] as String,
         nombreCaja: j['nombreCaja'] as String,
         serie: j['serie'] as String,
+        regimen: Regimen.deCodigo(j['regimen'] as String),
       );
 
   final String nombreNegocio;
@@ -35,7 +47,24 @@ class ConfiguracionCaja {
   /// Serie de Tickets de la Caja ("C1").
   final String serie;
 
-  Map<String, Object?> aJson() => {'nombreNegocio': nombreNegocio, 'nombreCaja': nombreCaja, 'serie': serie};
+  /// Régimen del Negocio; cada Venta guarda una copia.
+  final Regimen regimen;
+
+  Map<String, Object?> aJson() =>
+      {'nombreNegocio': nombreNegocio, 'nombreCaja': nombreCaja, 'serie': serie, 'regimen': regimen.codigo};
+}
+
+/// El Turno de la Caja: de la apertura con su Fondo inicial hasta su Corte de caja.
+class Turno {
+  const Turno(this._json);
+
+  final Map<String, Object?> _json;
+
+  String get id => _json['id'] as String;
+  Dinero get fondoInicial => Dinero.deQuetzales(_json['fondoInicial'] as num);
+  DateTime get abiertoEn => DateTime.parse(_json['abiertoEn'] as String);
+
+  Map<String, Object?> aJson() => _json;
 }
 
 /// Cómo terminó un intento de sincronizar.
@@ -50,17 +79,39 @@ class ResultadoSincronizacion {
 /// Funciona igual con y sin conexión para lo permitido sin internet. La base local es la copia del catálogo y la
 /// configuración, y la cola de lo hecho en la Caja.
 class MotorCaja {
-  MotorCaja({required this.api, required this.base, required this.dispositivo, required this.usuario});
+  MotorCaja({
+    required this.api,
+    required this.base,
+    required this.dispositivo,
+    required this.usuario,
+    DateTime Function()? ahora,
+  }) : _ahora = ahora ?? DateTime.now;
 
   final ApiPos api;
   final BaseLocal base;
   final DispositivoApi dispositivo;
+  final DateTime Function() _ahora;
 
   /// Quién está usando la Caja ahora.
   UsuarioCaja usuario;
 
+  /// La Venta que se está armando. Vive en memoria hasta que se cobra.
+  final ventaEnCurso = VentaEnCurso();
+
   static const _productos = 'productos';
   static const _caja = 'caja';
+  static const _ventas = 'ventas';
+  static const _cola = 'cola';
+  static const _uuid = Uuid();
+
+  /// Las operaciones que cambian la base se hacen de a una, para que la numeración no se cruce.
+  Future<void> _ultima = Future.value();
+
+  Future<T> _enOrden<T>(Future<T> Function() accion) {
+    final resultado = _ultima.then((_) => accion());
+    _ultima = resultado.then((_) {}, onError: (_) {});
+    return resultado;
+  }
 
   /// Baja los cambios del servidor. Sin conexión no falla: devuelve `conectado: false`.
   Future<ResultadoSincronizacion> sincronizar() async {
@@ -84,6 +135,7 @@ class MotorCaja {
         nombreNegocio: negocio['nombre'] as String,
         nombreCaja: disp['nombre'] as String,
         serie: disp['serie'] as String? ?? '',
+        regimen: Regimen.deCodigo(negocio['regimen'] as String),
       ).aJson()),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
     ]);
@@ -101,5 +153,169 @@ class MotorCaja {
   Future<List<Producto>> buscar(String texto) async {
     final buscado = normalizar(texto.trim());
     return [for (final p in await productos()) if (normalizar(p.nombre).contains(buscado)) p];
+  }
+
+  // ---------------------------------------------------------------- Turno
+
+  Future<Turno?> turnoAbierto() async {
+    final json = await base.leer(_caja, 'turno');
+    return json == null ? null : Turno(json);
+  }
+
+  /// Abre el Turno con su Fondo inicial (puede ser Q0). La apertura sube por la cola.
+  Future<Turno> abrirTurno(Dinero fondoInicial) => _enOrden(() async {
+        if (await turnoAbierto() != null) throw const TurnoYaAbierto();
+        final turno = Turno({
+          'id': _uuid.v4(),
+          'cajaId': dispositivo.id,
+          'abiertoEn': _fechaHora(),
+          'abiertoPor': usuario.id,
+          'fondoInicial': fondoInicial.quetzales,
+        });
+        await base.escribir([
+          Guardar(_caja, 'turno', turno.aJson()),
+          ..._encolar('aperturaTurno', turno.id, turno.aJson()),
+        ]);
+        return turno;
+      });
+
+  // ---------------------------------------------------------------- Venta en curso
+
+  /// Agrega 1 de un Producto por pieza, o suma 1 a su línea si ya está. Pide Turno abierto.
+  Future<void> agregar(Producto producto) async {
+    if (await turnoAbierto() == null) throw const SinTurnoAbierto();
+    final lineas = ventaEnCurso.lineas;
+    final existente = lineas.where((l) => l.producto.id == producto.id).firstOrNull;
+    if (existente != null) {
+      existente.cantidad += Cantidad.entera(1);
+    } else {
+      lineas.add(LineaEnCurso(producto: producto, cantidad: Cantidad.entera(1)));
+    }
+  }
+
+  void cambiarCantidad(int indice, Cantidad cantidad) {
+    final linea = ventaEnCurso.lineas[indice];
+    if (cantidad.esCero || cantidad.esNegativa || !linea.unidad.acepta(cantidad)) throw const CantidadNoPermitida();
+    linea.cantidad = cantidad;
+  }
+
+  void quitarLinea(int indice) => ventaEnCurso.lineas.removeAt(indice);
+
+  void vaciar() => ventaEnCurso.lineas.clear();
+
+  // ---------------------------------------------------------------- Cobro
+
+  /// Cobra la Venta en curso, le da el siguiente número de la serie de la Caja y la deja en la cola de subida.
+  /// El vuelto sale solo del efectivo.
+  Future<Venta> cobrar(List<Pago> pagos) => _enOrden(() async {
+        final turno = await turnoAbierto();
+        if (turno == null) throw const SinTurnoAbierto();
+        final lineas = ventaEnCurso.lineas;
+        if (lineas.isEmpty) throw const VentaVacia();
+        final config = (await configuracion())!;
+        final total = ventaEnCurso.total;
+        final pagado = pagos.fold(Dinero.cero, (s, p) => s + p.monto);
+        if (pagado < total) throw PagoInsuficiente(total - pagado);
+        final vuelto = pagado - total;
+        final efectivo = pagos.where((p) => p.metodo == Pago.metodoEfectivo).fold(Dinero.cero, (s, p) => s + p.monto);
+        if (vuelto > efectivo) throw const PagoInsuficiente(Dinero.cero);
+
+        final siguiente = (await base.leer(_caja, 'serie'))?['siguiente'] as int? ?? 1;
+        final lineasJson = [for (final l in lineas) _lineaJson(l, config.regimen)];
+        final venta = Venta({
+          'id': _uuid.v4(),
+          'cajaId': dispositivo.id,
+          'serie': config.serie,
+          'numero': '${config.serie}-${siguiente.toString().padLeft(4, '0')}',
+          'fechaHora': _fechaHora(),
+          'moneda': 'GTQ',
+          'regimen': config.regimen.codigo,
+          'turnoId': turno.id,
+          'usuarioId': usuario.id,
+          'usuarioNombre': usuario.nombre,
+          'receptor': {'tipo': 'CF', 'documento': null, 'nombre': null},
+          'lineas': lineasJson,
+          'pagos': [for (final p in _aplicarVuelto(pagos, vuelto)) p.aJson()],
+          'vuelto': vuelto.quetzales,
+          'total': total.quetzales,
+          ..._totalesDeImpuesto(lineasJson, config.regimen),
+          'estado': 'vigente',
+          'marcas': <String>[],
+          'fel': {
+            for (final campo in ['estado', 'tipo', 'uuid', 'serie', 'numero', 'certificador', 'numeroAcceso', 'xml'])
+              campo: null,
+          },
+        });
+        await base.escribir([
+          Guardar(_ventas, venta.id, venta.aJson()),
+          Guardar(_caja, 'serie', {'siguiente': siguiente + 1}),
+          ..._encolar('venta', venta.id, venta.aJson()),
+        ]);
+        ventaEnCurso.lineas.clear();
+        return venta;
+      });
+
+  /// Las Ventas del Turno abierto de esta Caja, de la más reciente a la más vieja.
+  Future<List<Venta>> ventasDelTurno() async {
+    final turno = await turnoAbierto();
+    if (turno == null) return const [];
+    return [for (final v in await base.todos(_ventas)) if (v['turnoId'] == turno.id) Venta(v)].reversed.toList();
+  }
+
+  Map<String, Object?> _lineaJson(LineaEnCurso l, Regimen regimen) {
+    final total = l.total;
+    final desglose = Precio.desglose(total, regimen);
+    return {
+      'productoId': l.producto.id,
+      'presentacionId': null,
+      'descripcion': l.descripcion,
+      'cantidad': l.cantidad.valor,
+      'unidad': l.unidad.codigo,
+      'nota': null,
+      'precioLista': l.precio.quetzales,
+      'precioCobrado': l.precio.quetzales,
+      'descuento': 0.0,
+      'total': total.quetzales,
+      'gravable': desglose?.gravable.quetzales,
+      'iva': desglose?.iva.quetzales,
+      'costo': null,
+      'autorizadoPor': null,
+    };
+  }
+
+  /// El gravable y el IVA de la Venta son la suma de los de sus líneas (Régimen General).
+  Map<String, Object?> _totalesDeImpuesto(List<Map<String, Object?>> lineas, Regimen regimen) {
+    if (regimen == Regimen.pequenoContribuyente) return {'gravable': null, 'iva': null};
+    Dinero sumar(String campo) => lineas.fold(Dinero.cero, (s, l) => s + Dinero.deQuetzales(l[campo] as num));
+    return {'gravable': sumar('gravable').quetzales, 'iva': sumar('iva').quetzales};
+  }
+
+  /// El efectivo queda con el monto aplicado (lo recibido menos el vuelto) y conserva lo recibido.
+  List<Pago> _aplicarVuelto(List<Pago> pagos, Dinero vuelto) {
+    var restante = vuelto;
+    return [
+      for (final p in pagos)
+        if (p.metodo == Pago.metodoEfectivo && !restante.esCero)
+          () {
+            final quitar = restante < p.monto ? restante : p.monto;
+            restante -= quitar;
+            return Pago(metodo: p.metodo, monto: p.monto - quitar, recibido: p.recibido);
+          }()
+        else
+          p,
+    ];
+  }
+
+  // ---------------------------------------------------------------- Cola de sincronización
+
+  List<Escritura> _encolar(String tipo, String id, Map<String, Object?> datos) => [
+        Guardar(_cola, id, {'id': id, 'tipo': tipo, 'datos': datos}),
+      ];
+
+  /// Fecha y hora de Guatemala con su desfase: 2026-12-15T09:30:00-06:00.
+  String _fechaHora() {
+    final local = _ahora().toUtc().subtract(const Duration(hours: 6));
+    String dos(int n) => n.toString().padLeft(2, '0');
+    return '${local.year}-${dos(local.month)}-${dos(local.day)}T${dos(local.hour)}:${dos(local.minute)}:${dos(local.second)}-06:00';
   }
 }

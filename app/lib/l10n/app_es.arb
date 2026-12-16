@@ -65,5 +65,45 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fondoInicialTitulo": "Abrir Turno",
+  "fondoInicialPregunta": "¿Con cuánto efectivo empiezas? (puede ser Q0)",
+  "fondoInicial": "Fondo inicial",
+  "abrirTurno": "Abrir Turno",
+  "ventaEnCurso": "Venta en curso",
+  "ventaVacia": "Toca un Producto para agregarlo.",
+  "total": "Total",
+  "cobrar": "Cobrar",
+  "cobrarEnEfectivo": "Cobrar en efectivo",
+  "recibido": "Recibido",
+  "vuelto": "Vuelto",
+  "vueltoMonto": "Vuelto: {monto}",
+  "@vueltoMonto": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "faltaMonto": "Falta {monto}",
+  "@faltaMonto": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "vaciar": "Vaciar",
+  "quitar": "Quitar",
+  "cantidad": "Cantidad",
+  "cantidadNoPermitida": "Esa Cantidad no es válida para esta unidad.",
+  "ventaCobrada": "Venta {numero} cobrada",
+  "@ventaCobrada": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "listo": "Listo"
 }

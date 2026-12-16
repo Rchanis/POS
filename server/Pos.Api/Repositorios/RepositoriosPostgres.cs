@@ -33,12 +33,12 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public ISesiones Sesiones => this;
 
     async Task INegocios.Crear(Negocio negocio) =>
-        await Ejecutar("INSERT INTO negocios (id, nombre) VALUES (@id, @nombre)",
-            ("id", negocio.Id), ("nombre", negocio.Nombre));
+        await Ejecutar("INSERT INTO negocios (id, nombre, regimen) VALUES (@id, @nombre, @regimen)",
+            ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()));
 
     async Task<Negocio?> INegocios.Obtener(Guid id) =>
-        await Uno("SELECT id, nombre FROM negocios WHERE id = @id",
-            l => new Negocio(l.GetGuid(0), l.GetString(1)), ("id", id));
+        await Uno("SELECT id, nombre, regimen FROM negocios WHERE id = @id",
+            l => new Negocio(l.GetGuid(0), l.GetString(1), Enum.Parse<Regimen>(l.GetString(2))), ("id", id));
 
     async Task IUsuarios.Crear(Usuario u) =>
         await Ejecutar(

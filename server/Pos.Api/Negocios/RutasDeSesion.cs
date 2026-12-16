@@ -8,7 +8,10 @@ public sealed record PedidoSesion(string Correo, string Contrasena);
 
 public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId, string Rol, string Nombre);
 
-public sealed record NegocioVista(Guid Id, string Nombre);
+public sealed record NegocioVista(Guid Id, string Nombre, Regimen Regimen)
+{
+    public static NegocioVista De(Negocio n) => new(n.Id, n.Nombre, n.Regimen);
+}
 
 public static class RutasDeSesion
 {
@@ -28,7 +31,7 @@ public static class RutasDeSesion
         rutas.GrupoDelNegocio().MapGet("", async (Guid negocioId, IRepositorios repos) =>
         {
             var negocio = await repos.Negocios.Obtener(negocioId);
-            return negocio is null ? Errores.NoEncontrado("el Negocio") : Results.Ok(new NegocioVista(negocio.Id, negocio.Nombre));
+            return negocio is null ? Errores.NoEncontrado("el Negocio") : Results.Ok(NegocioVista.De(negocio));
         });
     }
 }

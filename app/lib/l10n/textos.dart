@@ -299,6 +299,120 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Este dispositivo: {nombre}'**
   String esteDispositivo(String nombre);
+
+  /// No description provided for @fondoInicialTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir Turno'**
+  String get fondoInicialTitulo;
+
+  /// No description provided for @fondoInicialPregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Con cuánto efectivo empiezas? (puede ser Q0)'**
+  String get fondoInicialPregunta;
+
+  /// No description provided for @fondoInicial.
+  ///
+  /// In es, this message translates to:
+  /// **'Fondo inicial'**
+  String get fondoInicial;
+
+  /// No description provided for @abrirTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir Turno'**
+  String get abrirTurno;
+
+  /// No description provided for @ventaEnCurso.
+  ///
+  /// In es, this message translates to:
+  /// **'Venta en curso'**
+  String get ventaEnCurso;
+
+  /// No description provided for @ventaVacia.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un Producto para agregarlo.'**
+  String get ventaVacia;
+
+  /// No description provided for @total.
+  ///
+  /// In es, this message translates to:
+  /// **'Total'**
+  String get total;
+
+  /// No description provided for @cobrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobrar'**
+  String get cobrar;
+
+  /// No description provided for @cobrarEnEfectivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cobrar en efectivo'**
+  String get cobrarEnEfectivo;
+
+  /// No description provided for @recibido.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibido'**
+  String get recibido;
+
+  /// No description provided for @vuelto.
+  ///
+  /// In es, this message translates to:
+  /// **'Vuelto'**
+  String get vuelto;
+
+  /// No description provided for @vueltoMonto.
+  ///
+  /// In es, this message translates to:
+  /// **'Vuelto: {monto}'**
+  String vueltoMonto(String monto);
+
+  /// No description provided for @faltaMonto.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta {monto}'**
+  String faltaMonto(String monto);
+
+  /// No description provided for @vaciar.
+  ///
+  /// In es, this message translates to:
+  /// **'Vaciar'**
+  String get vaciar;
+
+  /// No description provided for @quitar.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar'**
+  String get quitar;
+
+  /// No description provided for @cantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Cantidad'**
+  String get cantidad;
+
+  /// No description provided for @cantidadNoPermitida.
+  ///
+  /// In es, this message translates to:
+  /// **'Esa Cantidad no es válida para esta unidad.'**
+  String get cantidadNoPermitida;
+
+  /// No description provided for @ventaCobrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Venta {numero} cobrada'**
+  String ventaCobrada(String numero);
+
+  /// No description provided for @listo.
+  ///
+  /// In es, this message translates to:
+  /// **'Listo'**
+  String get listo;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

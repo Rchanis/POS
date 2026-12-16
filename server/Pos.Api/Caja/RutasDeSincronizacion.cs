@@ -24,7 +24,7 @@ public static class RutasDeSincronizacion
             var productos = await repos.Productos.CambiosDesde(negocioId, desde);
             return Results.Ok(new Bajada(
                 Math.Max(desde, productos.Marca),
-                new NegocioVista(negocio.Id, negocio.Nombre),
+                NegocioVista.De(negocio),
                 DispositivoVista.De(http.DispositivoActual()),
                 productos.Documentos));
         });

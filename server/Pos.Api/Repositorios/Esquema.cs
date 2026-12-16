@@ -40,6 +40,7 @@ internal static class Esquema
         CREATE INDEX productos_negocio_marca ON productos (negocio_id, marca);
         """,
         Coleccion("dispositivos"),
+        "ALTER TABLE negocios ADD COLUMN regimen VARCHAR(30) NOT NULL DEFAULT 'General';",
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

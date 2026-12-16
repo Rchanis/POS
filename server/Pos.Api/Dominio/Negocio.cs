@@ -1,7 +1,14 @@
 namespace Pos.Api.Dominio;
 
 /// <summary>La empresa que contrata el SaaS. Todo recurso de la API cuelga de un Negocio.</summary>
-public sealed record Negocio(Guid Id, string Nombre);
+public sealed record Negocio(Guid Id, string Nombre, Regimen Regimen = Regimen.General);
+
+/// <summary>Régimen del IVA del Negocio.</summary>
+public enum Regimen
+{
+    General,
+    PequenoContribuyente,
+}
 
 public enum Rol
 {

@@ -124,4 +124,69 @@ class TextosEs extends Textos {
   String esteDispositivo(String nombre) {
     return 'Este dispositivo: $nombre';
   }
+
+  @override
+  String get fondoInicialTitulo => 'Abrir Turno';
+
+  @override
+  String get fondoInicialPregunta =>
+      '¿Con cuánto efectivo empiezas? (puede ser Q0)';
+
+  @override
+  String get fondoInicial => 'Fondo inicial';
+
+  @override
+  String get abrirTurno => 'Abrir Turno';
+
+  @override
+  String get ventaEnCurso => 'Venta en curso';
+
+  @override
+  String get ventaVacia => 'Toca un Producto para agregarlo.';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get cobrar => 'Cobrar';
+
+  @override
+  String get cobrarEnEfectivo => 'Cobrar en efectivo';
+
+  @override
+  String get recibido => 'Recibido';
+
+  @override
+  String get vuelto => 'Vuelto';
+
+  @override
+  String vueltoMonto(String monto) {
+    return 'Vuelto: $monto';
+  }
+
+  @override
+  String faltaMonto(String monto) {
+    return 'Falta $monto';
+  }
+
+  @override
+  String get vaciar => 'Vaciar';
+
+  @override
+  String get quitar => 'Quitar';
+
+  @override
+  String get cantidad => 'Cantidad';
+
+  @override
+  String get cantidadNoPermitida =>
+      'Esa Cantidad no es válida para esta unidad.';
+
+  @override
+  String ventaCobrada(String numero) {
+    return 'Venta $numero cobrada';
+  }
+
+  @override
+  String get listo => 'Listo';
 }

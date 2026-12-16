@@ -9,6 +9,7 @@ class ApiFalsa implements ApiPos {
   ApiFalsa({this.nombreNegocio = 'Ferretería El Clavo'});
 
   String nombreNegocio;
+  String regimen = 'General';
   bool conectada = true;
 
   /// Si se pone, la siguiente subida guarda las operaciones pero falla antes de responder (subida a medias).
@@ -70,7 +71,7 @@ class ApiFalsa implements ApiPos {
       final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
       return {
         'marca': cambios.isEmpty ? desde : cambios.last.marca,
-        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio},
+        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen},
         'dispositivo': {
           'id': dispositivo.id,
           'tipo': dispositivo.tipo,

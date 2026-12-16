@@ -84,7 +84,7 @@ public sealed record DispositivoRespuesta(Guid Id, string Tipo, string Nombre, s
 
 public sealed record BajadaRespuesta(long Marca, BajadaNegocio Negocio, DispositivoRespuesta Dispositivo, List<ProductoCreado> Productos);
 
-public sealed record BajadaNegocio(Guid Id, string Nombre);
+public sealed record BajadaNegocio(Guid Id, string Nombre, string Regimen);
 
 public sealed record NegocioSembrado(Guid NegocioId, Guid DuenoId, string Correo, string Contrasena);
 

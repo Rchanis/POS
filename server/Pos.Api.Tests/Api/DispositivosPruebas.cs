@@ -70,6 +70,7 @@ public class DispositivosPruebas
 
         Assert.Equal(["Refresco", "Pan dulce"], primera!.Productos.Select(p => p.Nombre));
         Assert.Equal("Tienda Doña Mari", primera.Negocio.Nombre);
+        Assert.Equal("General", primera.Negocio.Regimen);
         Assert.Equal(("Caja 1", "C1"), (primera.Dispositivo.Nombre, primera.Dispositivo.Serie));
 
         await dueno.PutAsJsonAsync($"/negocios/{negocio.NegocioId}/productos/{refresco.Id}", new { nombre = "Refresco 600 ml", precio = 8m });
