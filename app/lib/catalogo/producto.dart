@@ -1,15 +1,102 @@
 import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
+import '../dominio/precio.dart';
+
+/// Otra forma de vender un Producto, con su unidad, Equivalencia (en Unidades base), precio y código.
+class Presentacion {
+  const Presentacion({
+    required this.id,
+    required this.unidad,
+    required this.equivalencia,
+    required this.precio,
+    this.nombre,
+    this.codigo,
+  });
+
+  factory Presentacion.deJson(Map<String, Object?> j) => Presentacion(
+        id: j['id'] as String,
+        nombre: j['nombre'] as String?,
+        unidad: Unidad.deJson(j['unidad'] as Map<String, Object?>),
+        equivalencia: (j['equivalencia'] as num).toDouble(),
+        precio: Dinero.deQuetzales(j['precio'] as num),
+        codigo: j['codigo'] as String?,
+      );
+
+  final String id;
+  final String? nombre;
+  final Unidad unidad;
+  final double equivalencia;
+  final Dinero precio;
+  final String? codigo;
+
+  Map<String, Object?> aJson() => {
+        'id': id,
+        'nombre': nombre,
+        'unidad': unidad.aJson(),
+        'equivalencia': equivalencia,
+        'precio': precio.quetzales,
+        'codigo': codigo,
+      };
+}
+
+/// Una forma de vender un Producto: su Unidad base o una de sus Presentaciones.
+class FormaDeVenta {
+  const FormaDeVenta({
+    required this.producto,
+    required this.unidad,
+    required this.equivalencia,
+    required this.precio,
+    this.presentacion,
+  });
+
+  final Producto producto;
+  final Presentacion? presentacion;
+  final Unidad unidad;
+
+  /// Cuántas Unidades base hay en una unidad de esta forma (1 para la Unidad base).
+  final double equivalencia;
+  final Dinero precio;
+
+  bool get esBase => presentacion == null;
+
+  /// El nombre de la Presentación ("Pieza de 6 m"); null en la Unidad base o una Presentación sin nombre,
+  /// que la pantalla muestra como "Por metro".
+  String? get nombrePropio => presentacion?.nombre;
+
+  /// El precio sugerido (precio base × Equivalencia) si el precio de la Presentación es distinto; si no, null.
+  Dinero? get precioNormal {
+    final base = producto.precio;
+    if (esBase || base == null) return null;
+    final sugerido = Precio.sugeridoPresentacion(base, equivalencia);
+    return sugerido == precio ? null : sugerido;
+  }
+}
 
 /// Un Producto como lo manda la API y como se guarda en la base local de la Caja.
 class Producto {
-  const Producto({required this.id, required this.nombre, required this.unidadBase, this.precio});
+  const Producto({
+    required this.id,
+    required this.nombre,
+    required this.unidadBase,
+    this.precio,
+    this.codigo,
+    this.presentaciones = const [],
+    this.unidadAlmacen,
+  });
 
   factory Producto.deJson(Map<String, Object?> j) => Producto(
         id: j['id'] as String,
         nombre: j['nombre'] as String,
         unidadBase: Unidad.deJson(j['unidadBase'] as Map<String, Object?>),
         precio: j['precio'] == null ? null : Dinero.deQuetzales(j['precio'] as num),
+        codigo: j['codigo'] as String?,
+        presentaciones: [
+          for (final p in (j['presentaciones'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+            Presentacion.deJson(p),
+        ],
+        unidadAlmacen: j['unidadAlmacen'] == null
+            ? null
+            : UnidadDeAlmacen.deJson(j['unidadAlmacen'] as Map<String, Object?>),
       );
 
   final String id;
@@ -19,10 +106,28 @@ class Producto {
   /// Precio por Unidad base, con IVA incluido.
   final Dinero? precio;
 
+  /// Código de barras de la Unidad base.
+  final String? codigo;
+  final List<Presentacion> presentaciones;
+  final UnidadDeAlmacen? unidadAlmacen;
+
+  /// Las formas de venderlo: primero la Unidad base y luego sus Presentaciones.
+  List<FormaDeVenta> get formasDeVenta => [
+        if (precio != null) FormaDeVenta(producto: this, unidad: unidadBase, equivalencia: 1, precio: precio!),
+        for (final p in presentaciones)
+          FormaDeVenta(producto: this, presentacion: p, unidad: p.unidad, equivalencia: p.equivalencia, precio: p.precio),
+      ];
+
+  /// Un toque agrega 1: solo si se vende por pieza (sin decimales) y no tiene Presentaciones.
+  bool get seAgregaConUnToque => presentaciones.isEmpty && unidadBase.decimales == 0;
+
   Map<String, Object?> aJson() => {
         'id': id,
         'nombre': nombre,
         'unidadBase': unidadBase.aJson(),
         'precio': precio?.quetzales,
+        'codigo': codigo,
+        'presentaciones': [for (final p in presentaciones) p.aJson()],
+        'unidadAlmacen': unidadAlmacen?.aJson(),
       };
 }

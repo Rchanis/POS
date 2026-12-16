@@ -17,6 +17,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         Dispositivos = new ColeccionPostgres<Dispositivo>(datos, "dispositivos");
         Ventas = new ColeccionPostgres<Venta>(datos, "ventas");
         Turnos = new ColeccionPostgres<Turno>(datos, "turnos");
+        Unidades = new ColeccionPostgres<UnidadPropia>(datos, "unidades");
         Operaciones = new ColeccionPostgres<OperacionRecibida>(datos, "operaciones");
     }
 
@@ -25,6 +26,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public IColeccion<Venta> Ventas { get; }
     public IColeccion<Turno> Turnos { get; }
     public IColeccion<OperacionRecibida> Operaciones { get; }
+    public IColeccion<UnidadPropia> Unidades { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)

@@ -767,6 +767,126 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Comprobante pendiente: {numeros}'**
   String comprobantesPendientes(String numeros);
+
+  /// No description provided for @vendo.
+  ///
+  /// In es, this message translates to:
+  /// **'Vendo'**
+  String get vendo;
+
+  /// No description provided for @por.
+  ///
+  /// In es, this message translates to:
+  /// **'por'**
+  String get por;
+
+  /// No description provided for @aPrecio.
+  ///
+  /// In es, this message translates to:
+  /// **'a'**
+  String get aPrecio;
+
+  /// No description provided for @elUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'el {unidad}'**
+  String elUnidad(String unidad);
+
+  /// No description provided for @tambienVendo.
+  ///
+  /// In es, this message translates to:
+  /// **'También lo vendo en'**
+  String get tambienVendo;
+
+  /// No description provided for @de.
+  ///
+  /// In es, this message translates to:
+  /// **'de'**
+  String get de;
+
+  /// No description provided for @agregarPresentacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar otra forma de venderlo'**
+  String get agregarPresentacion;
+
+  /// No description provided for @nombreOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre (opcional)'**
+  String get nombreOpcional;
+
+  /// No description provided for @equivalencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Equivalencia'**
+  String get equivalencia;
+
+  /// No description provided for @precioNormalSerian.
+  ///
+  /// In es, this message translates to:
+  /// **'Al precio normal serían {precio}'**
+  String precioNormalSerian(String precio);
+
+  /// No description provided for @loGuardoEn.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo guardo y cuento en'**
+  String get loGuardoEn;
+
+  /// No description provided for @unidadAlmacenNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'caja, bulto…'**
+  String get unidadAlmacenNombre;
+
+  /// No description provided for @codigoDeBarras.
+  ///
+  /// In es, this message translates to:
+  /// **'Código de barras'**
+  String get codigoDeBarras;
+
+  /// No description provided for @comoLoVeElCajero.
+  ///
+  /// In es, this message translates to:
+  /// **'Así lo verá el Cajero'**
+  String get comoLoVeElCajero;
+
+  /// No description provided for @nuevaUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva unidad de medida'**
+  String get nuevaUnidad;
+
+  /// No description provided for @abreviatura.
+  ///
+  /// In es, this message translates to:
+  /// **'Abreviatura (hasta 3 letras)'**
+  String get abreviatura;
+
+  /// No description provided for @plural.
+  ///
+  /// In es, this message translates to:
+  /// **'Plural'**
+  String get plural;
+
+  /// No description provided for @aceptaDecimales.
+  ///
+  /// In es, this message translates to:
+  /// **'Decimales que acepta'**
+  String get aceptaDecimales;
+
+  /// No description provided for @crear.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear'**
+  String get crear;
+
+  /// No description provided for @porUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Por {unidad}'**
+  String porUnidad(String unidad);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

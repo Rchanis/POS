@@ -396,4 +396,70 @@ class TextosEs extends Textos {
   String comprobantesPendientes(String numeros) {
     return 'Comprobante pendiente: $numeros';
   }
+
+  @override
+  String get vendo => 'Vendo';
+
+  @override
+  String get por => 'por';
+
+  @override
+  String get aPrecio => 'a';
+
+  @override
+  String elUnidad(String unidad) {
+    return 'el $unidad';
+  }
+
+  @override
+  String get tambienVendo => 'También lo vendo en';
+
+  @override
+  String get de => 'de';
+
+  @override
+  String get agregarPresentacion => 'Agregar otra forma de venderlo';
+
+  @override
+  String get nombreOpcional => 'Nombre (opcional)';
+
+  @override
+  String get equivalencia => 'Equivalencia';
+
+  @override
+  String precioNormalSerian(String precio) {
+    return 'Al precio normal serían $precio';
+  }
+
+  @override
+  String get loGuardoEn => 'Lo guardo y cuento en';
+
+  @override
+  String get unidadAlmacenNombre => 'caja, bulto…';
+
+  @override
+  String get codigoDeBarras => 'Código de barras';
+
+  @override
+  String get comoLoVeElCajero => 'Así lo verá el Cajero';
+
+  @override
+  String get nuevaUnidad => 'Nueva unidad de medida';
+
+  @override
+  String get abreviatura => 'Abreviatura (hasta 3 letras)';
+
+  @override
+  String get plural => 'Plural';
+
+  @override
+  String get aceptaDecimales => 'Decimales que acepta';
+
+  @override
+  String get crear => 'Crear';
+
+  @override
+  String porUnidad(String unidad) {
+    return 'Por $unidad';
+  }
 }

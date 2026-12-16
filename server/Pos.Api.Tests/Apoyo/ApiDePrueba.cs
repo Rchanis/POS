@@ -108,6 +108,20 @@ public sealed record Aviso(string Codigo, string Mensaje);
 
 public sealed record RespuestaSubida(List<Guid> Aceptadas, List<Rechazo> Rechazadas, List<Aviso> Avisos);
 
+public static class AtajosDeCatalogo
+{
+    /// <summary>Crea (sin id) o reemplaza (con id) un Producto con todos sus datos, y lo devuelve como lo guardó la API.</summary>
+    public static async Task<Pos.Api.Tests.Api.ProductoCompleto> GuardarProductoCompleto(
+        this ApiDePrueba _, HttpClient dueno, NegocioConCaja negocio, Guid? id, object producto)
+    {
+        var respuesta = id is null
+            ? await dueno.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/productos", producto)
+            : await dueno.PutAsJsonAsync($"/negocios/{negocio.NegocioId}/productos/{id}", producto);
+        if (!respuesta.IsSuccessStatusCode) throw new InvalidOperationException(await respuesta.Content.ReadAsStringAsync());
+        return (await respuesta.Content.ReadFromJsonAsync<Pos.Api.Tests.Api.ProductoCompleto>())!;
+    }
+}
+
 public sealed record ProductoCreado(Guid Id, string Nombre, decimal? Precio);
 
 public sealed record DispositivoRespuesta(Guid Id, string Tipo, string Nombre, string? Serie, string? Token);

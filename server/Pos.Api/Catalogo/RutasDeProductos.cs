@@ -4,11 +4,9 @@ using Pos.Api.Repositorios;
 
 namespace Pos.Api.Catalogo;
 
-public sealed record PedidoProducto(string? Nombre, string? UnidadBase, decimal? Precio);
+public sealed record PedidoUnidad(string? Codigo, string? Nombre, string? Plural, int? Decimales);
 
-public sealed record PedidoEditarProducto(string? Nombre, decimal? Precio);
-
-/// <summary>Catálogo: crear, editar y listar Productos. Solo el Dueño y con conexión.</summary>
+/// <summary>Catálogo: Productos y Unidades de medida propias. Solo el Dueño y con conexión.</summary>
 public static class RutasDeProductos
 {
     public static void Mapear(IEndpointRouteBuilder rutas)
@@ -17,41 +15,48 @@ public static class RutasDeProductos
 
         productos.MapGet("", async (Guid negocioId, IRepositorios repos) => Results.Ok(await repos.Productos.Todos(negocioId)));
 
-        productos.MapPost("", async (Guid negocioId, PedidoProducto pedido, IRepositorios repos) =>
+        productos.MapPost("", async (Guid negocioId, PedidoProducto pedido, Catalogo catalogo, IRepositorios repos) =>
         {
-            var faltan = new List<string>();
-            if (string.IsNullOrWhiteSpace(pedido.Nombre)) faltan.Add("nombre");
-            if (string.IsNullOrWhiteSpace(pedido.UnidadBase)) faltan.Add("unidadBase");
-            if (pedido.Precio is null) faltan.Add("precio");
-            if (faltan.Count > 0) return Errores.FaltanCampos(faltan);
-            var unidad = Medidas.Predefinida(pedido.UnidadBase);
-            if (unidad is null) return Errores.Invalido("unidad_desconocida", $"No existe la unidad \"{pedido.UnidadBase}\".");
-            if (pedido.Precio < 0) return Errores.Invalido("precio_invalido", "El precio no puede ser negativo.");
-
-            var producto = new Producto
-            {
-                Id = Guid.NewGuid(),
-                Nombre = pedido.Nombre!.Trim(),
-                UnidadBase = unidad,
-                Precio = pedido.Precio,
-            };
-            await repos.Productos.Guardar(negocioId, producto);
-            return Results.Created($"/negocios/{negocioId}/productos/{producto.Id}", producto);
+            var (producto, error) = await catalogo.Armar(negocioId, null, pedido);
+            if (error is not null) return error;
+            await repos.Productos.Guardar(negocioId, producto!);
+            return Results.Created($"/negocios/{negocioId}/productos/{producto!.Id}", producto);
         }).SoloDueno();
 
-        productos.MapPut("/{productoId:guid}", async (Guid negocioId, Guid productoId, PedidoEditarProducto pedido, IRepositorios repos) =>
+        productos.MapPut("/{productoId:guid}", async (Guid negocioId, Guid productoId, PedidoProducto pedido, Catalogo catalogo, IRepositorios repos) =>
         {
-            var producto = await repos.Productos.Obtener(negocioId, productoId);
-            if (producto is null) return Errores.NoEncontrado("el Producto");
-            var faltan = new List<string>();
-            if (string.IsNullOrWhiteSpace(pedido.Nombre)) faltan.Add("nombre");
-            if (pedido.Precio is null) faltan.Add("precio");
-            if (faltan.Count > 0) return Errores.FaltanCampos(faltan);
-            if (pedido.Precio < 0) return Errores.Invalido("precio_invalido", "El precio no puede ser negativo.");
-
-            producto = producto with { Nombre = pedido.Nombre!.Trim(), Precio = pedido.Precio };
-            await repos.Productos.Guardar(negocioId, producto);
+            var actual = await repos.Productos.Obtener(negocioId, productoId);
+            if (actual is null) return Errores.NoEncontrado("el Producto");
+            var (producto, error) = await catalogo.Armar(negocioId, actual, pedido);
+            if (error is not null) return error;
+            await repos.Productos.Guardar(negocioId, producto!);
             return Results.Ok(producto);
+        }).SoloDueno();
+
+        var unidades = rutas.GrupoDelNegocio().MapGroup("/unidades");
+
+        unidades.MapGet("", async (Guid negocioId, IRepositorios repos) => Results.Ok(await repos.Unidades.Todos(negocioId)));
+
+        unidades.MapPost("", async (Guid negocioId, PedidoUnidad pedido, Catalogo catalogo, IRepositorios repos) =>
+        {
+            var faltan = new List<string>();
+            if (string.IsNullOrWhiteSpace(pedido.Codigo)) faltan.Add("codigo");
+            if (string.IsNullOrWhiteSpace(pedido.Nombre)) faltan.Add("nombre");
+            if (pedido.Decimales is null) faltan.Add("decimales");
+            if (faltan.Count > 0) return Errores.FaltanCampos(faltan);
+            var codigo = pedido.Codigo!.Trim();
+            if (codigo.Length > 3) return Errores.Invalido("codigo_largo", "La abreviatura es de hasta 3 letras (sale en el Ticket).");
+            if (pedido.Decimales is < 0 or > 3) return Errores.Invalido("decimales_invalidos", "Una unidad acepta de 0 a 3 decimales.");
+            if ((await catalogo.Unidades(negocioId)).ContainsKey(codigo))
+                return Errores.Invalido("unidad_repetida", $"Ya existe una unidad \"{codigo}\".");
+            var unidad = new UnidadPropia
+            {
+                Id = Guid.NewGuid(), Codigo = codigo, Nombre = pedido.Nombre!.Trim(),
+                Plural = string.IsNullOrWhiteSpace(pedido.Plural) ? pedido.Nombre!.Trim() : pedido.Plural.Trim(),
+                Decimales = pedido.Decimales!.Value,
+            };
+            await repos.Unidades.Guardar(negocioId, unidad);
+            return Results.Created($"/negocios/{negocioId}/unidades/{unidad.Id}", unidad);
         }).SoloDueno();
     }
 }

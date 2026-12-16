@@ -85,6 +85,7 @@ class ApiFalsa implements ApiPos {
           'serie': dispositivo.serie,
         },
         'productos': [for (final c in cambios) c.json],
+        'unidades': <Object?>[],
       };
     }
     throw UnimplementedError(ruta);

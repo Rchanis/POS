@@ -229,5 +229,46 @@
         "type": "String"
       }
     }
+  },
+  "vendo": "Vendo",
+  "por": "por",
+  "aPrecio": "a",
+  "elUnidad": "el {unidad}",
+  "@elUnidad": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "tambienVendo": "También lo vendo en",
+  "de": "de",
+  "agregarPresentacion": "Agregar otra forma de venderlo",
+  "nombreOpcional": "Nombre (opcional)",
+  "equivalencia": "Equivalencia",
+  "precioNormalSerian": "Al precio normal serían {precio}",
+  "@precioNormalSerian": {
+    "placeholders": {
+      "precio": {
+        "type": "String"
+      }
+    }
+  },
+  "loGuardoEn": "Lo guardo y cuento en",
+  "unidadAlmacenNombre": "caja, bulto…",
+  "codigoDeBarras": "Código de barras",
+  "comoLoVeElCajero": "Así lo verá el Cajero",
+  "nuevaUnidad": "Nueva unidad de medida",
+  "abreviatura": "Abreviatura (hasta 3 letras)",
+  "plural": "Plural",
+  "aceptaDecimales": "Decimales que acepta",
+  "crear": "Crear",
+  "porUnidad": "Por {unidad}",
+  "@porUnidad": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
   }
 }

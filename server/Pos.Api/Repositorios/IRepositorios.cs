@@ -16,6 +16,7 @@ public interface IRepositorios
     IColeccion<Venta> Ventas { get; }
     IColeccion<Turno> Turnos { get; }
     IColeccion<OperacionRecibida> Operaciones { get; }
+    IColeccion<UnidadPropia> Unidades { get; }
 }
 
 public interface INegocios

@@ -273,6 +273,8 @@ class MotorCaja {
     await base.escribir([
       for (final p in (bajada['productos'] as List<Object?>).cast<Map<String, Object?>>())
         Guardar(_productos, p['id'] as String, p),
+      for (final u in (bajada['unidades'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+        Guardar('unidades', u['codigo'] as String, u),
       Guardar(_caja, 'configuracion', ConfiguracionCaja(
         nombreNegocio: negocio['nombre'] as String,
         nombreCaja: disp['nombre'] as String,

@@ -11,4 +11,29 @@ public sealed record Producto : IDocumento
 
     /// <summary>Precio por Unidad base, con IVA incluido.</summary>
     public decimal? Precio { get; init; }
+
+    /// <summary>Código de barras de la Unidad base.</summary>
+    public string? Codigo { get; init; }
+
+    /// <summary>Otras formas de vender el Producto (la pieza de 6 m de un tubo que se vende por metro).</summary>
+    public List<Presentacion> Presentaciones { get; init; } = [];
+
+    /// <summary>Unidad opcional para ver y contar Existencias ("3 cajas y 12 lb").</summary>
+    public UnidadAlmacen? UnidadAlmacen { get; init; }
+
+    /// <summary>Una vez que tiene movimientos, la Unidad base queda fija.</summary>
+    public bool TieneMovimientos { get; init; }
 }
+
+/// <summary>Otra forma de vender un Producto, con su unidad, Equivalencia (en Unidades base), precio y código.</summary>
+public sealed record Presentacion
+{
+    public required Guid Id { get; init; }
+    public string? Nombre { get; init; }
+    public required UnidadMedida Unidad { get; init; }
+    public required decimal Equivalencia { get; init; }
+    public required decimal Precio { get; init; }
+    public string? Codigo { get; init; }
+}
+
+public sealed record UnidadAlmacen(string Nombre, string Plural, decimal Equivalencia);

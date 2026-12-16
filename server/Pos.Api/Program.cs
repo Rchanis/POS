@@ -18,6 +18,7 @@ builder.Services.AddSingleton<IRepositorios>(servicios =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<Subida>();
+builder.Services.AddScoped<Catalogo>();
 builder.Services.ConfigureHttpJsonOptions(o => Json.Configurar(o.SerializerOptions));
 
 var app = builder.Build();

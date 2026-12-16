@@ -100,6 +100,12 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj)
     {
         var venta = Leer<Venta>(datos) with { CajaId = dispositivo.Id, RecibidaEn = reloj.GetUtcNow() };
         await repos.Ventas.Guardar(negocioId, venta);
+        foreach (var productoId in venta.Lineas.Select(l => l.ProductoId).OfType<Guid>().Distinct())
+        {
+            // Con su primer movimiento la Unidad base del Producto queda fija.
+            if (await repos.Productos.Obtener(negocioId, productoId) is { TieneMovimientos: false } producto)
+                await repos.Productos.Guardar(negocioId, producto with { TieneMovimientos = true });
+        }
     }
 
     private async Task AbrirTurno(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)
