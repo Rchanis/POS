@@ -48,6 +48,14 @@ _Avoid_: Artículo, ítem, SKU
 Casilla de un Producto con la que el Cajero escribe el precio al agregarlo a la Venta, partiendo de un precio sugerido opcional, sin Autorización del Dueño.
 _Avoid_: Precio libre, precio abierto, producto de servicio
 
+**Importación de catálogo**:
+Carga de Productos y sus Presentaciones desde una planilla (Excel o CSV), con vista previa que el Dueño confirma antes de guardar.
+_Avoid_: Carga masiva, migración
+
+**Alta rápida**:
+Crear un Producto con solo código de barras, nombre, precio y Unidad base, que queda en "Por completar" para terminarlo después.
+_Avoid_: Producto temporal, producto rápido
+
 **Unidad de medida**:
 La unidad en la que se expresa una Cantidad de un Producto: pieza, metro, kilo, libra, porción, etc.
 _Avoid_: Medida, presentación, UM
