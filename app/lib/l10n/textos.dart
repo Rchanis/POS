@@ -2879,6 +2879,101 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Turno abierto desde {cuando}'**
   String turnoAbiertoDesde(String cuando);
+
+  /// No description provided for @importarCatalogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar catálogo'**
+  String get importarCatalogo;
+
+  /// No description provided for @exportarCatalogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar catálogo'**
+  String get exportarCatalogo;
+
+  /// No description provided for @importarAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Una fila por forma de venta. La fila sin \"Forma de venta\" es la Unidad base; las demás del mismo Producto son sus Presentaciones.'**
+  String get importarAyuda;
+
+  /// No description provided for @descargarPlantilla.
+  ///
+  /// In es, this message translates to:
+  /// **'Plantilla'**
+  String get descargarPlantilla;
+
+  /// No description provided for @elegirArchivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir .xlsx o .csv'**
+  String get elegirArchivo;
+
+  /// No description provided for @elegir.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir'**
+  String get elegir;
+
+  /// No description provided for @vistaPreviaResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'{nuevos} nuevos · {yaExisten} ya existen · {errores} filas con error'**
+  String vistaPreviaResumen(int nuevos, int yaExisten, int errores);
+
+  /// No description provided for @unidadDesconocida.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Qué unidad es \"{palabra}\"?'**
+  String unidadDesconocida(String palabra);
+
+  /// No description provided for @crearUnidadPropia.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear como Unidad propia'**
+  String get crearUnidadPropia;
+
+  /// No description provided for @actualizarLosQueYaExisten.
+  ///
+  /// In es, this message translates to:
+  /// **'Actualizar los que ya existen'**
+  String get actualizarLosQueYaExisten;
+
+  /// No description provided for @actualizarAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Se cambian sus precios y formas de venta; sus Existencias no cambian.'**
+  String get actualizarAyuda;
+
+  /// No description provided for @saltarAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Se dejan como están.'**
+  String get saltarAyuda;
+
+  /// No description provided for @filasConError.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} filas con error no se importan'**
+  String filasConError(int n);
+
+  /// No description provided for @importarBuenas.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar {n} Productos'**
+  String importarBuenas(int n);
+
+  /// No description provided for @resultadoImportacion.
+  ///
+  /// In es, this message translates to:
+  /// **'{creados} creados, {actualizados} actualizados, {iguales} sin cambios, {errores} con error'**
+  String resultadoImportacion(
+    int creados,
+    int actualizados,
+    int iguales,
+    int errores,
+  );
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -5,7 +5,10 @@ import '../catalogo/catalogo_remoto.dart';
 import '../catalogo/inventario_remoto.dart';
 import '../catalogo/producto.dart';
 import '../formato.dart';
+import '../catalogo/importacion.dart';
+import '../documentos/compartir.dart';
 import '../l10n/textos.dart';
+import 'importacion.dart';
 import 'editor_producto.dart';
 import 'entrada.dart';
 
@@ -49,6 +52,24 @@ class _PantallaProductosState extends State<PantallaProductos> {
             _recargar();
           },
           child: Text(t.porCompletar),
+        ),
+        PopupMenuButton<String>(
+          onSelected: (opcion) async {
+            if (opcion == 'importar') {
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaImportacion(catalogo: widget.catalogo)));
+              _recargar();
+            } else {
+              try {
+                await Compartir.archivo(await ImportacionRemota(widget.catalogo.api).exportar(), 'Catálogo.xlsx');
+              } catch (e) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+              }
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'importar', child: Text(t.importarCatalogo)),
+            PopupMenuItem(value: 'exportar', child: Text(t.exportarCatalogo)),
+          ],
         ),
       ]),
       floatingActionButton: FloatingActionButton.extended(

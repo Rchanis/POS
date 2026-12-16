@@ -93,7 +93,7 @@ class ApiFalsa implements ApiPos {
   }
 
   @override
-  Future<List<int>> descargar(String ruta) async {
+  Future<List<int>> descargar(String ruta, {Object? cuerpo}) async {
     _revisarConexion();
     return const [];
   }

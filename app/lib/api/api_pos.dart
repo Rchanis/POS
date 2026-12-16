@@ -109,8 +109,8 @@ abstract interface class ApiPos {
 
   Future<Object?> delete(String ruta);
 
-  /// Un archivo del Negocio (un reporte en Excel, una exportación): sus bytes tal cual.
-  Future<List<int>> descargar(String ruta);
+  /// Un archivo del Negocio (un reporte en Excel, una exportación): sus bytes tal cual. Con [cuerpo] se pide por POST.
+  Future<List<int>> descargar(String ruta, {Object? cuerpo});
 
   /// Usa el token del dispositivo en las llamadas de la Caja (o ninguno con null).
   void usarDispositivo(DispositivoApi? dispositivo);

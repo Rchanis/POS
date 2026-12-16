@@ -50,6 +50,7 @@ RutasDeGuia.Mapear(app);
 RutasDeUsuarios.Mapear(app);
 RutasDeCuentas.Mapear(app);
 RutasDeProductos.Mapear(app);
+Importacion.Mapear(app);
 RutasDeDispositivos.Mapear(app);
 RutasDeDispositivos.MapearBajas(app);
 RutasDeDispositivos.MapearDisenos(app);

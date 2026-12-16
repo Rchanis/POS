@@ -4,7 +4,7 @@
 
 **Blocked by:** 18 (Existencias y Entradas con Costo promedio), 46 (Importación de catálogo)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Mismo formato que la plantilla de importación
 - [ ] Incluye Costo y Existencias actuales

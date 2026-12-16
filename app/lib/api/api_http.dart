@@ -61,8 +61,12 @@ class ApiHttp implements ApiPos {
   Future<Object?> delete(String ruta) => _enviar('DELETE', _delNegocio(ruta), null);
 
   @override
-  Future<List<int>> descargar(String ruta) async {
-    final pedido = http.Request('GET', base.resolve(_delNegocio(ruta)));
+  Future<List<int>> descargar(String ruta, {Object? cuerpo}) async {
+    final pedido = http.Request(cuerpo == null ? 'GET' : 'POST', base.resolve(_delNegocio(ruta)));
+    if (cuerpo != null) {
+      pedido.headers['Content-Type'] = 'application/json';
+      pedido.body = jsonEncode(cuerpo);
+    }
     final token = _sesion?.token;
     if (token != null) pedido.headers['Authorization'] = 'Bearer $token';
     final http.Response respuesta;

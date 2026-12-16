@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Presentaciones, Unidad de almacén y Unidades propias), 16 (Categorías y Diseños de caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Plantilla descargable con encabezados y tres filas de ejemplo (tubo, clavo, refresco)
 - [ ] Vista previa que marca filas con error e importa solo las buenas; archivo descargable con las filas con error y su motivo

@@ -1648,4 +1648,66 @@ class TextosEs extends Textos {
   String turnoAbiertoDesde(String cuando) {
     return 'Turno abierto desde $cuando';
   }
+
+  @override
+  String get importarCatalogo => 'Importar catálogo';
+
+  @override
+  String get exportarCatalogo => 'Exportar catálogo';
+
+  @override
+  String get importarAyuda =>
+      'Una fila por forma de venta. La fila sin \"Forma de venta\" es la Unidad base; las demás del mismo Producto son sus Presentaciones.';
+
+  @override
+  String get descargarPlantilla => 'Plantilla';
+
+  @override
+  String get elegirArchivo => 'Elegir .xlsx o .csv';
+
+  @override
+  String get elegir => 'Elegir';
+
+  @override
+  String vistaPreviaResumen(int nuevos, int yaExisten, int errores) {
+    return '$nuevos nuevos · $yaExisten ya existen · $errores filas con error';
+  }
+
+  @override
+  String unidadDesconocida(String palabra) {
+    return '¿Qué unidad es \"$palabra\"?';
+  }
+
+  @override
+  String get crearUnidadPropia => 'Crear como Unidad propia';
+
+  @override
+  String get actualizarLosQueYaExisten => 'Actualizar los que ya existen';
+
+  @override
+  String get actualizarAyuda =>
+      'Se cambian sus precios y formas de venta; sus Existencias no cambian.';
+
+  @override
+  String get saltarAyuda => 'Se dejan como están.';
+
+  @override
+  String filasConError(int n) {
+    return '$n filas con error no se importan';
+  }
+
+  @override
+  String importarBuenas(int n) {
+    return 'Importar $n Productos';
+  }
+
+  @override
+  String resultadoImportacion(
+    int creados,
+    int actualizados,
+    int iguales,
+    int errores,
+  ) {
+    return '$creados creados, $actualizados actualizados, $iguales sin cambios, $errores con error';
+  }
 }

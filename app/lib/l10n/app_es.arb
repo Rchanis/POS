@@ -1000,5 +1000,70 @@
         "type": "String"
       }
     }
+  },
+  "importarCatalogo": "Importar catálogo",
+  "exportarCatalogo": "Exportar catálogo",
+  "importarAyuda": "Una fila por forma de venta. La fila sin \"Forma de venta\" es la Unidad base; las demás del mismo Producto son sus Presentaciones.",
+  "descargarPlantilla": "Plantilla",
+  "elegirArchivo": "Elegir .xlsx o .csv",
+  "elegir": "Elegir",
+  "vistaPreviaResumen": "{nuevos} nuevos · {yaExisten} ya existen · {errores} filas con error",
+  "@vistaPreviaResumen": {
+    "placeholders": {
+      "nuevos": {
+        "type": "int"
+      },
+      "yaExisten": {
+        "type": "int"
+      },
+      "errores": {
+        "type": "int"
+      }
+    }
+  },
+  "unidadDesconocida": "¿Qué unidad es \"{palabra}\"?",
+  "@unidadDesconocida": {
+    "placeholders": {
+      "palabra": {
+        "type": "String"
+      }
+    }
+  },
+  "crearUnidadPropia": "Crear como Unidad propia",
+  "actualizarLosQueYaExisten": "Actualizar los que ya existen",
+  "actualizarAyuda": "Se cambian sus precios y formas de venta; sus Existencias no cambian.",
+  "saltarAyuda": "Se dejan como están.",
+  "filasConError": "{n} filas con error no se importan",
+  "@filasConError": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importarBuenas": "Importar {n} Productos",
+  "@importarBuenas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resultadoImportacion": "{creados} creados, {actualizados} actualizados, {iguales} sin cambios, {errores} con error",
+  "@resultadoImportacion": {
+    "placeholders": {
+      "creados": {
+        "type": "int"
+      },
+      "actualizados": {
+        "type": "int"
+      },
+      "iguales": {
+        "type": "int"
+      },
+      "errores": {
+        "type": "int"
+      }
+    }
   }
 }
