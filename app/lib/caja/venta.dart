@@ -64,6 +64,14 @@ class PinInvalido implements Exception {
   const PinInvalido();
 }
 
+/// Quién autorizó una acción reservada: un Dueño, con su PIN en esta Caja o porque es él quien la usa.
+class Autorizacion {
+  const Autorizacion({required this.duenoId, required this.nombre});
+
+  final String duenoId;
+  final String nombre;
+}
+
 class VentaVacia implements Exception {
   const VentaVacia();
 }
@@ -131,8 +139,17 @@ class LineaEnCurso {
   /// Nota de la línea, que sale en el Ticket ("flete a zona 7").
   final String? nota;
 
-  /// Precio por unidad cobrado, cuando no es el de lista (Precio al vender).
-  final Dinero? precioCobrado;
+  /// Precio por unidad cobrado, cuando no es el de lista (Precio al vender o cambio de precio autorizado).
+  Dinero? precioCobrado;
+
+  /// Descuento en quetzales sobre la línea, con Autorización del Dueño.
+  Dinero descuento = Dinero.cero;
+
+  /// El Dueño que autorizó el cambio de precio o el descuento.
+  String? autorizadoPor;
+
+  /// El total antes del descuento.
+  Dinero get subtotal => totalFijo ?? Precio.totalLinea(cantidad, precioCobrado ?? precio);
 
   Producto get producto => forma.producto;
   Cantidad get cantidad => _cantidad;
@@ -146,7 +163,7 @@ class LineaEnCurso {
   String get descripcion => forma.nombrePropio == null ? producto.nombre : '${producto.nombre} (${forma.nombrePropio})';
   Unidad get unidad => forma.unidad;
   Dinero get precio => forma.precio;
-  Dinero get total => totalFijo ?? Precio.totalLinea(cantidad, precioCobrado ?? precio);
+  Dinero get total => subtotal - descuento;
 }
 
 /// La Venta que el Cajero está armando, antes de cobrar.

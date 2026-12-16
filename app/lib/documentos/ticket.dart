@@ -33,6 +33,8 @@ abstract final class Ticket {
             formatoQuetzales(dinero(l['total'])),
           ),
           if (l['nota'] != null) RenglonTexto('  ${l['nota']}', alineacion: Alineacion.izquierda),
+          if (((l['descuento'] as num?) ?? 0) > 0)
+            RenglonColumnas('  ${t.descuento}', '-${formatoQuetzales(dinero(l['descuento']))}'),
         ],
         const RenglonSeparador(),
         RenglonColumnas(t.totalMayusculas, formatoQuetzales(venta.total), negrita: true),

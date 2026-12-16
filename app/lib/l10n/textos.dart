@@ -1271,6 +1271,54 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Buscar'**
   String get buscar;
+
+  /// No description provided for @cambiarPrecio.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar precio'**
+  String get cambiarPrecio;
+
+  /// No description provided for @descuento.
+  ///
+  /// In es, this message translates to:
+  /// **'Descuento'**
+  String get descuento;
+
+  /// No description provided for @descuentoEnQuetzales.
+  ///
+  /// In es, this message translates to:
+  /// **'Descuento (Q)'**
+  String get descuentoEnQuetzales;
+
+  /// No description provided for @precioPorUnidadNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio nuevo por {unidad}'**
+  String precioPorUnidadNuevo(String unidad);
+
+  /// No description provided for @autorizacionDelDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Autorización del Dueño'**
+  String get autorizacionDelDueno;
+
+  /// No description provided for @pinDelDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN de un Dueño'**
+  String get pinDelDueno;
+
+  /// No description provided for @autorizar.
+  ///
+  /// In es, this message translates to:
+  /// **'Autorizar'**
+  String get autorizar;
+
+  /// No description provided for @aceptar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aceptar'**
+  String get aceptar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

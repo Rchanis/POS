@@ -397,5 +397,20 @@
   },
   "buscarVentaPorNumero": "Buscar Venta por número",
   "cerrar": "Cerrar",
-  "buscar": "Buscar"
+  "buscar": "Buscar",
+  "cambiarPrecio": "Cambiar precio",
+  "descuento": "Descuento",
+  "descuentoEnQuetzales": "Descuento (Q)",
+  "precioPorUnidadNuevo": "Precio nuevo por {unidad}",
+  "@precioPorUnidadNuevo": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "autorizacionDelDueno": "Autorización del Dueño",
+  "pinDelDueno": "PIN de un Dueño",
+  "autorizar": "Autorizar",
+  "aceptar": "Aceptar"
 }

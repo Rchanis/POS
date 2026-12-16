@@ -686,4 +686,30 @@ class TextosEs extends Textos {
 
   @override
   String get buscar => 'Buscar';
+
+  @override
+  String get cambiarPrecio => 'Cambiar precio';
+
+  @override
+  String get descuento => 'Descuento';
+
+  @override
+  String get descuentoEnQuetzales => 'Descuento (Q)';
+
+  @override
+  String precioPorUnidadNuevo(String unidad) {
+    return 'Precio nuevo por $unidad';
+  }
+
+  @override
+  String get autorizacionDelDueno => 'Autorización del Dueño';
+
+  @override
+  String get pinDelDueno => 'PIN de un Dueño';
+
+  @override
+  String get autorizar => 'Autorizar';
+
+  @override
+  String get aceptar => 'Aceptar';
 }

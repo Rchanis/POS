@@ -12,6 +12,7 @@ import '../l10n/textos.dart';
 import 'catalogo_caja.dart';
 import 'compartir_ticket.dart';
 import 'disposicion_caja.dart';
+import 'autorizacion.dart';
 import 'buscar_venta.dart';
 import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
@@ -154,12 +155,15 @@ class _PantallaCajaState extends State<PantallaCaja> {
           decoration: InputDecoration(labelText: t.cantidad, suffixText: linea.unidad.codigo),
         ),
         actions: [
+          TextButton(onPressed: () => Navigator.pop(context, _cambiarPrecioOpcion), child: Text(t.cambiarPrecio)),
+          TextButton(onPressed: () => Navigator.pop(context, _descuentoOpcion), child: Text(t.descuento)),
           TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
           FilledButton(onPressed: () => Navigator.pop(context, control.text), child: Text(t.guardar)),
         ],
       ),
     );
     if (texto == null || !mounted) return;
+    if (texto == _cambiarPrecioOpcion || texto == _descuentoOpcion) return _precioODescuento(indice, texto == _descuentoOpcion);
     final cantidad = Medidas.leerCantidad(texto, linea.unidad);
     try {
       if (cantidad == null) throw const CantidadNoPermitida();
@@ -167,6 +171,29 @@ class _PantallaCajaState extends State<PantallaCaja> {
       setState(() {});
     } on CantidadNoPermitida {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.cantidadNoPermitida)));
+    }
+  }
+
+  static const _cambiarPrecioOpcion = '\u0000precio';
+  static const _descuentoOpcion = '\u0000descuento';
+
+  /// Cambiar el precio o dar un descuento, con Autorización del Dueño (también sin conexión).
+  Future<void> _precioODescuento(int indice, bool esDescuento) async {
+    final t = Textos.of(context);
+    final linea = _motor.ventaEnCurso.lineas[indice];
+    final monto = await pedirMonto(context,
+        titulo: linea.descripcion,
+        etiqueta: esDescuento ? t.descuentoEnQuetzales : t.precioPorUnidadNuevo(linea.unidad.nombre),
+        boton: t.aceptar,
+        inicial: esDescuento ? null : linea.precioCobrado ?? linea.precio);
+    if (monto == null || !mounted) return;
+    final autorizacion = await pedirAutorizacion(context, _motor, accion: esDescuento ? t.descuento : t.cambiarPrecio);
+    if (autorizacion == null || !mounted) return;
+    try {
+      esDescuento ? _motor.darDescuento(indice, monto, autorizacion) : _motor.cambiarPrecio(indice, monto, autorizacion);
+      setState(() {});
+    } on MontoInvalido {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.montoInvalido)));
     }
   }
 

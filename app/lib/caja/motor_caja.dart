@@ -357,11 +357,8 @@ class MotorCaja {
 
   /// Entra con nombre y PIN. La primera vez en esta Caja pide internet; después se verifica aquí mismo.
   Future<void> entrar(String usuarioId, String pin) => _enOrden(() async {
-        final intentos = await base.leer(_caja, 'intentos-$usuarioId') ?? const {};
-        final hasta = intentos['hasta'] == null ? null : DateTime.parse(intentos['hasta'] as String);
-        if (hasta != null && _ahora().isBefore(hasta)) throw UsuarioBloqueado(hasta);
-        final fallos = hasta != null ? 0 : intentos['fallos'] as int? ?? 0;
-
+        final clave = 'intentos-$usuarioId';
+        await _revisarBloqueo(clave);
         final guardado = (await _usuariosGuardados()).where((u) => u['id'] == usuarioId).firstOrNull;
         final conocidos = ((await base.leer(_caja, 'conocidos'))?['ids'] as List<Object?>? ?? const []).cast<String>();
         bool correcto;
@@ -382,18 +379,9 @@ class MotorCaja {
           }
         }
 
-        if (!correcto) {
-          final nuevos = fallos + 1;
-          if (nuevos >= _maximoIntentos) {
-            final bloqueo = _ahora().add(_bloqueo);
-            await base.guardar(_caja, 'intentos-$usuarioId', {'fallos': 0, 'hasta': bloqueo.toIso8601String()});
-            throw UsuarioBloqueado(bloqueo);
-          }
-          await base.guardar(_caja, 'intentos-$usuarioId', {'fallos': nuevos});
-          throw PinIncorrecto(_maximoIntentos - nuevos);
-        }
+        if (!correcto) await _contarFallo(clave);
         await base.escribir([
-          Guardar(_caja, 'intentos-$usuarioId', {'fallos': 0}),
+          Guardar(_caja, clave, {'fallos': 0}),
           if (!conocidos.contains(usuarioId)) Guardar(_caja, 'conocidos', {'ids': [...conocidos, usuarioId]}),
         ]);
         final quien = usuario = UsuarioCaja(id: usuarioId, nombre: guardado!['nombre'] as String, rol: guardado['rol'] as String);
@@ -403,6 +391,67 @@ class MotorCaja {
             ? null
             : SesionApi(token: token, negocioId: dispositivo.negocioId, usuarioId: quien.id, rol: quien.rol, nombre: quien.nombre));
       });
+
+  Future<void> _revisarBloqueo(String clave) async {
+    final hasta = (await base.leer(_caja, clave))?['hasta'] as String?;
+    if (hasta != null && _ahora().isBefore(DateTime.parse(hasta))) throw UsuarioBloqueado(DateTime.parse(hasta));
+  }
+
+  /// Cuenta un PIN fallido; al quinto bloquea 5 minutos. Siempre lanza.
+  Future<Never> _contarFallo(String clave) async {
+    final intentos = await base.leer(_caja, clave) ?? const {};
+    final fallos = (intentos['hasta'] != null ? 0 : intentos['fallos'] as int? ?? 0) + 1;
+    if (fallos >= _maximoIntentos) {
+      final bloqueo = _ahora().add(_bloqueo);
+      await base.guardar(_caja, clave, {'fallos': 0, 'hasta': bloqueo.toIso8601String()});
+      throw UsuarioBloqueado(bloqueo);
+    }
+    await base.guardar(_caja, clave, {'fallos': fallos});
+    throw PinIncorrecto(_maximoIntentos - fallos);
+  }
+
+  // ---------------------------------------------------------------- Autorización del Dueño
+
+  /// Si quien usa la Caja es Dueño, se autoriza solo; si no, null y hay que pedir el PIN de un Dueño.
+  Autorizacion? get autorizacionPropia {
+    final quien = usuario;
+    return quien != null && quien.esDueno ? Autorizacion(duenoId: quien.id, nombre: quien.nombre) : null;
+  }
+
+  /// Autorización del Dueño: el PIN de cualquier Dueño en esta Caja, también sin conexión, sin cambiar de Usuario.
+  /// Un PIN de Cajero no autoriza. 5 PIN fallidos bloquean las Autorizaciones 5 minutos en esta Caja.
+  /// Sirve para todo lo reservado: cambiar precio, descuento, Anulación, Devolución, Fiado, Alta rápida.
+  Future<Autorizacion> autorizar(String pin) => _enOrden(() async {
+        const clave = 'intentos-autorizacion';
+        await _revisarBloqueo(clave);
+        for (final u in await _usuariosGuardados()) {
+          if (u['rol'] == 'Dueno' && Pin.verificar(pin, u['hashPin'] as String?)) {
+            await base.guardar(_caja, clave, {'fallos': 0});
+            return Autorizacion(duenoId: u['id'] as String, nombre: u['nombre'] as String);
+          }
+        }
+        return _contarFallo(clave);
+      });
+
+  /// Cambia el precio por unidad de una línea, con Autorización del Dueño.
+  void cambiarPrecio(int indice, Dinero precio, Autorizacion autorizacion) {
+    if (precio.esCero || precio.esNegativo) throw const MontoInvalido();
+    final linea = ventaEnCurso.lineas[indice];
+    linea
+      ..totalFijo = null
+      ..precioCobrado = precio
+      ..autorizadoPor = autorizacion.duenoId;
+    if (linea.descuento > linea.subtotal) linea.descuento = Dinero.cero;
+  }
+
+  /// Un descuento en quetzales sobre la línea, con Autorización del Dueño. No puede pasar del total de la línea.
+  void darDescuento(int indice, Dinero descuento, Autorizacion autorizacion) {
+    final linea = ventaEnCurso.lineas[indice];
+    if (descuento.esNegativo || descuento > linea.subtotal) throw const MontoInvalido();
+    linea
+      ..descuento = descuento
+      ..autorizadoPor = autorizacion.duenoId;
+  }
 
   /// El Usuario que está en la Caja cambia su propio PIN. Pide conexión; las demás Cajas se enteran al sincronizar.
   Future<void> cambiarPin(String pinActual, String pinNuevo) async {
@@ -690,12 +739,12 @@ class MotorCaja {
       'nota': l.nota,
       'precioLista': l.precio.quetzales,
       'precioCobrado': (l.precioCobrado ?? l.precio).quetzales,
-      'descuento': 0.0,
+      'descuento': l.descuento.quetzales,
       'total': total.quetzales,
       'gravable': desglose?.gravable.quetzales,
       'iva': desglose?.iva.quetzales,
       'costo': null,
-      'autorizadoPor': null,
+      'autorizadoPor': l.autorizadoPor,
     };
   }
 
