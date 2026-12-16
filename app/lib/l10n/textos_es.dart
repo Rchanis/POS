@@ -262,4 +262,93 @@ class TextosEs extends Textos {
 
   @override
   String get montoInvalido => 'Revisa el monto.';
+
+  @override
+  String ticketNumero(String numero) {
+    return 'Ticket $numero';
+  }
+
+  @override
+  String nitNumero(String nit) {
+    return 'NIT $nit';
+  }
+
+  @override
+  String get totalMayusculas => 'TOTAL';
+
+  @override
+  String get gravable => 'Gravable';
+
+  @override
+  String get ivaIncluido => 'IVA incluido';
+
+  @override
+  String get anuladaMayusculas => 'ANULADA';
+
+  @override
+  String get noEsFactura => 'Este documento no es una factura';
+
+  @override
+  String get compartirPdf => 'PDF';
+
+  @override
+  String get compartirWhatsapp => 'WhatsApp';
+
+  @override
+  String get ventasDelTurno => 'Ventas del Turno';
+
+  @override
+  String get sinVentasEnTurno => 'Todavía no hay Ventas en este Turno.';
+
+  @override
+  String get datosFiscales => 'Datos fiscales';
+
+  @override
+  String get nit => 'NIT';
+
+  @override
+  String get razonSocial => 'Razón social';
+
+  @override
+  String get nombreComercial => 'Nombre comercial';
+
+  @override
+  String get establecimiento => 'Establecimiento';
+
+  @override
+  String get direccion => 'Dirección';
+
+  @override
+  String get regimen => 'Régimen';
+
+  @override
+  String get regimenGeneral => 'General';
+
+  @override
+  String get regimenPequeno => 'Pequeño Contribuyente';
+
+  @override
+  String get fraseIsr => 'Frase de ISR';
+
+  @override
+  String get logo => 'Logo';
+
+  @override
+  String get elegirLogo => 'Elegir logo';
+
+  @override
+  String get quitarLogo => 'Quitar logo';
+
+  @override
+  String get cambiarRegimenTitulo => '¿Cambiar el Régimen?';
+
+  @override
+  String get cambiarRegimenAviso =>
+      'El nuevo Régimen se aplica solo a las Ventas desde ahora. Las Ventas pasadas no cambian. Las Cajas lo usan después de sincronizar.';
+
+  @override
+  String get cambiar => 'Cambiar';
+
+  @override
+  String get guardado => 'Guardado';
 }

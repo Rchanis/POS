@@ -7,7 +7,9 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'compartir_ticket.dart';
 import 'turno.dart';
+import 'ventas_del_turno.dart';
 
 /// La pantalla de caja: Productos con buscador y la Venta en curso. Funciona sin conexión.
 ///
@@ -126,6 +128,10 @@ class _PantallaCajaState extends State<PantallaCaja> {
       appBar: AppBar(title: Text(t.vender), actions: [
         PopupMenuButton<String>(
           onSelected: (opcion) async {
+            if (opcion == 'ventas') {
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaVentasDelTurno(motor: _motor)));
+              return;
+            }
             final dialogo = switch (opcion) {
               'entrada' => DialogoMovimiento(motor: _motor, tipo: TipoMovimiento.entrada),
               'salida' => DialogoMovimiento(motor: _motor, tipo: TipoMovimiento.salida),
@@ -135,6 +141,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
             await _cargar();
           },
           itemBuilder: (_) => [
+            PopupMenuItem(value: 'ventas', child: Text(t.ventasDelTurno)),
             PopupMenuItem(value: 'entrada', child: Text(t.entradaDeEfectivo)),
             PopupMenuItem(value: 'salida', child: Text(t.salidaDeEfectivo)),
             PopupMenuItem(value: 'corte', child: Text(t.corteDeCaja)),
@@ -282,7 +289,11 @@ class _DialogoCobroState extends State<DialogoCobro> {
     if (cobrada != null) {
       return AlertDialog(
         title: Text(t.ventaCobrada(cobrada.numero)),
-        content: Text(t.vueltoMonto(formatoQuetzales(cobrada.vuelto)), style: Theme.of(context).textTheme.headlineMedium),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(t.vueltoMonto(formatoQuetzales(cobrada.vuelto)), style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 12),
+          BotonesCompartirTicket(motor: widget.motor, venta: cobrada),
+        ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(context, cobrada), child: Text(t.listo))],
       );
     }

@@ -533,6 +533,174 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Revisa el monto.'**
   String get montoInvalido;
+
+  /// No description provided for @ticketNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Ticket {numero}'**
+  String ticketNumero(String numero);
+
+  /// No description provided for @nitNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'NIT {nit}'**
+  String nitNumero(String nit);
+
+  /// No description provided for @totalMayusculas.
+  ///
+  /// In es, this message translates to:
+  /// **'TOTAL'**
+  String get totalMayusculas;
+
+  /// No description provided for @gravable.
+  ///
+  /// In es, this message translates to:
+  /// **'Gravable'**
+  String get gravable;
+
+  /// No description provided for @ivaIncluido.
+  ///
+  /// In es, this message translates to:
+  /// **'IVA incluido'**
+  String get ivaIncluido;
+
+  /// No description provided for @anuladaMayusculas.
+  ///
+  /// In es, this message translates to:
+  /// **'ANULADA'**
+  String get anuladaMayusculas;
+
+  /// Leyenda fija de todos los Tickets. Depende del país, no solo del idioma.
+  ///
+  /// In es, this message translates to:
+  /// **'Este documento no es una factura'**
+  String get noEsFactura;
+
+  /// No description provided for @compartirPdf.
+  ///
+  /// In es, this message translates to:
+  /// **'PDF'**
+  String get compartirPdf;
+
+  /// No description provided for @compartirWhatsapp.
+  ///
+  /// In es, this message translates to:
+  /// **'WhatsApp'**
+  String get compartirWhatsapp;
+
+  /// No description provided for @ventasDelTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas del Turno'**
+  String get ventasDelTurno;
+
+  /// No description provided for @sinVentasEnTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay Ventas en este Turno.'**
+  String get sinVentasEnTurno;
+
+  /// No description provided for @datosFiscales.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos fiscales'**
+  String get datosFiscales;
+
+  /// No description provided for @nit.
+  ///
+  /// In es, this message translates to:
+  /// **'NIT'**
+  String get nit;
+
+  /// No description provided for @razonSocial.
+  ///
+  /// In es, this message translates to:
+  /// **'Razón social'**
+  String get razonSocial;
+
+  /// No description provided for @nombreComercial.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre comercial'**
+  String get nombreComercial;
+
+  /// No description provided for @establecimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Establecimiento'**
+  String get establecimiento;
+
+  /// No description provided for @direccion.
+  ///
+  /// In es, this message translates to:
+  /// **'Dirección'**
+  String get direccion;
+
+  /// No description provided for @regimen.
+  ///
+  /// In es, this message translates to:
+  /// **'Régimen'**
+  String get regimen;
+
+  /// No description provided for @regimenGeneral.
+  ///
+  /// In es, this message translates to:
+  /// **'General'**
+  String get regimenGeneral;
+
+  /// No description provided for @regimenPequeno.
+  ///
+  /// In es, this message translates to:
+  /// **'Pequeño Contribuyente'**
+  String get regimenPequeno;
+
+  /// No description provided for @fraseIsr.
+  ///
+  /// In es, this message translates to:
+  /// **'Frase de ISR'**
+  String get fraseIsr;
+
+  /// No description provided for @logo.
+  ///
+  /// In es, this message translates to:
+  /// **'Logo'**
+  String get logo;
+
+  /// No description provided for @elegirLogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir logo'**
+  String get elegirLogo;
+
+  /// No description provided for @quitarLogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar logo'**
+  String get quitarLogo;
+
+  /// No description provided for @cambiarRegimenTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cambiar el Régimen?'**
+  String get cambiarRegimenTitulo;
+
+  /// No description provided for @cambiarRegimenAviso.
+  ///
+  /// In es, this message translates to:
+  /// **'El nuevo Régimen se aplica solo a las Ventas desde ahora. Las Ventas pasadas no cambian. Las Cajas lo usan después de sincronizar.'**
+  String get cambiarRegimenAviso;
+
+  /// No description provided for @cambiar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar'**
+  String get cambiar;
+
+  /// No description provided for @guardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado'**
+  String get guardado;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

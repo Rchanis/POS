@@ -146,5 +146,50 @@
   },
   "sinTurno": "No hay Turno abierto.",
   "movimientoGuardado": "Guardado",
-  "montoInvalido": "Revisa el monto."
+  "montoInvalido": "Revisa el monto.",
+  "ticketNumero": "Ticket {numero}",
+  "@ticketNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "nitNumero": "NIT {nit}",
+  "@nitNumero": {
+    "placeholders": {
+      "nit": {
+        "type": "String"
+      }
+    }
+  },
+  "totalMayusculas": "TOTAL",
+  "gravable": "Gravable",
+  "ivaIncluido": "IVA incluido",
+  "anuladaMayusculas": "ANULADA",
+  "noEsFactura": "Este documento no es una factura",
+  "@noEsFactura": {
+    "description": "Leyenda fija de todos los Tickets. Depende del país, no solo del idioma."
+  },
+  "compartirPdf": "PDF",
+  "compartirWhatsapp": "WhatsApp",
+  "ventasDelTurno": "Ventas del Turno",
+  "sinVentasEnTurno": "Todavía no hay Ventas en este Turno.",
+  "datosFiscales": "Datos fiscales",
+  "nit": "NIT",
+  "razonSocial": "Razón social",
+  "nombreComercial": "Nombre comercial",
+  "establecimiento": "Establecimiento",
+  "direccion": "Dirección",
+  "regimen": "Régimen",
+  "regimenGeneral": "General",
+  "regimenPequeno": "Pequeño Contribuyente",
+  "fraseIsr": "Frase de ISR",
+  "logo": "Logo",
+  "elegirLogo": "Elegir logo",
+  "quitarLogo": "Quitar logo",
+  "cambiarRegimenTitulo": "¿Cambiar el Régimen?",
+  "cambiarRegimenAviso": "El nuevo Régimen se aplica solo a las Ventas desde ahora. Las Ventas pasadas no cambian. Las Cajas lo usan después de sincronizar.",
+  "cambiar": "Cambiar",
+  "guardado": "Guardado"
 }

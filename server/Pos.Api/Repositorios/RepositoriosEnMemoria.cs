@@ -40,6 +40,12 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
 
     Task<Negocio?> INegocios.Obtener(Guid id) => Task.FromResult(_negocios.GetValueOrDefault(id));
 
+    Task INegocios.Actualizar(Negocio negocio)
+    {
+        _negocios[negocio.Id] = negocio;
+        return Task.CompletedTask;
+    }
+
     Task IUsuarios.Crear(Usuario usuario)
     {
         _usuarios[usuario.Id] = usuario;

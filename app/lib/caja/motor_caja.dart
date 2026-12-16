@@ -28,6 +28,49 @@ class UsuarioCaja {
   Map<String, Object?> aJson() => {'id': id, 'nombre': nombre, 'rol': rol};
 }
 
+/// Los datos fiscales del Negocio que salen en el Ticket.
+class DatosFiscales {
+  const DatosFiscales({
+    this.nit,
+    this.razonSocial,
+    this.nombreComercial,
+    this.establecimiento,
+    this.direccion,
+    this.fraseIsr,
+    this.logo,
+  });
+
+  factory DatosFiscales.deJson(Map<String, Object?> j) => DatosFiscales(
+        nit: j['nit'] as String?,
+        razonSocial: j['razonSocial'] as String?,
+        nombreComercial: j['nombreComercial'] as String?,
+        establecimiento: j['establecimiento'] as String?,
+        direccion: j['direccion'] as String?,
+        fraseIsr: j['fraseIsr'] as String?,
+        logo: j['logo'] as String?,
+      );
+
+  final String? nit;
+  final String? razonSocial;
+  final String? nombreComercial;
+  final String? establecimiento;
+  final String? direccion;
+  final String? fraseIsr;
+
+  /// PNG en base64.
+  final String? logo;
+
+  Map<String, Object?> aJson() => {
+        'nit': nit,
+        'razonSocial': razonSocial,
+        'nombreComercial': nombreComercial,
+        'establecimiento': establecimiento,
+        'direccion': direccion,
+        'fraseIsr': fraseIsr,
+        'logo': logo,
+      };
+}
+
 /// La configuración que la Caja bajó del servidor.
 class ConfiguracionCaja {
   const ConfiguracionCaja({
@@ -35,6 +78,7 @@ class ConfiguracionCaja {
     required this.nombreCaja,
     required this.serie,
     required this.regimen,
+    this.datosFiscales,
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -42,7 +86,10 @@ class ConfiguracionCaja {
         nombreCaja: j['nombreCaja'] as String,
         serie: j['serie'] as String,
         regimen: Regimen.deCodigo(j['regimen'] as String),
+        datosFiscales: j['datosFiscales'] == null ? null : DatosFiscales.deJson(j['datosFiscales'] as Map<String, Object?>),
       );
+
+  final DatosFiscales? datosFiscales;
 
   final String nombreNegocio;
   final String nombreCaja;
@@ -53,8 +100,13 @@ class ConfiguracionCaja {
   /// Régimen del Negocio; cada Venta guarda una copia.
   final Regimen regimen;
 
-  Map<String, Object?> aJson() =>
-      {'nombreNegocio': nombreNegocio, 'nombreCaja': nombreCaja, 'serie': serie, 'regimen': regimen.codigo};
+  Map<String, Object?> aJson() => {
+        'nombreNegocio': nombreNegocio,
+        'nombreCaja': nombreCaja,
+        'serie': serie,
+        'regimen': regimen.codigo,
+        'datosFiscales': datosFiscales?.aJson(),
+      };
 }
 
 /// Cómo terminó un intento de sincronizar.
@@ -209,6 +261,9 @@ class MotorCaja {
         nombreCaja: disp['nombre'] as String,
         serie: disp['serie'] as String? ?? '',
         regimen: Regimen.deCodigo(negocio['regimen'] as String),
+        datosFiscales: negocio['datosFiscales'] == null
+            ? null
+            : DatosFiscales.deJson(negocio['datosFiscales'] as Map<String, Object?>),
       ).aJson()),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
     ]);

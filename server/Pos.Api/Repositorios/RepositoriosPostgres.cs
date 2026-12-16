@@ -39,12 +39,21 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public ISesiones Sesiones => this;
 
     async Task INegocios.Crear(Negocio negocio) =>
-        await Ejecutar("INSERT INTO negocios (id, nombre, regimen) VALUES (@id, @nombre, @regimen)",
-            ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()));
+        await Ejecutar("INSERT INTO negocios (id, nombre, regimen, datos_fiscales) VALUES (@id, @nombre, @regimen, @datos)",
+            ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()),
+            ("datos", negocio.DatosFiscales is null ? null : Json.Escribir(negocio.DatosFiscales)));
+
+    async Task INegocios.Actualizar(Negocio negocio) =>
+        await Ejecutar("UPDATE negocios SET nombre = @nombre, regimen = @regimen, datos_fiscales = @datos WHERE id = @id",
+            ("id", negocio.Id), ("nombre", negocio.Nombre), ("regimen", negocio.Regimen.ToString()),
+            ("datos", negocio.DatosFiscales is null ? null : Json.Escribir(negocio.DatosFiscales)));
 
     async Task<Negocio?> INegocios.Obtener(Guid id) =>
-        await Uno("SELECT id, nombre, regimen FROM negocios WHERE id = @id",
-            l => new Negocio(l.GetGuid(0), l.GetString(1), Enum.Parse<Regimen>(l.GetString(2))), ("id", id));
+        await Uno("SELECT id, nombre, regimen, datos_fiscales FROM negocios WHERE id = @id",
+            l => new Negocio(l.GetGuid(0), l.GetString(1), Enum.Parse<Regimen>(l.GetString(2)))
+            {
+                DatosFiscales = l.IsDBNull(3) ? null : Json.Leer<DatosFiscales>(l.GetString(3)),
+            }, ("id", id));
 
     async Task IUsuarios.Crear(Usuario u) =>
         await Ejecutar(

@@ -22,6 +22,7 @@ public interface INegocios
 {
     Task Crear(Negocio negocio);
     Task<Negocio?> Obtener(Guid id);
+    Task Actualizar(Negocio negocio);
 }
 
 public interface IUsuarios

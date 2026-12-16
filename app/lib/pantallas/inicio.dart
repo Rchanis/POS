@@ -4,6 +4,7 @@ import '../aplicacion.dart';
 import '../catalogo/catalogo_remoto.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
+import 'datos_fiscales.dart';
 import 'productos.dart';
 import 'ventas.dart';
 
@@ -95,6 +96,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.productos),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaProductos(catalogo: CatalogoRemoto(aplicacion.api)),
+              )),
+            ),
+          if (esDueno)
+            ListTile(
+              leading: const Icon(Icons.badge_outlined),
+              title: Text(t.datosFiscales),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaDatosFiscales(api: aplicacion.api),
               )),
             ),
           if (esDueno)
