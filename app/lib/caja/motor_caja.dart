@@ -437,7 +437,29 @@ class MotorCaja {
   // ---------------------------------------------------------------- Venta en curso
 
   /// Agrega 1 en la Unidad base (un toque en un Producto por pieza), o suma 1 a su línea. Pide Turno abierto.
-  Future<void> agregar(Producto producto) => agregarForma(producto.formasDeVenta.first, Cantidad.entera(1));
+  Future<void> agregar(Producto producto) async {
+    if (producto.precioAlVender || producto.formasDeVenta.isEmpty) throw const NecesitaPrecio();
+    await agregarForma(producto.formasDeVenta.first, Cantidad.entera(1));
+  }
+
+  /// Precio al vender: el Cajero escribe el total de la línea (no Q0) y una nota opcional, sin Autorización del Dueño.
+  Future<void> agregarConPrecio(Producto producto, Dinero total, {String? nota}) async {
+    if (await turnoAbierto() == null) throw const SinTurnoAbierto();
+    if (total.esCero || total.esNegativo) throw const MontoInvalido();
+    final forma = FormaDeVenta(
+      producto: producto,
+      unidad: producto.unidadBase,
+      equivalencia: 1,
+      precio: producto.precioSugerido ?? total,
+    );
+    ventaEnCurso.lineas.add(LineaEnCurso(
+      forma: forma,
+      cantidad: Cantidad.entera(1),
+      totalFijo: total,
+      precioCobrado: total,
+      nota: nota == null || nota.trim().isEmpty ? null : nota.trim(),
+    ));
+  }
 
   /// Agrega una Cantidad de una forma de venta. Si ya hay una línea de esa forma, suma a ella.
   Future<void> agregarForma(FormaDeVenta forma, Cantidad cantidad) async {
@@ -559,9 +581,9 @@ class MotorCaja {
       'descripcion': l.descripcion,
       'cantidad': l.cantidad.valor,
       'unidad': l.unidad.codigo,
-      'nota': null,
+      'nota': l.nota,
       'precioLista': l.precio.quetzales,
-      'precioCobrado': l.precio.quetzales,
+      'precioCobrado': (l.precioCobrado ?? l.precio).quetzales,
       'descuento': 0.0,
       'total': total.quetzales,
       'gravable': desglose?.gravable.quetzales,

@@ -43,6 +43,8 @@ class _EditorProductoState extends State<EditorProducto> {
   late final _precio = TextEditingController(text: widget.producto?.precio?.quetzales.toStringAsFixed(2));
   late final _codigo = TextEditingController(text: widget.producto?.codigo);
   late Unidad? _unidadBase = widget.producto?.unidadBase;
+  late bool _precioAlVender = widget.producto?.precioAlVender ?? false;
+  late final _sugerido = TextEditingController(text: widget.producto?.precioSugerido?.quetzales.toStringAsFixed(2));
   late final _presentaciones = [
     for (final p in widget.producto?.presentaciones ?? const <Presentacion>[])
       _FilaPresentacion(
@@ -76,6 +78,7 @@ class _EditorProductoState extends State<EditorProducto> {
       nombre: _nombre.text.trim(),
       unidadBase: unidad,
       precio: _precioBase,
+      precioAlVender: _precioAlVender,
       presentaciones: [
         for (final (i, f) in _presentaciones.indexed)
           if (f.unidad != null && _leerNumero(f.equivalencia.text) != null)
@@ -156,7 +159,7 @@ class _EditorProductoState extends State<EditorProducto> {
     final faltan = [
       if (_nombre.text.trim().isEmpty) t.faltaNombre,
       if (_unidadBase == null) t.faltaUnidadBase,
-      if (_precioBase == null) t.faltaPrecio,
+      if (_precioBase == null && !_precioAlVender) t.faltaPrecio,
     ];
     if (faltan.isNotEmpty) {
       setState(() => _error = faltan.join(' '));
@@ -171,7 +174,9 @@ class _EditorProductoState extends State<EditorProducto> {
       await widget.catalogo.guardar(widget.producto?.id, {
         'nombre': _nombre.text.trim(),
         'unidadBase': _unidadBase!.codigo,
-        'precio': _precioBase!.quetzales,
+        'precio': _precioBase?.quetzales,
+        'precioAlVender': _precioAlVender,
+        'precioSugerido': _precioAlVender ? Dinero.leer(_sugerido.text)?.quetzales : null,
         'codigo': _codigo.text.trim(),
         'presentaciones': [
           for (final f in _presentaciones)
@@ -245,6 +250,17 @@ class _EditorProductoState extends State<EditorProducto> {
           if (unidad != null) Text(t.elUnidad(unidad.nombre)),
         ]),
         TextButton.icon(onPressed: _nuevaUnidad, icon: const Icon(Icons.straighten), label: Text(t.nuevaUnidad)),
+        CheckboxListTile(
+          value: _precioAlVender,
+          title: Text(t.precioAlVender),
+          onChanged: (v) => setState(() => _precioAlVender = v!),
+        ),
+        if (_precioAlVender)
+          SizedBox(width: 220, child: TextField(
+            controller: _sugerido,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: t.precioSugerido, prefixText: 'Q'),
+          )),
         const Divider(),
         for (final fila in _presentaciones) ...[
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [

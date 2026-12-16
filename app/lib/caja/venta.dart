@@ -18,6 +18,11 @@ class CantidadNoPermitida implements Exception {
   const CantidadNoPermitida();
 }
 
+/// El Producto tiene Precio al vender: hay que pedir el total al agregarlo.
+class NecesitaPrecio implements Exception {
+  const NecesitaPrecio();
+}
+
 class VentaVacia implements Exception {
   const VentaVacia();
 }
@@ -74,13 +79,19 @@ class ComprobantePago {
 
 /// Una línea de la Venta en curso: una forma de venta de un Producto y su Cantidad.
 class LineaEnCurso {
-  LineaEnCurso({required this.forma, required Cantidad cantidad, this.totalFijo}) : _cantidad = cantidad;
+  LineaEnCurso({required this.forma, required this._cantidad, this.totalFijo, this.nota, this.precioCobrado});
 
   final FormaDeVenta forma;
   Cantidad _cantidad;
 
   /// En la venta por monto se cobra exactamente el monto pedido ("Q20 de clavo").
   Dinero? totalFijo;
+
+  /// Nota de la línea, que sale en el Ticket ("flete a zona 7").
+  final String? nota;
+
+  /// Precio por unidad cobrado, cuando no es el de lista (Precio al vender).
+  final Dinero? precioCobrado;
 
   Producto get producto => forma.producto;
   Cantidad get cantidad => _cantidad;
@@ -94,7 +105,7 @@ class LineaEnCurso {
   String get descripcion => forma.nombrePropio == null ? producto.nombre : '${producto.nombre} (${forma.nombrePropio})';
   Unidad get unidad => forma.unidad;
   Dinero get precio => forma.precio;
-  Dinero get total => totalFijo ?? Precio.totalLinea(cantidad, precio);
+  Dinero get total => totalFijo ?? Precio.totalLinea(cantidad, precioCobrado ?? precio);
 }
 
 /// La Venta que el Cajero está armando, antes de cobrar.

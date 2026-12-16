@@ -21,6 +21,11 @@ public sealed record Producto : IDocumento
     /// <summary>Unidad opcional para ver y contar Existencias ("3 cajas y 12 lb").</summary>
     public UnidadAlmacen? UnidadAlmacen { get; init; }
 
+    /// <summary>El Cajero escribe el total de la línea al venderlo, partiendo del precio sugerido si hay.</summary>
+    public bool PrecioAlVender { get; init; }
+
+    public decimal? PrecioSugerido { get; init; }
+
     /// <summary>Una vez que tiene movimientos, la Unidad base queda fija.</summary>
     public bool TieneMovimientos { get; init; }
 }

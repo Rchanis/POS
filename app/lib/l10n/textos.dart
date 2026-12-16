@@ -899,6 +899,36 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Agregar'**
   String get agregar;
+
+  /// No description provided for @precioAlVender.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio al vender (el Cajero escribe el precio)'**
+  String get precioAlVender;
+
+  /// No description provided for @precioSugerido.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio sugerido (opcional)'**
+  String get precioSugerido;
+
+  /// No description provided for @totalDeLaLinea.
+  ///
+  /// In es, this message translates to:
+  /// **'Total'**
+  String get totalDeLaLinea;
+
+  /// No description provided for @notaOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota (opcional)'**
+  String get notaOpcional;
+
+  /// No description provided for @noAceptaCero.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un total mayor que Q0.'**
+  String get noAceptaCero;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

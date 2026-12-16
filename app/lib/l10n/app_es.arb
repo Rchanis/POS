@@ -272,5 +272,10 @@
     }
   },
   "montoQ": "Monto (Q)",
-  "agregar": "Agregar"
+  "agregar": "Agregar",
+  "precioAlVender": "Precio al vender (el Cajero escribe el precio)",
+  "precioSugerido": "Precio sugerido (opcional)",
+  "totalDeLaLinea": "Total",
+  "notaOpcional": "Nota (opcional)",
+  "noAceptaCero": "Escribe un total mayor que Q0."
 }

@@ -61,6 +61,14 @@ class _PantallaCajaState extends State<PantallaCaja> {
   /// Un Producto por pieza sin Presentaciones se agrega con un toque; los demás abren la hoja de formas de venta.
   Future<void> _tocarProducto(Producto producto) async {
     if (producto.seAgregaConUnToque) return _agregar(() => _motor.agregar(producto));
+    if (producto.precioAlVender) {
+      final resultado = await showDialog<(Dinero, String)>(
+        context: context,
+        builder: (_) => DialogoPrecioAlVender(producto: producto),
+      );
+      if (resultado == null) return;
+      return _agregar(() => _motor.agregarConPrecio(producto, resultado.$1, nota: resultado.$2));
+    }
     final seleccion = await showModalBottomSheet<SeleccionDeForma>(
       context: context,
       isScrollControlled: true,
@@ -463,4 +471,50 @@ Future<Dinero?> pedirMonto(
       );
     },
   );
+}
+
+/// Precio al vender: el Cajero escribe el total de la línea (partiendo del sugerido) y una nota opcional.
+class DialogoPrecioAlVender extends StatefulWidget {
+  const DialogoPrecioAlVender({super.key, required this.producto});
+
+  final Producto producto;
+
+  @override
+  State<DialogoPrecioAlVender> createState() => _DialogoPrecioAlVenderState();
+}
+
+class _DialogoPrecioAlVenderState extends State<DialogoPrecioAlVender> {
+  late final _total = TextEditingController(text: widget.producto.precioSugerido?.quetzales.toStringAsFixed(2));
+  final _nota = TextEditingController();
+  String? _error;
+
+  void _aceptar() {
+    final total = Dinero.leer(_total.text);
+    if (total == null || total.esCero || total.esNegativo) {
+      setState(() => _error = Textos.of(context).noAceptaCero);
+      return;
+    }
+    Navigator.pop(context, (total, _nota.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return AlertDialog(
+      title: Text(widget.producto.nombre),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(
+          controller: _total,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: t.totalDeLaLinea, prefixText: 'Q', errorText: _error),
+        ),
+        TextField(controller: _nota, decoration: InputDecoration(labelText: t.notaOpcional), onSubmitted: (_) => _aceptar()),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+        FilledButton(onPressed: _aceptar, child: Text(t.agregar)),
+      ],
+    );
+  }
 }

@@ -162,3 +162,39 @@ public sealed record ProductoCompleto(
 public sealed record BajadaConUnidades(List<UnidadRespuesta> Unidades);
 
 public sealed record BajadaConProductos(long Marca, List<ProductoCompleto> Productos);
+
+/// <summary>Ticket 15: Precio al vender.</summary>
+public class PrecioAlVenderPruebas
+{
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task Con_precio_al_vender_el_precio_no_es_obligatorio_y_el_sugerido_es_opcional(string @base)
+    {
+        await using var api = new ApiDePrueba(@base);
+        var (negocio, dueno, caja) = await api.NegocioConCaja();
+
+        var flete = await api.GuardarProductoCompleto(dueno, negocio, null,
+            new { nombre = "Flete", unidadBase = "pza", precioAlVender = true, precioSugerido = 50m });
+        var corte = await api.GuardarProductoCompleto(dueno, negocio, null,
+            new { nombre = "Corte especial", unidadBase = "pza", precioAlVender = true });
+
+        var bajada = await caja.GetFromJsonAsync<BajadaPrecioAlVender>($"/negocios/{negocio.NegocioId}/caja/bajada?marca=0");
+        Assert.Equal([("Flete", true, 50m), ("Corte especial", true, (decimal?)null)],
+            bajada!.Productos.Select(p => (p.Nombre, p.PrecioAlVender, p.PrecioSugerido)));
+        Assert.NotEqual(flete.Id, corte.Id);
+    }
+
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task Sin_precio_al_vender_el_precio_sigue_siendo_obligatorio(string @base)
+    {
+        await using var api = new ApiDePrueba(@base);
+        var (negocio, dueno, _) = await api.NegocioConCaja();
+
+        var respuesta = await dueno.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/productos", new { nombre = "Flete", unidadBase = "pza" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+}
+
+public sealed record ProductoPrecioAlVender(string Nombre, bool PrecioAlVender, decimal? PrecioSugerido);
+
+public sealed record BajadaPrecioAlVender(List<ProductoPrecioAlVender> Productos);

@@ -468,4 +468,19 @@ class TextosEs extends Textos {
 
   @override
   String get agregar => 'Agregar';
+
+  @override
+  String get precioAlVender => 'Precio al vender (el Cajero escribe el precio)';
+
+  @override
+  String get precioSugerido => 'Precio sugerido (opcional)';
+
+  @override
+  String get totalDeLaLinea => 'Total';
+
+  @override
+  String get notaOpcional => 'Nota (opcional)';
+
+  @override
+  String get noAceptaCero => 'Escribe un total mayor que Q0.';
 }

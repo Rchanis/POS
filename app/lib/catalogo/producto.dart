@@ -82,6 +82,8 @@ class Producto {
     this.codigo,
     this.presentaciones = const [],
     this.unidadAlmacen,
+    this.precioAlVender = false,
+    this.precioSugerido,
   });
 
   factory Producto.deJson(Map<String, Object?> j) => Producto(
@@ -97,6 +99,8 @@ class Producto {
         unidadAlmacen: j['unidadAlmacen'] == null
             ? null
             : UnidadDeAlmacen.deJson(j['unidadAlmacen'] as Map<String, Object?>),
+        precioAlVender: j['precioAlVender'] as bool? ?? false,
+        precioSugerido: j['precioSugerido'] == null ? null : Dinero.deQuetzales(j['precioSugerido'] as num),
       );
 
   final String id;
@@ -111,15 +115,19 @@ class Producto {
   final List<Presentacion> presentaciones;
   final UnidadDeAlmacen? unidadAlmacen;
 
+  /// El Cajero escribe el total de la línea al agregarlo, partiendo de [precioSugerido] si hay.
+  final bool precioAlVender;
+  final Dinero? precioSugerido;
+
   /// Las formas de venderlo: primero la Unidad base y luego sus Presentaciones.
   List<FormaDeVenta> get formasDeVenta => [
-        if (precio != null) FormaDeVenta(producto: this, unidad: unidadBase, equivalencia: 1, precio: precio!),
+        if (precio != null && !precioAlVender) FormaDeVenta(producto: this, unidad: unidadBase, equivalencia: 1, precio: precio!),
         for (final p in presentaciones)
           FormaDeVenta(producto: this, presentacion: p, unidad: p.unidad, equivalencia: p.equivalencia, precio: p.precio),
       ];
 
   /// Un toque agrega 1: solo si se vende por pieza (sin decimales) y no tiene Presentaciones.
-  bool get seAgregaConUnToque => presentaciones.isEmpty && unidadBase.decimales == 0;
+  bool get seAgregaConUnToque => !precioAlVender && presentaciones.isEmpty && unidadBase.decimales == 0;
 
   Map<String, Object?> aJson() => {
         'id': id,
@@ -129,5 +137,7 @@ class Producto {
         'codigo': codigo,
         'presentaciones': [for (final p in presentaciones) p.aJson()],
         'unidadAlmacen': unidadAlmacen?.aJson(),
+        'precioAlVender': precioAlVender,
+        'precioSugerido': precioSugerido?.quetzales,
       };
 }
