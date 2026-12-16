@@ -112,7 +112,17 @@ class Aplicacion extends ChangeNotifier {
     );
     _reloj?.cancel();
     _reloj = Timer.periodic(cadaCuantoSincronizar, (_) => motor.sincronizar());
+    // Si ya hay Usuarios con PIN, la Caja arranca esperando PIN: abrir la app no deja entrar como el Dueño.
+    motor.usuariosDeLaCaja().then((usuarios) {
+      if (usuarios.isNotEmpty && identical(_motor, motor)) {
+        motor.cambiarUsuario();
+        notifyListeners();
+      }
+    });
   }
+
+  /// Avisa a las pantallas que cambió quién usa la Caja.
+  void cambioDeUsuario() => notifyListeners();
 
   @override
   void dispose() {

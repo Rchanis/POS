@@ -12,6 +12,7 @@ import '../l10n/textos.dart';
 import 'catalogo_caja.dart';
 import 'compartir_ticket.dart';
 import 'disposicion_caja.dart';
+import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
@@ -20,9 +21,12 @@ import 'ventas_del_turno.dart';
 ///
 /// Toda la lógica está en el [MotorCaja]; esta pantalla solo la muestra.
 class PantallaCaja extends StatefulWidget {
-  const PantallaCaja({super.key, required this.motor});
+  const PantallaCaja({super.key, required this.motor, this.alCambiarUsuario});
 
   final MotorCaja motor;
+
+  /// Para que el resto de la app sepa quién usa la Caja ahora.
+  final VoidCallback? alCambiarUsuario;
 
   @override
   State<PantallaCaja> createState() => _PantallaCajaState();
@@ -218,10 +222,36 @@ class _PantallaCajaState extends State<PantallaCaja> {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final usuario = _motor.usuario;
+    if (usuario == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(t.vender)),
+        body: EntrarConPin(motor: _motor, alEntrar: () {
+          setState(() {});
+          widget.alCambiarUsuario?.call();
+        }),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(t.vender), actions: [
+        // "Cambiar Usuario" siempre a la vista, con el nombre de quien está.
+        TextButton.icon(
+          onPressed: () {
+            setState(_motor.cambiarUsuario);
+            widget.alCambiarUsuario?.call();
+          },
+          icon: const Icon(Icons.switch_account_outlined),
+          label: Text(t.cambiarUsuarioDe(usuario.nombre)),
+        ),
         PopupMenuButton<String>(
           onSelected: (opcion) async {
+            if (opcion == 'pin') {
+              final cambiado = await showDialog<bool>(context: context, builder: (_) => DialogoCambiarPin(motor: _motor));
+              if (cambiado == true && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pinCambiado)));
+              }
+              return;
+            }
             if (opcion == 'ventas') {
               await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaVentasDelTurno(motor: _motor)));
               return;
@@ -239,6 +269,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
             PopupMenuItem(value: 'entrada', child: Text(t.entradaDeEfectivo)),
             PopupMenuItem(value: 'salida', child: Text(t.salidaDeEfectivo)),
             PopupMenuItem(value: 'corte', child: Text(t.corteDeCaja)),
+            PopupMenuItem(value: 'pin', child: Text(t.cambiarMiPin)),
           ],
         ),
       ]),

@@ -10,7 +10,7 @@ namespace Pos.Api.Caja;
 /// </summary>
 public sealed record Bajada(
     long Marca, NegocioVista Negocio, DispositivoVista Dispositivo, IReadOnlyList<Producto> Productos,
-    IReadOnlyList<UnidadMedida> Unidades, IReadOnlyList<Categoria> Categorias);
+    IReadOnlyList<UnidadMedida> Unidades, IReadOnlyList<Categoria> Categorias, IReadOnlyList<UsuarioDeCaja> Usuarios);
 
 /// <summary>La sincronización de la Caja: bajada (ticket 04) y subida de la cola (ticket 06).</summary>
 public static class RutasDeSincronizacion
@@ -33,7 +33,9 @@ public static class RutasDeSincronizacion
                 // El Costo es información del Dueño: no baja a la Caja.
                 productos.Documentos.Select(p => p with { Costo = null, UltimoCosto = null }).ToList(),
                 unidades.Documentos.Select(u => u.ComoUnidad()).ToList(),
-                categorias.Documentos));
+                categorias.Documentos,
+                // Los Usuarios bajan siempre completos: así la Caja se entera de PIN cambiados y Cajeros desactivados.
+                await RutasDeUsuarios.ParaLaCaja(repos, negocioId)));
         });
 
         caja.MapPost("/subida", async (Guid negocioId, PedidoSubida pedido, HttpContext http, Subida subida) =>

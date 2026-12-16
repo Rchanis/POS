@@ -11,6 +11,7 @@ import '../dominio/precio.dart';
 import '../local/base_local.dart';
 import 'diseno_caja.dart';
 import 'fotos.dart';
+import 'pin.dart';
 import 'texto.dart';
 import 'turno.dart';
 import 'venta.dart';
@@ -138,7 +139,7 @@ class MotorCaja {
     required this.api,
     required this.base,
     required this.dispositivo,
-    required this.usuario,
+    this.usuario,
     DateTime Function()? ahora,
     AlmacenFotos? fotos,
   })  : _ahora = ahora ?? DateTime.now,
@@ -152,8 +153,10 @@ class MotorCaja {
   final DispositivoApi dispositivo;
   final DateTime Function() _ahora;
 
-  /// Quién está usando la Caja ahora.
-  UsuarioCaja usuario;
+  /// Quién está usando la Caja ahora; null mientras espera PIN.
+  UsuarioCaja? usuario;
+
+  UsuarioCaja get _quien => usuario ?? (throw const SinUsuario());
 
   /// La Venta que se está armando. Vive en memoria hasta que se cobra.
   final ventaEnCurso = VentaEnCurso();
@@ -293,6 +296,7 @@ class MotorCaja {
             MetodoPago.deJson(m),
         ],
       ).aJson()),
+      Guardar(_caja, 'usuarios', {'usuarios': bajada['usuarios'] ?? const []}),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
     ]);
   }
@@ -331,6 +335,74 @@ class MotorCaja {
     throw CodigoNoRegistrado(buscado);
   }
 
+  // ---------------------------------------------------------------- Usuarios
+
+  static const _maximoIntentos = 5;
+  static const _bloqueo = Duration(minutes: 5);
+
+  /// Los Usuarios activos con PIN, para elegir el nombre al entrar.
+  Future<List<UsuarioCaja>> usuariosDeLaCaja() async => [
+        for (final u in await _usuariosGuardados())
+          UsuarioCaja(id: u['id'] as String, nombre: u['nombre'] as String, rol: u['rol'] as String),
+      ];
+
+  Future<List<Map<String, Object?>>> _usuariosGuardados() async =>
+      ((await base.leer(_caja, 'usuarios'))?['usuarios'] as List<Object?>? ?? const []).cast<Map<String, Object?>>();
+
+  /// "Cambiar Usuario": la Caja queda esperando PIN. La Venta en curso se queda para quien entre.
+  void cambiarUsuario() => usuario = null;
+
+  /// Entra con nombre y PIN. La primera vez en esta Caja pide internet; después se verifica aquí mismo.
+  Future<void> entrar(String usuarioId, String pin) => _enOrden(() async {
+        final intentos = await base.leer(_caja, 'intentos-$usuarioId') ?? const {};
+        final hasta = intentos['hasta'] == null ? null : DateTime.parse(intentos['hasta'] as String);
+        if (hasta != null && _ahora().isBefore(hasta)) throw UsuarioBloqueado(hasta);
+        final fallos = hasta != null ? 0 : intentos['fallos'] as int? ?? 0;
+
+        final guardado = (await _usuariosGuardados()).where((u) => u['id'] == usuarioId).firstOrNull;
+        final conocidos = ((await base.leer(_caja, 'conocidos'))?['ids'] as List<Object?>? ?? const []).cast<String>();
+        bool correcto;
+        if (guardado == null) {
+          correcto = false;
+        } else if (conocidos.contains(usuarioId)) {
+          correcto = Pin.verificar(pin, guardado['hashPin'] as String?);
+        } else {
+          try {
+            await api.postCaja('/entrar', {'usuarioId': usuarioId, 'pin': pin});
+            correcto = true;
+          } on SinConexion {
+            throw const PrimerInicioPideInternet();
+          } on ErrorApi catch (e) {
+            if (e.estado != 401) rethrow;
+            correcto = false;
+          }
+        }
+
+        if (!correcto) {
+          final nuevos = fallos + 1;
+          if (nuevos >= _maximoIntentos) {
+            final bloqueo = _ahora().add(_bloqueo);
+            await base.guardar(_caja, 'intentos-$usuarioId', {'fallos': 0, 'hasta': bloqueo.toIso8601String()});
+            throw UsuarioBloqueado(bloqueo);
+          }
+          await base.guardar(_caja, 'intentos-$usuarioId', {'fallos': nuevos});
+          throw PinIncorrecto(_maximoIntentos - nuevos);
+        }
+        await base.escribir([
+          Guardar(_caja, 'intentos-$usuarioId', {'fallos': 0}),
+          if (!conocidos.contains(usuarioId)) Guardar(_caja, 'conocidos', {'ids': [...conocidos, usuarioId]}),
+        ]);
+        usuario = UsuarioCaja(id: usuarioId, nombre: guardado!['nombre'] as String, rol: guardado['rol'] as String);
+      });
+
+  /// El Usuario que está en la Caja cambia su propio PIN. Pide conexión; las demás Cajas se enteran al sincronizar.
+  Future<void> cambiarPin(String pinActual, String pinNuevo) async {
+    final quien = _quien;
+    if (!Pin.esValido(pinNuevo)) throw const PinInvalido();
+    await api.putCaja('/usuarios/${quien.id}/pin', {'pinActual': pinActual, 'pinNuevo': pinNuevo});
+    await sincronizar();
+  }
+
   // ---------------------------------------------------------------- Turno
 
   Future<Turno?> turnoAbierto() async {
@@ -346,7 +418,7 @@ class MotorCaja {
           'id': _uuid.v4(),
           'cajaId': dispositivo.id,
           'abiertoEn': _fechaHora(),
-          'abiertoPor': usuario.id,
+          'abiertoPor': _quien.id,
           'fondoInicial': fondoInicial.quetzales,
           'diferenciaFondo': propuesto == null || propuesto == fondoInicial ? null : (fondoInicial - propuesto).quetzales,
         });
@@ -378,7 +450,7 @@ class MotorCaja {
           'monto': monto.quetzales,
           'motivo': motivo.trim(),
           'fechaHora': _fechaHora(),
-          'usuarioId': usuario.id,
+          'usuarioId': _quien.id,
         };
         await base.escribir([Guardar(_movimientos, id, movimiento), ..._encolar('movimientoEfectivo', id, movimiento)]);
         _subirEnSegundoPlano();
@@ -402,7 +474,7 @@ class MotorCaja {
           'turnoId': turno.id,
           'cajaId': dispositivo.id,
           'fechaHora': _fechaHora(),
-          'usuarioId': usuario.id,
+          'usuarioId': _quien.id,
           'fondoInicial': turno.fondoInicial.quetzales,
           'esperado': esperado.quetzales,
           'contado': contado.quetzales,
@@ -550,8 +622,8 @@ class MotorCaja {
           'moneda': 'GTQ',
           'regimen': config.regimen.codigo,
           'turnoId': turno.id,
-          'usuarioId': usuario.id,
-          'usuarioNombre': usuario.nombre,
+          'usuarioId': _quien.id,
+          'usuarioNombre': _quien.nombre,
           'receptor': {'tipo': 'CF', 'documento': null, 'nombre': null},
           'lineas': lineasJson,
           'pagos': [for (final p in _aplicarVuelto(pagos, vuelto)) p.aJson()],

@@ -10,6 +10,7 @@ import 'diseno_de_caja.dart';
 import 'entrada.dart';
 import 'metodos_pago.dart';
 import 'productos.dart';
+import 'usuarios.dart';
 import 'ventas.dart';
 
 /// Inicio del Usuario: el nombre de su Negocio y lo que puede hacer en este dispositivo.
@@ -49,9 +50,10 @@ class PantallaInicio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
-    final esDueno = aplicacion.sesion?.esDueno ?? false;
     final dispositivo = aplicacion.dispositivo;
     final motor = aplicacion.motor;
+    // En una Caja manda quién entró con su PIN; sin Caja, la sesión.
+    final esDueno = motor != null ? motor.usuario?.esDueno ?? false : aplicacion.sesion?.esDueno ?? false;
     return Scaffold(
       appBar: AppBar(
         title: Text(aplicacion.nombreNegocio ?? ''),
@@ -60,7 +62,7 @@ class PantallaInicio extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(t.hola(aplicacion.sesion?.nombre ?? ''), style: Theme.of(context).textTheme.titleLarge),
+          Text(t.hola(motor?.usuario?.nombre ?? aplicacion.sesion?.nombre ?? ''), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
           if (dispositivo == null && esDueno)
             Card(
@@ -86,7 +88,7 @@ class PantallaInicio extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.point_of_sale),
               title: Text(t.vender),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaCaja(motor: motor))),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaCaja(motor: motor, alCambiarUsuario: aplicacion.cambioDeUsuario))),
             ),
           if (motor != null && esDueno)
             ListTile(
@@ -120,6 +122,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.disenoDeCaja),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaDisenoDeCaja(catalogo: CatalogoRemoto(aplicacion.api)),
+              )),
+            ),
+          if (esDueno)
+            ListTile(
+              leading: const Icon(Icons.people_outline),
+              title: Text(t.usuarios),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaUsuarios(api: aplicacion.api),
               )),
             ),
           if (esDueno)

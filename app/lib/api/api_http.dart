@@ -30,6 +30,9 @@ class ApiHttp implements ApiPos {
   @override
   Future<Object?> postCaja(String ruta, Object? cuerpo) => _enviar('POST', _deLaCaja(ruta), cuerpo, token: _dispositivo?.token);
 
+  @override
+  Future<Object?> putCaja(String ruta, Object? cuerpo) => _enviar('PUT', _deLaCaja(ruta), cuerpo, token: _dispositivo?.token);
+
   String _deLaCaja(String ruta) {
     final dispositivo = _dispositivo;
     if (dispositivo == null) throw const ErrorApi(401, 'no_autenticado', 'El dispositivo no está registrado.');

@@ -1,5 +1,6 @@
 import 'package:pos/api/api_pos.dart';
 import 'package:pos/caja/motor_caja.dart';
+import 'package:pos/caja/pin.dart';
 
 /// API falsa para probar el motor de la Caja: un servidor mínimo en memoria que puede estar "sin conexión".
 ///
@@ -21,6 +22,11 @@ class ApiFalsa implements ApiPos {
   /// El Diseño de la Caja y las Categorías del Negocio, como los dejó el Dueño.
   Map<String, Object?>? diseno;
   List<Map<String, Object?>> categorias = [];
+
+  /// Los Usuarios con PIN que bajan a la Caja, con su PIN en claro solo aquí, para verificar el primer inicio.
+  List<Map<String, Object?>> usuarios = [];
+  int entradas = 0;
+  final pinesCambiados = <String, String>{};
 
   /// Si se pone, la siguiente subida guarda las operaciones pero falla antes de responder (subida a medias).
   bool fallarAlResponderSubida = false;
@@ -92,6 +98,7 @@ class ApiFalsa implements ApiPos {
         'productos': [for (final c in cambios) c.json],
         'unidades': <Object?>[],
         'categorias': categorias,
+        'usuarios': usuarios,
       };
     }
     throw UnimplementedError(ruta);
@@ -100,6 +107,15 @@ class ApiFalsa implements ApiPos {
   @override
   Future<Object?> postCaja(String ruta, Object? cuerpo) async {
     _revisarConexion();
+    if (ruta == '/entrar') {
+      entradas++;
+      final pedido = cuerpo as Map<String, Object?>;
+      final usuario = usuarios.where((u) => u['id'] == pedido['usuarioId']).firstOrNull;
+      if (usuario == null || !Pin.verificar(pedido['pin'] as String, usuario['hashPin'] as String?)) {
+        throw const ErrorApi(401, 'pin_incorrecto', 'El PIN no es correcto.');
+      }
+      return {'id': usuario['id'], 'nombre': usuario['nombre'], 'rol': usuario['rol']};
+    }
     if (ruta == '/subida') {
       subidas++;
       final operaciones = (cuerpo as Map<String, Object?>)['operaciones'] as List<Object?>;
@@ -113,6 +129,23 @@ class ApiFalsa implements ApiPos {
         throw const SinConexion();
       }
       return {'aceptadas': aceptadas, 'rechazadas': <Object?>[], 'avisos': <Object?>[]};
+    }
+    throw UnimplementedError(ruta);
+  }
+
+  @override
+  Future<Object?> putCaja(String ruta, Object? cuerpo) async {
+    _revisarConexion();
+    final cambio = RegExp(r'^/usuarios/([^/]+)/pin$').firstMatch(ruta);
+    if (cambio != null) {
+      final pedido = cuerpo as Map<String, Object?>;
+      final usuario = usuarios.firstWhere((u) => u['id'] == cambio[1]);
+      if (!Pin.verificar(pedido['pinActual'] as String, usuario['hashPin'] as String?)) {
+        throw const ErrorApi(401, 'pin_incorrecto', 'El PIN no es correcto.');
+      }
+      pinesCambiados[cambio[1]!] = pedido['pinNuevo'] as String;
+      usuario['hashPin'] = Pin.hash(pedido['pinNuevo'] as String);
+      return null;
     }
     throw UnimplementedError(ruta);
   }

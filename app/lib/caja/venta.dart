@@ -37,6 +37,33 @@ class PrecioAlVenderEscaneado implements Exception {
   final Producto producto;
 }
 
+/// La Caja está esperando que alguien entre con su PIN.
+class SinUsuario implements Exception {
+  const SinUsuario();
+}
+
+class PinIncorrecto implements Exception {
+  const PinIncorrecto(this.intentosRestantes);
+
+  final int intentosRestantes;
+}
+
+/// Tras 5 PIN fallidos el Usuario queda bloqueado 5 minutos en esta Caja.
+class UsuarioBloqueado implements Exception {
+  const UsuarioBloqueado(this.hasta);
+
+  final DateTime hasta;
+}
+
+/// La primera vez que un Usuario entra en esta Caja, el servidor verifica su PIN.
+class PrimerInicioPideInternet implements Exception {
+  const PrimerInicioPideInternet();
+}
+
+class PinInvalido implements Exception {
+  const PinInvalido();
+}
+
 class VentaVacia implements Exception {
   const VentaVacia();
 }

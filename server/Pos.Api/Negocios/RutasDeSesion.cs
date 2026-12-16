@@ -24,7 +24,7 @@ public static class RutasDeSesion
         rutas.MapPost("/sesiones", async (PedidoSesion pedido, IRepositorios repos) =>
         {
             var usuario = await repos.Usuarios.BuscarPorCorreo(pedido.Correo ?? "");
-            if (usuario is null || !Contrasenas.Verificar(pedido.Contrasena ?? "", usuario.HashContrasena))
+            if (usuario is null || !usuario.Activo || !Contrasenas.Verificar(pedido.Contrasena ?? "", usuario.HashContrasena))
                 return Errores.Respuesta(StatusCodes.Status401Unauthorized, "credenciales_invalidas",
                     "El correo o la contraseña no son correctos.");
             var sesion = new Sesion(Contrasenas.NuevoToken(), usuario.Id, usuario.NegocioId, usuario.Rol);

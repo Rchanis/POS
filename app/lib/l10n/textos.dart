@@ -1115,6 +1115,114 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Llevar Existencias (apágalo para comida preparada o servicios)'**
   String get llevaExistencias;
+
+  /// No description provided for @quienEres.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quién eres?'**
+  String get quienEres;
+
+  /// No description provided for @otro.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro'**
+  String get otro;
+
+  /// No description provided for @pinIncorrecto.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{PIN incorrecto. Te queda 1 intento.} other{PIN incorrecto. Te quedan {n} intentos.}}'**
+  String pinIncorrecto(int n);
+
+  /// No description provided for @usuarioBloqueado.
+  ///
+  /// In es, this message translates to:
+  /// **'Demasiados intentos. Prueba de nuevo a las {hora}.'**
+  String usuarioBloqueado(String hora);
+
+  /// No description provided for @primerInicioPideInternet.
+  ///
+  /// In es, this message translates to:
+  /// **'La primera vez que entras en esta Caja se necesita internet.'**
+  String get primerInicioPideInternet;
+
+  /// No description provided for @cambiarUsuarioDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar Usuario ({nombre})'**
+  String cambiarUsuarioDe(String nombre);
+
+  /// No description provided for @cambiarMiPin.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar mi PIN'**
+  String get cambiarMiPin;
+
+  /// No description provided for @pinActual.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN actual'**
+  String get pinActual;
+
+  /// No description provided for @pinNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN nuevo'**
+  String get pinNuevo;
+
+  /// No description provided for @pinCambiado.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN cambiado.'**
+  String get pinCambiado;
+
+  /// No description provided for @pinDeCuatroDigitos.
+  ///
+  /// In es, this message translates to:
+  /// **'El PIN debe tener 4 dígitos.'**
+  String get pinDeCuatroDigitos;
+
+  /// No description provided for @usuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios y PIN'**
+  String get usuarios;
+
+  /// No description provided for @nuevoCajero.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo Cajero'**
+  String get nuevoCajero;
+
+  /// No description provided for @miPin.
+  ///
+  /// In es, this message translates to:
+  /// **'Mi PIN'**
+  String get miPin;
+
+  /// No description provided for @cajero.
+  ///
+  /// In es, this message translates to:
+  /// **'Cajero'**
+  String get cajero;
+
+  /// No description provided for @dueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Dueño'**
+  String get dueno;
+
+  /// No description provided for @sinPin.
+  ///
+  /// In es, this message translates to:
+  /// **'sin PIN'**
+  String get sinPin;
+
+  /// No description provided for @pin.
+  ///
+  /// In es, this message translates to:
+  /// **'PIN'**
+  String get pin;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

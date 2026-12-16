@@ -107,4 +107,6 @@ abstract interface class ApiPos {
   Future<Object?> getCaja(String ruta);
 
   Future<Object?> postCaja(String ruta, Object? cuerpo);
+
+  Future<Object?> putCaja(String ruta, Object? cuerpo);
 }

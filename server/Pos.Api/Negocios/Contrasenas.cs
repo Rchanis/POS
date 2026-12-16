@@ -7,11 +7,21 @@ public static class Contrasenas
 {
     private const int Iteraciones = 100_000;
 
-    public static string Hash(string contrasena)
+    /// <summary>
+    /// Menos iteraciones para el PIN: la Caja lo verifica sin conexión en celulares baratos. El PIN de 4 dígitos
+    /// lo protege sobre todo el bloqueo tras 5 intentos; el hash evita que viaje o se guarde en claro.
+    /// </summary>
+    private const int IteracionesPin = 20_000;
+
+    public static string Hash(string contrasena) => Hash(contrasena, Iteraciones);
+
+    public static string HashPin(string pin) => Hash(pin, IteracionesPin);
+
+    private static string Hash(string secreto, int iteraciones)
     {
         var sal = RandomNumberGenerator.GetBytes(16);
-        var hash = Rfc2898DeriveBytes.Pbkdf2(contrasena, sal, Iteraciones, HashAlgorithmName.SHA256, 32);
-        return $"{Iteraciones}.{Convert.ToBase64String(sal)}.{Convert.ToBase64String(hash)}";
+        var hash = Rfc2898DeriveBytes.Pbkdf2(secreto, sal, iteraciones, HashAlgorithmName.SHA256, 32);
+        return $"{iteraciones}.{Convert.ToBase64String(sal)}.{Convert.ToBase64String(hash)}";
     }
 
     public static bool Verificar(string contrasena, string? guardado)

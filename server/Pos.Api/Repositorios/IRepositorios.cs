@@ -34,6 +34,8 @@ public interface IUsuarios
     Task Crear(Usuario usuario);
     Task<Usuario?> BuscarPorCorreo(string correo);
     Task<Usuario?> Obtener(Guid id);
+    Task<IReadOnlyList<Usuario>> Todos(Guid negocioId);
+    Task Actualizar(Usuario usuario);
 }
 
 public interface ISesiones

@@ -343,5 +343,44 @@
   "movimientoEntrada": "Entrada",
   "movimientoVenta": "Venta",
   "historial": "Historial",
-  "llevaExistencias": "Llevar Existencias (apágalo para comida preparada o servicios)"
+  "llevaExistencias": "Llevar Existencias (apágalo para comida preparada o servicios)",
+  "quienEres": "¿Quién eres?",
+  "otro": "Otro",
+  "pinIncorrecto": "{n, plural, =1{PIN incorrecto. Te queda 1 intento.} other{PIN incorrecto. Te quedan {n} intentos.}}",
+  "@pinIncorrecto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usuarioBloqueado": "Demasiados intentos. Prueba de nuevo a las {hora}.",
+  "@usuarioBloqueado": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "primerInicioPideInternet": "La primera vez que entras en esta Caja se necesita internet.",
+  "cambiarUsuarioDe": "Cambiar Usuario ({nombre})",
+  "@cambiarUsuarioDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cambiarMiPin": "Cambiar mi PIN",
+  "pinActual": "PIN actual",
+  "pinNuevo": "PIN nuevo",
+  "pinCambiado": "PIN cambiado.",
+  "pinDeCuatroDigitos": "El PIN debe tener 4 dígitos.",
+  "usuarios": "Usuarios y PIN",
+  "nuevoCajero": "Nuevo Cajero",
+  "miPin": "Mi PIN",
+  "cajero": "Cajero",
+  "dueno": "Dueño",
+  "sinPin": "sin PIN",
+  "pin": "PIN"
 }

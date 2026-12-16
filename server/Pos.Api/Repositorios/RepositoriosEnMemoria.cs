@@ -65,6 +65,15 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
 
     Task<Usuario?> IUsuarios.Obtener(Guid id) => Task.FromResult(_usuarios.GetValueOrDefault(id));
 
+    Task<IReadOnlyList<Usuario>> IUsuarios.Todos(Guid negocioId) =>
+        Task.FromResult<IReadOnlyList<Usuario>>(_usuarios.Values.Where(u => u.NegocioId == negocioId).OrderBy(u => u.Nombre).ToList());
+
+    Task IUsuarios.Actualizar(Usuario usuario)
+    {
+        _usuarios[usuario.Id] = usuario;
+        return Task.CompletedTask;
+    }
+
     Task ISesiones.Crear(Sesion sesion)
     {
         _sesiones[sesion.Token] = sesion;

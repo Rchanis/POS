@@ -593,4 +593,71 @@ class TextosEs extends Textos {
   @override
   String get llevaExistencias =>
       'Llevar Existencias (apágalo para comida preparada o servicios)';
+
+  @override
+  String get quienEres => '¿Quién eres?';
+
+  @override
+  String get otro => 'Otro';
+
+  @override
+  String pinIncorrecto(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'PIN incorrecto. Te quedan $n intentos.',
+      one: 'PIN incorrecto. Te queda 1 intento.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String usuarioBloqueado(String hora) {
+    return 'Demasiados intentos. Prueba de nuevo a las $hora.';
+  }
+
+  @override
+  String get primerInicioPideInternet =>
+      'La primera vez que entras en esta Caja se necesita internet.';
+
+  @override
+  String cambiarUsuarioDe(String nombre) {
+    return 'Cambiar Usuario ($nombre)';
+  }
+
+  @override
+  String get cambiarMiPin => 'Cambiar mi PIN';
+
+  @override
+  String get pinActual => 'PIN actual';
+
+  @override
+  String get pinNuevo => 'PIN nuevo';
+
+  @override
+  String get pinCambiado => 'PIN cambiado.';
+
+  @override
+  String get pinDeCuatroDigitos => 'El PIN debe tener 4 dígitos.';
+
+  @override
+  String get usuarios => 'Usuarios y PIN';
+
+  @override
+  String get nuevoCajero => 'Nuevo Cajero';
+
+  @override
+  String get miPin => 'Mi PIN';
+
+  @override
+  String get cajero => 'Cajero';
+
+  @override
+  String get dueno => 'Dueño';
+
+  @override
+  String get sinPin => 'sin PIN';
+
+  @override
+  String get pin => 'PIN';
 }

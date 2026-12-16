@@ -47,6 +47,7 @@ internal static class Esquema
         Coleccion("unidades"),
         Coleccion("categorias"),
         Coleccion("movimientos") + Coleccion("entradas"),
+        "ALTER TABLE usuarios ADD COLUMN hash_pin VARCHAR(500); ALTER TABLE usuarios ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE;",
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

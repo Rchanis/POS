@@ -56,6 +56,25 @@ public abstract class BateriaRepositorios
     }
 
     [Fact]
+    public async Task Un_cajero_sin_correo_guarda_su_pin_y_se_desactiva()
+    {
+        var repos = Crear();
+        var negocio = new Negocio(Guid.NewGuid(), "Tienda");
+        var otro = new Negocio(Guid.NewGuid(), "Otra tienda");
+        await repos.Negocios.Crear(negocio);
+        await repos.Negocios.Crear(otro);
+        var cajero = new Usuario(Guid.NewGuid(), negocio.Id, "Luis", null, null, Rol.Cajero) { HashPin = "pin" };
+        await repos.Usuarios.Crear(cajero);
+        await repos.Usuarios.Crear(new Usuario(Guid.NewGuid(), otro.Id, "Ana", null, null, Rol.Cajero));
+
+        await repos.Usuarios.Actualizar(cajero with { HashPin = "otro", Activo = false });
+
+        var guardado = Assert.Single(await repos.Usuarios.Todos(negocio.Id));
+        Assert.Equal(cajero with { HashPin = "otro", Activo = false }, guardado);
+        Assert.Equal(guardado, await repos.Usuarios.Obtener(cajero.Id));
+    }
+
+    [Fact]
     public async Task Guarda_y_lee_una_sesion()
     {
         var repos = Crear();

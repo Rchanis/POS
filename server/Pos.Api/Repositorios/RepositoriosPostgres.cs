@@ -71,23 +71,41 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
                 Configuracion = l.IsDBNull(4) ? new Configuracion() : Json.Leer<Configuracion>(l.GetString(4)),
             }, ("id", id));
 
+    private const string ColumnasUsuario = "id, negocio_id, nombre, correo, hash_contrasena, rol, hash_pin, activo";
+
+    private static Usuario LeerUsuario(NpgsqlDataReader l) =>
+        new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.IsDBNull(3) ? null : l.GetString(3), l.IsDBNull(4) ? null : l.GetString(4),
+            Enum.Parse<Rol>(l.GetString(5)))
+        {
+            HashPin = l.IsDBNull(6) ? null : l.GetString(6),
+            Activo = l.GetBoolean(7),
+        };
+
+    private static (string, object?)[] ParametrosDe(Usuario u) =>
+    [
+        ("id", u.Id), ("negocio", u.NegocioId), ("nombre", u.Nombre), ("correo", u.Correo), ("hash", u.HashContrasena),
+        ("rol", u.Rol.ToString()), ("pin", u.HashPin), ("activo", u.Activo),
+    ];
+
     async Task IUsuarios.Crear(Usuario u) =>
         await Ejecutar(
-            "INSERT INTO usuarios (id, negocio_id, nombre, correo, hash_contrasena, rol) VALUES (@id, @negocio, @nombre, @correo, @hash, @rol)",
-            ("id", u.Id), ("negocio", u.NegocioId), ("nombre", u.Nombre), ("correo", u.Correo),
-            ("hash", u.HashContrasena), ("rol", u.Rol.ToString()));
+            $"INSERT INTO usuarios ({ColumnasUsuario}) VALUES (@id, @negocio, @nombre, @correo, @hash, @rol, @pin, @activo)",
+            ParametrosDe(u));
+
+    async Task IUsuarios.Actualizar(Usuario u) =>
+        await Ejecutar(
+            "UPDATE usuarios SET nombre = @nombre, correo = @correo, hash_contrasena = @hash, rol = @rol, hash_pin = @pin, activo = @activo " +
+            "WHERE id = @id AND negocio_id = @negocio",
+            ParametrosDe(u));
 
     async Task<Usuario?> IUsuarios.BuscarPorCorreo(string correo) =>
-        await Uno(
-            "SELECT id, negocio_id, nombre, correo, hash_contrasena, rol FROM usuarios WHERE LOWER(correo) = LOWER(@correo)",
-            l => new Usuario(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), Enum.Parse<Rol>(l.GetString(5))),
-            ("correo", correo));
+        await Uno($"SELECT {ColumnasUsuario} FROM usuarios WHERE LOWER(correo) = LOWER(@correo)", LeerUsuario, ("correo", correo));
 
     async Task<Usuario?> IUsuarios.Obtener(Guid id) =>
-        await Uno(
-            "SELECT id, negocio_id, nombre, correo, hash_contrasena, rol FROM usuarios WHERE id = @id",
-            l => new Usuario(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), Enum.Parse<Rol>(l.GetString(5))),
-            ("id", id));
+        await Uno($"SELECT {ColumnasUsuario} FROM usuarios WHERE id = @id", LeerUsuario, ("id", id));
+
+    async Task<IReadOnlyList<Usuario>> IUsuarios.Todos(Guid negocioId) =>
+        await Varios($"SELECT {ColumnasUsuario} FROM usuarios WHERE negocio_id = @negocio ORDER BY nombre", LeerUsuario, ("negocio", negocioId));
 
     async Task ISesiones.Crear(Sesion s) =>
         await Ejecutar("INSERT INTO sesiones (token, usuario_id, negocio_id, rol) VALUES (@token, @usuario, @negocio, @rol)",
@@ -109,6 +127,15 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         await using var comando = Comando(sql, parametros);
         await using var lector = await comando.ExecuteReaderAsync();
         return await lector.ReadAsync() ? leer(lector) : null;
+    }
+
+    private async Task<IReadOnlyList<T>> Varios<T>(string sql, Func<NpgsqlDataReader, T> leer, params (string Nombre, object? Valor)[] parametros)
+    {
+        await using var comando = Comando(sql, parametros);
+        await using var lector = await comando.ExecuteReaderAsync();
+        var filas = new List<T>();
+        while (await lector.ReadAsync()) filas.Add(leer(lector));
+        return filas;
     }
 
     private NpgsqlCommand Comando(string sql, (string Nombre, object? Valor)[] parametros)

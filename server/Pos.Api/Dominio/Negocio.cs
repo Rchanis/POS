@@ -43,7 +43,14 @@ public enum Rol
 }
 
 /// <summary>Persona que entra en nombre de un Negocio, como Dueño o Cajero.</summary>
-public sealed record Usuario(Guid Id, Guid NegocioId, string Nombre, string Correo, string HashContrasena, Rol Rol);
+/// <summary>Un Usuario del Negocio. El Cajero no tiene correo ni contraseña: entra a la Caja con su PIN.</summary>
+public sealed record Usuario(Guid Id, Guid NegocioId, string Nombre, string? Correo, string? HashContrasena, Rol Rol)
+{
+    /// <summary>Hash del PIN de 4 dígitos (PBKDF2 con sal); la Caja lo baja para verificar sin conexión.</summary>
+    public string? HashPin { get; init; }
+
+    public bool Activo { get; init; } = true;
+}
 
 /// <summary>Sesión abierta por un Usuario; el token viaja como Bearer.</summary>
 public sealed record Sesion(string Token, Guid UsuarioId, Guid NegocioId, Rol Rol);
