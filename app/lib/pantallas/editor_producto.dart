@@ -44,7 +44,7 @@ class _EditorProductoState extends State<EditorProducto> {
   late final _codigo = TextEditingController(text: widget.producto?.codigo);
   late Unidad? _unidadBase = widget.producto?.unidadBase;
   late bool _precioAlVender = widget.producto?.precioAlVender ?? false;
-  late final _sugerido = TextEditingController(text: widget.producto?.precioSugerido?.quetzales.toStringAsFixed(2));
+  late final _precioSugerido = TextEditingController(text: widget.producto?.precioSugerido?.quetzales.toStringAsFixed(2));
   late final _presentaciones = [
     for (final p in widget.producto?.presentaciones ?? const <Presentacion>[])
       _FilaPresentacion(
@@ -176,7 +176,7 @@ class _EditorProductoState extends State<EditorProducto> {
         'unidadBase': _unidadBase!.codigo,
         'precio': _precioBase?.quetzales,
         'precioAlVender': _precioAlVender,
-        'precioSugerido': _precioAlVender ? Dinero.leer(_sugerido.text)?.quetzales : null,
+        'precioSugerido': _precioAlVender ? Dinero.leer(_precioSugerido.text)?.quetzales : null,
         'codigo': _codigo.text.trim(),
         'presentaciones': [
           for (final f in _presentaciones)
@@ -257,7 +257,7 @@ class _EditorProductoState extends State<EditorProducto> {
         ),
         if (_precioAlVender)
           SizedBox(width: 220, child: TextField(
-            controller: _sugerido,
+            controller: _precioSugerido,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: t.precioSugerido, prefixText: 'Q'),
           )),
