@@ -24,6 +24,8 @@ import 'reportes.dart';
 import 'resumen_diario.dart';
 import 'usuarios.dart';
 import 'ventas.dart';
+import '../caja/motor_caja.dart';
+import 'aviso_estado_de_pago.dart';
 
 /// Inicio del Usuario: el nombre de su Negocio y lo que puede hacer en este dispositivo.
 class PantallaInicio extends StatelessWidget {
@@ -76,6 +78,13 @@ class PantallaInicio extends StatelessWidget {
         children: [
           Text(t.hola(motor?.usuario?.nombre ?? aplicacion.sesion?.nombre ?? ''), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
+          FutureBuilder(
+            future: aplicacion.estadoDePago(),
+            builder: (context, estado) => AvisoEstadoDePago(
+              estado: estado.data?.$1 ?? EstadoDePago.normal,
+              diasParaSoloConsulta: estado.data?.$2,
+            ),
+          ),
           if (esDueno) TarjetaPrimerosPasos(aplicacion: aplicacion),
           if (dispositivo == null && esDueno)
             Card(

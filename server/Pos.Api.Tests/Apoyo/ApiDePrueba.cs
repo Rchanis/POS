@@ -17,9 +17,12 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
 {
     private readonly string _base;
     private readonly string? _conexion;
+    private readonly (string Clave, string Valor)[] _ajustes;
 
-    public ApiDePrueba(string @base)
+    /// <summary>Con <paramref name="ajustes"/> se cambian parámetros de la configuración (por ejemplo, los días de gracia).</summary>
+    public ApiDePrueba(string @base, params (string Clave, string Valor)[] ajustes)
     {
+        _ajustes = ajustes;
         _base = @base;
         _conexion = @base == Bases.Postgres ? Bases.NuevoEsquemaPostgres() : null;
     }
@@ -30,6 +33,8 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
         builder.UseSetting("Soporte:Clave", ClaveDeSoporte);
         // El envío del Resumen diario lo dispara cada prueba, no un temporizador.
         builder.UseSetting("ResumenDiario:Automatico", "false");
+        builder.UseSetting("EstadoDePago:Automatico", "false");
+        foreach (var (clave, valor) in _ajustes) builder.UseSetting(clave, valor);
         if (_conexion is not null) builder.UseSetting("ConnectionStrings:Pos", _conexion);
         builder.ConfigureServices(servicios =>
         {

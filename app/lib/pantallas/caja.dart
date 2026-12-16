@@ -22,6 +22,7 @@ import 'hoja_forma_de_venta.dart';
 import 'receptor.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
+import 'aviso_estado_de_pago.dart';
 
 /// La pantalla de caja: Productos con buscador y la Venta en curso. Funciona sin conexión.
 ///
@@ -45,6 +46,8 @@ class _PantallaCajaState extends State<PantallaCaja> {
   String _busqueda = '';
   bool _conectado = true;
   int? _pendientesViejas;
+  EstadoDePago _estadoDePago = EstadoDePago.normal;
+  int? _diasParaSoloConsulta;
 
   MotorCaja get _motor => widget.motor;
 
@@ -70,8 +73,11 @@ class _PantallaCajaState extends State<PantallaCaja> {
     final categorias = await _motor.categorias();
     final diseno = await _motor.diseno();
     final desdeAyer = await _motor.turnoDesdeAyer();
+    final config = await _motor.configuracion();
     if (mounted) {
       setState(() {
+        _estadoDePago = config?.estadoDePago ?? EstadoDePago.normal;
+        _diasParaSoloConsulta = config?.diasParaSoloConsulta;
         _turnoDesdeAyer = desdeAyer;
         _productos = productos;
         _categorias = categorias;
@@ -161,6 +167,9 @@ class _PantallaCajaState extends State<PantallaCaja> {
         await _motor.abrirTurno(fondo);
       } on TurnoYaAbierto {
         // Otro toque lo abrió primero; seguimos.
+      } on NegocioEnSoloConsulta {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.soloConsultaNoVende)));
+        return;
       }
       await agregar();
     }
@@ -354,6 +363,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
         ),
       ]),
       body: Column(children: [
+        AvisoEstadoDePago(estado: _estadoDePago, diasParaSoloConsulta: _diasParaSoloConsulta),
         if (!_conectado)
           MaterialBanner(
             content: Text(t.sinConexionAviso),
@@ -547,6 +557,8 @@ class _DialogoCobroState extends State<DialogoCobro> {
       if (autorizacion != null) await _intentarCobro(pagos, sobreLimite: autorizacion);
     } on GuiaPendiente {
       setState(() => _error = t.guiaPendienteVender);
+    } on NegocioEnSoloConsulta {
+      setState(() => _error = t.soloConsultaNoVende);
     } on PagoInsuficiente catch (e) {
       setState(() => _error = t.faltaMonto(formatoQuetzales(e.falta)));
     } on FaltaComprobante catch (e) {

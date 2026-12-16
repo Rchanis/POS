@@ -2986,6 +2986,24 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Un Excel con una hoja por tema, para tu propio respaldo.'**
   String get exportarTodoAyuda;
+
+  /// No description provided for @pagoEnGracia.
+  ///
+  /// In es, this message translates to:
+  /// **'El pago del Negocio venció. En {dias} días pasa a Solo consulta: se podrá ver y exportar, pero no vender.'**
+  String pagoEnGracia(int dias);
+
+  /// No description provided for @pagoSoloConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'El Negocio está en Solo consulta porque venció el pago: se puede ver y exportar, pero no vender ni abrir Turno. Al pagar vuelve todo.'**
+  String get pagoSoloConsulta;
+
+  /// No description provided for @soloConsultaNoVende.
+  ///
+  /// In es, this message translates to:
+  /// **'El Negocio está en Solo consulta: no se puede vender ni abrir Turno hasta que se pague.'**
+  String get soloConsultaNoVende;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

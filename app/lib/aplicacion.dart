@@ -31,6 +31,8 @@ class Aplicacion extends ChangeNotifier {
   MotorCaja? _motor;
   Timer? _reloj;
   EstadoGuia? _guia;
+  EstadoDePago _estadoDePago = EstadoDePago.normal;
+  int? _diasParaSoloConsulta;
 
   /// Cada cuánto la Caja intenta sincronizar sola, para subir lo pendiente cuando vuelve la conexión.
   static const cadaCuantoSincronizar = Duration(minutes: 1);
@@ -44,6 +46,20 @@ class Aplicacion extends ChangeNotifier {
 
   /// El Dueño sigue la Guía de inicio antes que nada.
   bool get enGuia => _sesion != null && (_guia?.terminada == false);
+
+  /// En qué etapa está el pago del Negocio y, en gracia, cuántos días faltan para Solo consulta.
+  /// Con sesión lo dice el servidor; en una Caja sin sesión, lo último que bajó la Caja.
+  Future<(EstadoDePago, int?)> estadoDePago() async {
+    if (_sesion != null) return (_estadoDePago, _diasParaSoloConsulta);
+    final config = await _motor?.configuracion();
+    return (config?.estadoDePago ?? EstadoDePago.normal, config?.diasParaSoloConsulta);
+  }
+
+  void _leerNegocio(Map<String, Object?> negocio) {
+    _nombreNegocio = negocio['nombre'] as String;
+    _estadoDePago = EstadoDePago.deCodigo(negocio['estadoDePago'] as String?);
+    _diasParaSoloConsulta = negocio['diasParaSoloConsulta'] as int?;
+  }
 
   /// El motor de la Caja, si este dispositivo es Caja y hay un Usuario.
   MotorCaja? get motor => _motor;
@@ -111,7 +127,7 @@ class Aplicacion extends ChangeNotifier {
     api.usarSesion(sesion);
     final negocio = await api.get('') as Map<String, Object?>;
     _sesion = sesion;
-    _nombreNegocio = negocio['nombre'] as String;
+    _leerNegocio(negocio);
     await base.guardar('app', 'sesion', {'sesion': sesion.aJson(), 'nombreNegocio': _nombreNegocio});
     _armarMotor();
     await recargarGuia();
@@ -122,7 +138,7 @@ class Aplicacion extends ChangeNotifier {
   /// Vuelve a leer el nombre del Negocio, por ejemplo después de cambiarlo en la Guía de inicio.
   Future<void> recargarNegocio() async {
     final negocio = await api.get('') as Map<String, Object?>;
-    _nombreNegocio = negocio['nombre'] as String;
+    _leerNegocio(negocio);
     await base.guardar('app', 'sesion', {'sesion': _sesion!.aJson(), 'nombreNegocio': _nombreNegocio});
     notifyListeners();
   }

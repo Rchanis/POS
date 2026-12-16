@@ -86,7 +86,8 @@ public static class RutasDeSoporte
             var pago = new PagoDelNegocio(hasta, pedido.Monto, Limpio(pedido.Nota), reloj.GetUtcNow());
             await repos.Negocios.Actualizar(negocio with
             {
-                Soporte = negocio.Soporte with { PagadoHasta = hasta, Pagos = [.. negocio.Soporte.Pagos, pago] },
+                // Pagar en gracia o Solo consulta vuelve a normal con todo; los avisos empiezan de nuevo.
+                Soporte = negocio.Soporte with { PagadoHasta = hasta, Pagos = [.. negocio.Soporte.Pagos, pago], AvisosDePago = [], DatosBorradosEn = null },
             });
             return Results.NoContent();
         });

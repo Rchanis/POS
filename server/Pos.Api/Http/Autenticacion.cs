@@ -22,6 +22,15 @@ public static class Autenticacion
             var negocioId = Guid.Parse((string)http.Request.RouteValues["negocioId"]!);
             if (negocioId != sesion.NegocioId) return Errores.Prohibido();
             http.Items[Clave] = sesion;
+            // En Solo consulta se ve y se exporta, pero no se cambia nada (las Cajas suben por su propio grupo).
+            if (!HttpMethods.IsGet(http.Request.Method) && !http.Request.Path.Value!.EndsWith("/notificaciones/registro"))
+            {
+                var negocio = await http.RequestServices.GetRequiredService<IRepositorios>().Negocios.Obtener(negocioId);
+                var estado = negocio is null ? Negocios.EstadoDePago.Normal : http.RequestServices.GetRequiredService<Negocios.EstadosDePago>().De(negocio);
+                if (estado is Negocios.EstadoDePago.SoloConsulta or Negocios.EstadoDePago.Borrado)
+                    return Errores.Respuesta(StatusCodes.Status402PaymentRequired, "solo_consulta",
+                        "El pago del POS está vencido: el Negocio está en Solo consulta hasta que se pague.");
+            }
             return await siguiente(contexto);
         });
 

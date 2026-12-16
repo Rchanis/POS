@@ -1067,5 +1067,15 @@
     }
   },
   "exportarTodo": "Exportar toda la información",
-  "exportarTodoAyuda": "Un Excel con una hoja por tema, para tu propio respaldo."
+  "exportarTodoAyuda": "Un Excel con una hoja por tema, para tu propio respaldo.",
+  "pagoEnGracia": "El pago del Negocio venció. En {dias} días pasa a Solo consulta: se podrá ver y exportar, pero no vender.",
+  "@pagoEnGracia": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "pagoSoloConsulta": "El Negocio está en Solo consulta porque venció el pago: se puede ver y exportar, pero no vender ni abrir Turno. Al pagar vuelve todo.",
+  "soloConsultaNoVende": "El Negocio está en Solo consulta: no se puede vender ni abrir Turno hasta que se pague."
 }

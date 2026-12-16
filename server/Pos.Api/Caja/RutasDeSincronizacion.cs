@@ -20,7 +20,8 @@ public static class RutasDeSincronizacion
     {
         var caja = rutas.GrupoDeLaCaja();
 
-        caja.MapGet("/bajada", async (Guid negocioId, long? marca, int? pendientes, HttpContext http, IRepositorios repos, TimeProvider reloj) =>
+        caja.MapGet("/bajada", async (Guid negocioId, long? marca, int? pendientes, HttpContext http, IRepositorios repos, TimeProvider reloj,
+            EstadosDePago estados) =>
         {
             var desde = marca ?? 0;
             // La cola ya subió (la Caja sube antes de bajar): un dispositivo dado de baja borra sus datos.
@@ -36,7 +37,7 @@ public static class RutasDeSincronizacion
             var clientes = await repos.Clientes.CambiosDesde(negocioId, desde);
             return Results.Ok(new Bajada(
                 new[] { desde, productos.Marca, unidades.Marca, categorias.Marca, clientes.Marca }.Max(),
-                NegocioVista.De(negocio) with { GuiaPendiente = await RutasDeGuia.PendienteParaVender(repos, negocio) },
+                estados.Vista(negocio) with { GuiaPendiente = await RutasDeGuia.PendienteParaVender(repos, negocio) },
                 DispositivoVista.De(http.DispositivoActual()),
                 // El Costo es información del Dueño: no baja a la Caja.
                 productos.Documentos.Select(p => p with { Costo = null, UltimoCosto = null }).ToList(),

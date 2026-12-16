@@ -13,6 +13,11 @@ class GuiaPendiente implements Exception {
   const GuiaPendiente();
 }
 
+/// El pago del Negocio venció hace más de los días de gracia: se ve y se exporta, pero no se vende ni se abre Turno.
+class NegocioEnSoloConsulta implements Exception {
+  const NegocioEnSoloConsulta();
+}
+
 /// La Caja ya tiene un Turno abierto.
 class TurnoYaAbierto implements Exception {
   const TurnoYaAbierto();

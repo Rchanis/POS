@@ -30,6 +30,10 @@ class ApiFalsa implements ApiPos {
   bool limiteFiadoBloquea = false;
   bool guiaPendiente = false;
 
+  /// El estado de pago del Negocio como lo manda el servidor ("Normal", "Gracia", "SoloConsulta").
+  String estadoDePago = 'Normal';
+  int? diasParaSoloConsulta;
+
   /// Los dispositivos que se registraron para el Resumen diario.
   final registrosPush = <Map<String, Object?>>[];
 
@@ -196,7 +200,7 @@ class ApiFalsa implements ApiPos {
       final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
       return {
         'marca': cambios.isEmpty ? desde : cambios.last.marca,
-        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen, 'datosFiscales': datosFiscales, 'metodosPago': metodosPago, 'altaRapidaAlVender': altaRapidaAlVender, 'limiteFiadoBloquea': limiteFiadoBloquea, 'guiaPendiente': guiaPendiente},
+        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen, 'datosFiscales': datosFiscales, 'metodosPago': metodosPago, 'altaRapidaAlVender': altaRapidaAlVender, 'limiteFiadoBloquea': limiteFiadoBloquea, 'guiaPendiente': guiaPendiente, 'estadoDePago': estadoDePago, 'diasParaSoloConsulta': diasParaSoloConsulta},
         'dispositivo': {
           'id': dispositivo.id,
           'tipo': dispositivo.tipo,

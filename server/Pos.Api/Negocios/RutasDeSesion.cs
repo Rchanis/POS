@@ -11,7 +11,8 @@ public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId,
 
 public sealed record NegocioVista(
     Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago, bool AltaRapidaAlVender,
-    bool LimiteFiadoBloquea, int DiasAvisoDevolucion = 30, bool GuiaPendiente = false)
+    bool LimiteFiadoBloquea, int DiasAvisoDevolucion = 30, bool GuiaPendiente = false,
+    EstadoDePago EstadoDePago = EstadoDePago.Normal, DateOnly? PagadoHasta = null, int? DiasParaSoloConsulta = null)
 {
     public static NegocioVista De(Negocio n) =>
         new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago, n.Configuracion.AltaRapidaAlVender,
@@ -37,10 +38,10 @@ public static class RutasDeSesion
             return Results.Ok(await RutasDeCuentas.AbrirSesion(repos, correo, reloj, usuario, pedido.Instalacion));
         });
 
-        rutas.GrupoDelNegocio().MapGet("", async (Guid negocioId, IRepositorios repos) =>
+        rutas.GrupoDelNegocio().MapGet("", async (Guid negocioId, IRepositorios repos, EstadosDePago estados) =>
         {
             var negocio = await repos.Negocios.Obtener(negocioId);
-            return negocio is null ? Errores.NoEncontrado("el Negocio") : Results.Ok(NegocioVista.De(negocio));
+            return negocio is null ? Errores.NoEncontrado("el Negocio") : Results.Ok(estados.Vista(negocio));
         });
 
         rutas.GrupoDelNegocio().MapPut("/ajustes", async (Guid negocioId, PedidoAjustes pedido, IRepositorios repos) =>

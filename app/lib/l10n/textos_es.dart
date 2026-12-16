@@ -1717,4 +1717,17 @@ class TextosEs extends Textos {
   @override
   String get exportarTodoAyuda =>
       'Un Excel con una hoja por tema, para tu propio respaldo.';
+
+  @override
+  String pagoEnGracia(int dias) {
+    return 'El pago del Negocio venció. En $dias días pasa a Solo consulta: se podrá ver y exportar, pero no vender.';
+  }
+
+  @override
+  String get pagoSoloConsulta =>
+      'El Negocio está en Solo consulta porque venció el pago: se puede ver y exportar, pero no vender ni abrir Turno. Al pagar vuelve todo.';
+
+  @override
+  String get soloConsultaNoVende =>
+      'El Negocio está en Solo consulta: no se puede vender ni abrir Turno hasta que se pague.';
 }

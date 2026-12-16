@@ -77,6 +77,25 @@ class DatosFiscales {
       };
 }
 
+/// En qué etapa está el pago del Negocio. Borrado se trata como Solo consulta.
+enum EstadoDePago {
+  normal('Normal'),
+  gracia('Gracia'),
+  soloConsulta('SoloConsulta');
+
+  const EstadoDePago(this.codigo);
+
+  final String codigo;
+
+  static EstadoDePago deCodigo(String? codigo) => switch (codigo) {
+        'Gracia' => gracia,
+        'SoloConsulta' || 'Borrado' => soloConsulta,
+        _ => normal,
+      };
+
+  bool get vende => this != soloConsulta;
+}
+
 /// La configuración que la Caja bajó del servidor.
 class ConfiguracionCaja {
   const ConfiguracionCaja({
@@ -90,6 +109,8 @@ class ConfiguracionCaja {
     this.limiteFiadoBloquea = false,
     this.diasAvisoDevolucion = 30,
     this.guiaPendiente = false,
+    this.estadoDePago = EstadoDePago.normal,
+    this.diasParaSoloConsulta,
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -105,7 +126,15 @@ class ConfiguracionCaja {
         limiteFiadoBloquea: j['limiteFiadoBloquea'] as bool? ?? false,
         diasAvisoDevolucion: j['diasAvisoDevolucion'] as int? ?? 30,
         guiaPendiente: j['guiaPendiente'] as bool? ?? false,
+        estadoDePago: EstadoDePago.deCodigo(j['estadoDePago'] as String?),
+        diasParaSoloConsulta: j['diasParaSoloConsulta'] as int?,
       );
+
+  /// En gracia se vende con aviso; en Solo consulta no se vende ni se abre Turno.
+  final EstadoDePago estadoDePago;
+
+  /// En gracia: los días que faltan para pasar a Solo consulta.
+  final int? diasParaSoloConsulta;
 
   /// Al Dueño le falta un paso obligatorio de la Guía de inicio: no se vende en ningún dispositivo.
   final bool guiaPendiente;
@@ -144,6 +173,8 @@ class ConfiguracionCaja {
         'limiteFiadoBloquea': limiteFiadoBloquea,
         'diasAvisoDevolucion': diasAvisoDevolucion,
         'guiaPendiente': guiaPendiente,
+        'estadoDePago': estadoDePago.codigo,
+        'diasParaSoloConsulta': diasParaSoloConsulta,
       };
 }
 
@@ -361,6 +392,8 @@ class MotorCaja {
         limiteFiadoBloquea: negocio['limiteFiadoBloquea'] as bool? ?? false,
         diasAvisoDevolucion: negocio['diasAvisoDevolucion'] as int? ?? 30,
         guiaPendiente: negocio['guiaPendiente'] as bool? ?? false,
+        estadoDePago: EstadoDePago.deCodigo(negocio['estadoDePago'] as String?),
+        diasParaSoloConsulta: negocio['diasParaSoloConsulta'] as int?,
       ).aJson()),
       Guardar(_caja, 'usuarios', {'usuarios': bajada['usuarios'] ?? const []}),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
@@ -578,6 +611,7 @@ class MotorCaja {
   /// Abre el Turno con su Fondo inicial (puede ser Q0). La apertura sube por la cola.
   Future<Turno> abrirTurno(Dinero fondoInicial) => _enOrden(() async {
         if (await turnoAbierto() != null) throw const TurnoYaAbierto();
+        if ((await configuracion())?.estadoDePago.vende == false) throw const NegocioEnSoloConsulta();
         final propuesto = await fondoPropuesto();
         final turno = Turno({
           'id': _uuid.v4(),
@@ -891,6 +925,7 @@ class MotorCaja {
         if (lineas.isEmpty) throw const VentaVacia();
         final config = (await configuracion())!;
         if (config.guiaPendiente) throw const GuiaPendiente();
+        if (!config.estadoDePago.vende) throw const NegocioEnSoloConsulta();
         final total = ventaEnCurso.total;
         _validarPagos(pagos, config, total);
         final pagado = pagos.fold(Dinero.cero, (s, p) => s + p.monto);

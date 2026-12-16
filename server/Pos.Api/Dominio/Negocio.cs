@@ -21,6 +21,12 @@ public sealed record DatosDeSoporte
     public DateOnly? PagadoHasta { get; init; }
     public List<PagoDelNegocio> Pagos { get; init; } = [];
     public DateTimeOffset? CreadoEn { get; init; }
+
+    /// <summary>Los avisos de pago vencido ya mandados (por días: 60, 85); se limpian al pagar.</summary>
+    public List<int> AvisosDePago { get; init; } = [];
+
+    /// <summary>Cuándo se borraron los datos por falta de pago.</summary>
+    public DateTimeOffset? DatosBorradosEn { get; init; }
 }
 
 public sealed record PagoDelNegocio(DateOnly PagadoHasta, decimal? Monto, string? Nota, DateTimeOffset Fecha);

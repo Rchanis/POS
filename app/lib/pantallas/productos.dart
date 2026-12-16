@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_pos.dart';
 import '../catalogo/catalogo_remoto.dart';
 import '../catalogo/inventario_remoto.dart';
+import '../caja/venta.dart' show NegocioEnSoloConsulta;
 import '../catalogo/producto.dart';
 import '../formato.dart';
 import '../catalogo/importacion.dart';
@@ -15,6 +16,7 @@ import 'entrada.dart';
 /// Mensaje claro para un error de una acción que pide conexión.
 String mensajeDeError(Textos t, Object error) => switch (error) {
       SinConexion() => t.necesitaInternet,
+      NegocioEnSoloConsulta() => t.soloConsultaNoVende,
       ErrorApi(:final mensaje) => mensaje,
       _ => t.errorInesperado(error.toString()),
     };
