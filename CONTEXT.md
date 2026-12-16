@@ -19,8 +19,12 @@ Usuario con control total del Negocio, incluidos costos, configuración y anulac
 _Avoid_: Admin, administrador
 
 **Cajero**:
-Usuario que registra Ventas, sin acceso a costos ni a anular Ventas.
+Usuario que registra Ventas, sin acceso a costos; anula, devuelve o cambia precios solo con Autorización del Dueño.
 _Avoid_: Vendedor, operador
+
+**Autorización del Dueño**:
+Permiso que un Dueño da en el momento, con su PIN en la misma Caja, para que un Cajero haga una acción reservada al Dueño; queda registrado quién la pidió y quién la autorizó.
+_Avoid_: Aprobación, override, permiso de supervisor
 
 **Régimen**:
 Régimen del IVA del Negocio, General o Pequeño Contribuyente, que decide cómo se calcula y se muestra el impuesto.
@@ -39,6 +43,10 @@ _Avoid_: Cliente genérico, mostrador
 **Producto**:
 Algo que el Negocio vende y cuyas Existencias normalmente controla; puede marcarse para no llevar Existencias (un plato preparado, un servicio).
 _Avoid_: Artículo, ítem, SKU
+
+**Precio al vender**:
+Casilla de un Producto con la que el Cajero escribe el precio al agregarlo a la Venta, partiendo de un precio sugerido opcional, sin Autorización del Dueño.
+_Avoid_: Precio libre, precio abierto, producto de servicio
 
 **Unidad de medida**:
 La unidad en la que se expresa una Cantidad de un Producto: pieza, metro, kilo, libra, porción, etc.
@@ -67,7 +75,7 @@ _Avoid_: Unidades, piezas (cuando no lo son)
 ### Ventas y dinero
 
 **Caja**:
-Cada dispositivo registrado donde un Negocio vende, con su propia serie de números de Ticket (Caja 1, Caja 2).
+Cada dispositivo registrado donde un Negocio vende, con su propia serie de números de Ticket (Caja 1, Caja 2); un dispositivo donde el Dueño solo administra no es Caja.
 _Avoid_: Dispositivo, terminal, punto de venta
 
 **Diseño de caja**:

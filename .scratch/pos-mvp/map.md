@@ -39,6 +39,7 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 - [Corte de caja](issues/10-corte-de-caja.md): Turno por Caja con Fondo inicial; sin Turno no se vende. El Cajero abre y corta, también sin conexión. Efectivo contado a ciegas contra el esperado, con faltante o sobrante guardado; los demás métodos solo se totalizan; Abonos en su línea; lo fiado aparte. Entradas y Salidas de efectivo con motivo. Lo que se queda en la Caja pasa al siguiente Turno. Corte no editable, con nota del Dueño, y Ticket de corte imprimible.
 - [Prototipo: pantalla de caja y opciones de diseño](issues/07-prototipo-pantalla-caja.md): dos Diseños de caja que el Dueño elige por Caja, Botones con foto (con buscador y Escanear) y Lista con buscador; el lector de código funciona en ambos; el teclado de Cantidad o Monto queda en la hoja de Cantidad; Venta en curso a un lado en tablet y compu, abajo en celular; pocos ajustes por diseño.
 - [Anulaciones y devoluciones](issues/11-anulaciones-y-devoluciones.md): Anulación de la Venta entera solo mientras su Turno siga abierto; Devolución total o parcial sin plazo duro (aviso a los 30 días). Solo el Dueño, con conexión y motivo. Cada línea devuelta regresa a Existencias al Costo guardado o va a merma. Lo devuelto resta primero lo fiado; el resto por el mismo método o como Saldo a favor. La Devolución sale del Turno actual con Ticket de devolución. Aviso y pendiente en "Para facturar" si la Venta estaba facturada.
+- [Permisos de Dueño y Cajero](issues/12-permisos-dueno-cajero.md): dos roles fijos, varios Dueños posibles. El Cajero pide Autorización del Dueño (PIN del Dueño en la misma Caja, también sin conexión) para anular, devolver, pasar el Límite de Fiado bloqueado, activar el Fiado de un Cliente nuevo y cambiar un precio; lo demás del Dueño solo con su sesión. PIN de 4 dígitos con bloqueo tras 5 intentos. Dispositivo "Solo administrar" que no es Caja. Casilla "Precio al vender" para que el Cajero ponga el precio, con sugerido y nota en la línea.
 
 ## Not yet specified
 
@@ -56,3 +57,4 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 - Cobro automático de la suscripción (pasarela de pagos, planes de autoservicio).
 - Balanza conectada y gaveta de dinero.
 - Campos personalizados por Producto.
+- Aprobación a distancia desde el celular del Dueño: en el MVP la Autorización del Dueño es con su PIN en la misma Caja ([ticket 12](issues/12-permisos-dueno-cajero.md)).
