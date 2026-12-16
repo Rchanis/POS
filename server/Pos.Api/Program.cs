@@ -5,6 +5,7 @@ using Pos.Api.Clientes;
 using Pos.Api.Cuentas;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
+using Pos.Api.Soporte;
 using Pos.Api.Ventas;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -50,6 +51,7 @@ RutasDeInventario.Mapear(app);
 RutasDeConteos.Mapear(app);
 RutasDeProgramaciones.Mapear(app);
 RutasDeClientes.Mapear(app);
+RutasDeSoporte.Mapear(app);
 
 app.Run();
 

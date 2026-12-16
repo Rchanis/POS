@@ -50,17 +50,9 @@ public static class RutasDeCuentas
             // Siempre la misma respuesta: no delata qué correos tienen cuenta.
             var usuario = string.IsNullOrWhiteSpace(pedido.Correo) ? null : await repos.Usuarios.BuscarPorCorreo(pedido.Correo.Trim());
             if (usuario is { Activo: true, Correo: { } destino })
-            {
-                var id = Guid.NewGuid();
-                var (token, hash) = TokensDeDispositivo.Nuevo(usuario.NegocioId, id);
-                await repos.Recuperaciones.Guardar(usuario.NegocioId, new Recuperacion
-                {
-                    Id = id, UsuarioId = usuario.Id, HashSecreto = hash, ExpiraEn = reloj.GetUtcNow() + DuracionRecuperacion,
-                });
-                await correo.Enviar(destino, "Recupera tu contraseña del POS",
-                    $"Hola {usuario.Nombre}:\n\nPara poner una contraseña nueva abre este enlace (dura una hora):\n" +
-                    $"{Enlace(configuracion, "restablecer", token)}\n\nSi no lo pediste, ignora este correo.");
-            }
+                await EnviarEnlaceDeContrasena(repos, correo, configuracion, reloj, usuario, destino, DuracionRecuperacion,
+                    "Recupera tu contraseña del POS", "Para poner una contraseña nueva abre este enlace (dura una hora):",
+                    "Si no lo pediste, ignora este correo.");
             return Results.Accepted();
         });
 
@@ -148,6 +140,19 @@ public static class RutasDeCuentas
     /// <summary>Un id fijo por Usuario e instalación, para encontrar el acceso sin recorrer la colección.</summary>
     private static Guid IdDeAcceso(Guid usuarioId, string instalacion) =>
         new(MD5.HashData(Encoding.UTF8.GetBytes($"{usuarioId:N}:{instalacion}")));
+
+    /// <summary>Manda a <paramref name="destino"/> un enlace de un solo uso para poner contraseña.</summary>
+    public static async Task EnviarEnlaceDeContrasena(IRepositorios repos, ICorreo correo, IConfiguration configuracion, TimeProvider reloj,
+        Usuario usuario, string destino, TimeSpan duracion, string asunto, string antes, string despues)
+    {
+        var id = Guid.NewGuid();
+        var (token, hash) = TokensDeDispositivo.Nuevo(usuario.NegocioId, id);
+        await repos.Recuperaciones.Guardar(usuario.NegocioId, new Recuperacion
+        {
+            Id = id, UsuarioId = usuario.Id, HashSecreto = hash, ExpiraEn = reloj.GetUtcNow() + duracion,
+        });
+        await correo.Enviar(destino, asunto, $"Hola {usuario.Nombre}:\n\n{antes}\n{Enlace(configuracion, "restablecer", token)}\n\n{despues}");
+    }
 
     private static string Enlace(IConfiguration configuracion, string accion, string token) =>
         $"{(configuracion["App:Url"] ?? "pos://app").TrimEnd('/')}/{accion}?token={Uri.EscapeDataString(token)}";

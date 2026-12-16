@@ -27,6 +27,7 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("Repositorios", _base);
+        builder.UseSetting("Soporte:Clave", ClaveDeSoporte);
         if (_conexion is not null) builder.UseSetting("ConnectionStrings:Pos", _conexion);
         builder.ConfigureServices(servicios =>
         {
@@ -35,6 +36,8 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
             servicios.AddSingleton<TimeProvider>(Reloj);
         });
     }
+
+    public const string ClaveDeSoporte = "clave-de-soporte-de-prueba";
 
     /// <summary>El reloj de la API: sigue la hora real hasta que una prueba lo fija.</summary>
     public RelojDePrueba Reloj { get; } = new();

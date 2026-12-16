@@ -45,6 +45,7 @@ Sin esto el servidor funciona igual; solo faltan los correos reales y Entrar con
 | `Correo:Servidor`, `Correo:Puerto`, `Correo:Usuario`, `Correo:Contrasena`, `Correo:De` | SMTP para recuperar la contraseña, invitaciones de Dueño y avisos de dispositivo nuevo. Sin `Correo:Servidor` el correo queda en el registro del servidor. |
 | `Google:ClientIds` | Client ID de OAuth de la app (separados por coma) para verificar "Entrar con Google". Sin esto, `/sesiones/google` responde 501. |
 | `App:Url` | Inicio de los enlaces de los correos (por defecto `pos://app`). |
+| `Soporte:Clave` | Clave del panel interno de soporte (`/soporte/panel`); va en el encabezado `X-Clave-Soporte`. Sin ella el panel queda cerrado. |
 
 Se pasan como variables de entorno (`Correo__Servidor=…`) o en `appsettings.json`.
 

@@ -64,6 +64,8 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
 
     Task<Negocio?> INegocios.Obtener(Guid id) => Task.FromResult(_negocios.GetValueOrDefault(id));
 
+    Task<IReadOnlyList<Negocio>> INegocios.Todos() => Task.FromResult<IReadOnlyList<Negocio>>(_negocios.Values.OrderBy(n => n.Nombre).ToList());
+
     Task INegocios.Actualizar(Negocio negocio)
     {
         _negocios[negocio.Id] = negocio;

@@ -5,7 +5,25 @@ public sealed record Negocio(Guid Id, string Nombre, Regimen Regimen = Regimen.G
 {
     public DatosFiscales? DatosFiscales { get; init; }
     public Configuracion Configuracion { get; init; } = new();
+
+    /// <summary>Lo que lleva soporte: plan, pagos, teléfono del Dueño y DPI del titular para recuperar la cuenta.</summary>
+    public DatosDeSoporte Soporte { get; init; } = new();
 }
+
+public sealed record DatosDeSoporte
+{
+    public string? Plan { get; init; }
+    public string? TelefonoDueno { get; init; }
+
+    /// <summary>Solo dígitos.</summary>
+    public string? DpiTitular { get; init; }
+
+    public DateOnly? PagadoHasta { get; init; }
+    public List<PagoDelNegocio> Pagos { get; init; } = [];
+    public DateTimeOffset? CreadoEn { get; init; }
+}
+
+public sealed record PagoDelNegocio(DateOnly PagadoHasta, decimal? Monto, string? Nota, DateTimeOffset Fecha);
 
 /// <summary>La configuración del Negocio que baja a las Cajas.</summary>
 public sealed record Configuracion

@@ -57,6 +57,7 @@ internal static class Esquema
         Coleccion("avisos"),
         Coleccion("conteos"),
         Coleccion("programaciones"),
+        "ALTER TABLE negocios ADD COLUMN soporte TEXT;",
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

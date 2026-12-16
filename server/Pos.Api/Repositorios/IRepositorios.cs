@@ -35,6 +35,7 @@ public interface INegocios
     Task Crear(Negocio negocio);
     Task<Negocio?> Obtener(Guid id);
     Task Actualizar(Negocio negocio);
+    Task<IReadOnlyList<Negocio>> Todos();
 }
 
 public interface IUsuarios
