@@ -177,6 +177,10 @@ abstract final class Medidas {
   static double deBase(Cantidad enBase, double equivalencia) => enBase.milesimas / 1000 / equivalencia;
 
   /// "3 cajas y 12 lb": las unidades de almacén enteras y el resto en Unidad base.
+  /// Un Conteo en Unidad de almacén + base ("3 cajas y 5 pza"), en Unidad base.
+  static Cantidad contadoEnBase({double? enAlmacen, double? enBase, UnidadDeAlmacen? almacen}) =>
+      Cantidad.deNumero((enAlmacen ?? 0) * (almacen?.equivalencia ?? 0) + (enBase ?? 0));
+
   static String formatoAlmacen(Cantidad enBase, Unidad base, UnidadDeAlmacen almacen) {
     final porUnidad = (almacen.equivalencia * 1000).round();
     if (enBase.esNegativa || porUnidad <= 0) return formato(enBase, base);

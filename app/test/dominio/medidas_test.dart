@@ -119,4 +119,12 @@ void main() {
       expect(Medidas.formato(Cantidad.entera(3), pieza), '3 pza');
     });
   });
+
+  test('ticket 34: lo contado en Unidad de almacén + base se suma en Unidad base', () {
+    const caja = UnidadDeAlmacen(nombre: 'caja', plural: 'cajas', equivalencia: 24);
+
+    expect(Medidas.contadoEnBase(enAlmacen: 3, enBase: 5, almacen: caja), Cantidad.entera(77));
+    expect(Medidas.contadoEnBase(enBase: 2.5), const Cantidad(2500));
+    expect(Medidas.contadoEnBase(enAlmacen: 1, almacen: caja), Cantidad.entera(24));
+  });
 }

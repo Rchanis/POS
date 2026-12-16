@@ -26,6 +26,7 @@ public interface IRepositorios
     IColeccion<Cliente> Clientes { get; }
     IColeccion<MovimientoDeCuenta> Cuentas { get; }
     IColeccion<AvisoGuardado> Avisos { get; }
+    IColeccion<Conteo> Conteos { get; }
 }
 
 public interface INegocios

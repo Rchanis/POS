@@ -671,5 +671,52 @@
   "margenBaja": "El margen baja",
   "editarPrecio": "Editar precio",
   "precioGuardado": "Precio guardado.",
-  "costo": "Costo"
+  "costo": "Costo",
+  "conteos": "Conteos",
+  "conteo": "Conteo",
+  "nuevoConteo": "Nuevo conteo",
+  "sinConteosAbiertos": "No hay Conteos abiertos.",
+  "conteoAvance": "{contados} de {total} contados",
+  "@conteoAvance": {
+    "placeholders": {
+      "contados": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contarTodos": "Todos los Productos",
+  "escaneaOEscribe": "Escanea o escribe el código",
+  "contarEscaneados": "Contar {n}",
+  "@contarEscaneados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aplicarTodo": "Aplicar todo",
+  "aplicar": "Aplicar",
+  "mandarARevisar": "Mandar a revisar",
+  "contadoCantidad": "Contado: {cantidad}",
+  "@contadoCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "sinContar": "Sin contar",
+  "diferenciaCantidad": "Diferencia: {cantidad}",
+  "@diferenciaCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "enRevision": "En revisión",
+  "aplicada": "Aplicada"
 }

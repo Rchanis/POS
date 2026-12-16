@@ -1159,4 +1159,60 @@ class TextosEs extends Textos {
 
   @override
   String get costo => 'Costo';
+
+  @override
+  String get conteos => 'Conteos';
+
+  @override
+  String get conteo => 'Conteo';
+
+  @override
+  String get nuevoConteo => 'Nuevo conteo';
+
+  @override
+  String get sinConteosAbiertos => 'No hay Conteos abiertos.';
+
+  @override
+  String conteoAvance(int contados, int total) {
+    return '$contados de $total contados';
+  }
+
+  @override
+  String get contarTodos => 'Todos los Productos';
+
+  @override
+  String get escaneaOEscribe => 'Escanea o escribe el código';
+
+  @override
+  String contarEscaneados(int n) {
+    return 'Contar $n';
+  }
+
+  @override
+  String get aplicarTodo => 'Aplicar todo';
+
+  @override
+  String get aplicar => 'Aplicar';
+
+  @override
+  String get mandarARevisar => 'Mandar a revisar';
+
+  @override
+  String contadoCantidad(String cantidad) {
+    return 'Contado: $cantidad';
+  }
+
+  @override
+  String get sinContar => 'Sin contar';
+
+  @override
+  String diferenciaCantidad(String cantidad) {
+    return 'Diferencia: $cantidad';
+  }
+
+  @override
+  String get enRevision => 'En revisión';
+
+  @override
+  String get aplicada => 'Aplicada';
 }

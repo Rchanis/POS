@@ -2039,6 +2039,102 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Costo'**
   String get costo;
+
+  /// No description provided for @conteos.
+  ///
+  /// In es, this message translates to:
+  /// **'Conteos'**
+  String get conteos;
+
+  /// No description provided for @conteo.
+  ///
+  /// In es, this message translates to:
+  /// **'Conteo'**
+  String get conteo;
+
+  /// No description provided for @nuevoConteo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo conteo'**
+  String get nuevoConteo;
+
+  /// No description provided for @sinConteosAbiertos.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay Conteos abiertos.'**
+  String get sinConteosAbiertos;
+
+  /// No description provided for @conteoAvance.
+  ///
+  /// In es, this message translates to:
+  /// **'{contados} de {total} contados'**
+  String conteoAvance(int contados, int total);
+
+  /// No description provided for @contarTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los Productos'**
+  String get contarTodos;
+
+  /// No description provided for @escaneaOEscribe.
+  ///
+  /// In es, this message translates to:
+  /// **'Escanea o escribe el código'**
+  String get escaneaOEscribe;
+
+  /// No description provided for @contarEscaneados.
+  ///
+  /// In es, this message translates to:
+  /// **'Contar {n}'**
+  String contarEscaneados(int n);
+
+  /// No description provided for @aplicarTodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicar todo'**
+  String get aplicarTodo;
+
+  /// No description provided for @aplicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicar'**
+  String get aplicar;
+
+  /// No description provided for @mandarARevisar.
+  ///
+  /// In es, this message translates to:
+  /// **'Mandar a revisar'**
+  String get mandarARevisar;
+
+  /// No description provided for @contadoCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Contado: {cantidad}'**
+  String contadoCantidad(String cantidad);
+
+  /// No description provided for @sinContar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin contar'**
+  String get sinContar;
+
+  /// No description provided for @diferenciaCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Diferencia: {cantidad}'**
+  String diferenciaCantidad(String cantidad);
+
+  /// No description provided for @enRevision.
+  ///
+  /// In es, this message translates to:
+  /// **'En revisión'**
+  String get enRevision;
+
+  /// No description provided for @aplicada.
+  ///
+  /// In es, this message translates to:
+  /// **'Aplicada'**
+  String get aplicada;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

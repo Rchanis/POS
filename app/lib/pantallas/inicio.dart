@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../aplicacion.dart';
 import '../catalogo/catalogo_remoto.dart';
+import '../catalogo/conteos_remotos.dart';
 import '../catalogo/inventario_remoto.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
 import 'clientes.dart';
+import 'conteos.dart';
 import 'datos_fiscales.dart';
 import 'diseno_de_caja.dart';
 import 'entrada.dart';
@@ -115,6 +117,19 @@ class PantallaInicio extends StatelessWidget {
               trailing: ContadorExistenciasBajas(inventario: InventarioRemoto(aplicacion.api)),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaExistenciasBajas(inventario: InventarioRemoto(aplicacion.api)),
+              )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.checklist),
+              title: Text(t.conteos),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaConteos(
+                  conteos: ConteosRemotos(aplicacion.api),
+                  esDueno: true,
+                  productos: CatalogoRemoto(aplicacion.api).productos,
+                  categorias: CatalogoRemoto(aplicacion.api).categorias,
+                ),
               )),
             ),
           if (esDueno && aplicacion.sesion != null)

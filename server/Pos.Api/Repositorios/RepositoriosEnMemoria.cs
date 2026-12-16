@@ -27,6 +27,7 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
         Clientes = Coleccion<Cliente>();
         Cuentas = Coleccion<MovimientoDeCuenta>();
         Avisos = Coleccion<AvisoGuardado>();
+        Conteos = Coleccion<Conteo>();
         Operaciones = Coleccion<OperacionRecibida>();
     }
 
@@ -47,6 +48,7 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     public IColeccion<Cliente> Clientes { get; }
     public IColeccion<MovimientoDeCuenta> Cuentas { get; }
     public IColeccion<AvisoGuardado> Avisos { get; }
+    public IColeccion<Conteo> Conteos { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;

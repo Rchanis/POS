@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../caja/diseno_caja.dart';
 import '../caja/motor_caja.dart';
 import '../caja/venta.dart';
+import '../catalogo/conteos_remotos.dart';
 import '../catalogo/producto.dart';
 import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
@@ -14,6 +15,7 @@ import 'autorizacion.dart';
 import 'buscar_venta.dart';
 import 'catalogo_caja.dart';
 import 'compartir_ticket.dart';
+import 'conteos.dart';
 import 'disposicion_caja.dart';
 import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
@@ -305,6 +307,17 @@ class _PantallaCajaState extends State<PantallaCaja> {
               await showDialog<void>(context: context, builder: (_) => DialogoBuscarVenta(motor: _motor));
               return;
             }
+            if (opcion == 'conteos') {
+              await Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaConteos(
+                  conteos: ConteosRemotos(_motor.api),
+                  esDueno: _motor.usuario?.esDueno ?? false,
+                  productos: _motor.productos,
+                  categorias: _motor.categorias,
+                ),
+              ));
+              return;
+            }
             if (opcion == 'abono') {
               await showDialog<Object>(
                 context: context,
@@ -326,6 +339,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
           },
           itemBuilder: (_) => [
             PopupMenuItem(value: 'abono', child: Text(t.abono)),
+            PopupMenuItem(value: 'conteos', child: Text(t.conteos)),
             PopupMenuItem(value: 'ventas', child: Text(t.ventasDelTurno)),
             PopupMenuItem(value: 'entrada', child: Text(t.entradaDeEfectivo)),
             PopupMenuItem(value: 'salida', child: Text(t.salidaDeEfectivo)),
