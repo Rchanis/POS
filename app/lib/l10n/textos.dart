@@ -1043,6 +1043,78 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Código no registrado. Búscalo por nombre.'**
   String get codigoNoRegistrado;
+
+  /// No description provided for @nuevaEntrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva Entrada'**
+  String get nuevaEntrada;
+
+  /// No description provided for @entradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada de mercadería'**
+  String get entradas;
+
+  /// No description provided for @deQuienViene.
+  ///
+  /// In es, this message translates to:
+  /// **'¿De quién viene? (opcional)'**
+  String get deQuienViene;
+
+  /// No description provided for @entradaSinLineas.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega al menos una línea con Cantidad.'**
+  String get entradaSinLineas;
+
+  /// No description provided for @equivalenciaReal.
+  ///
+  /// In es, this message translates to:
+  /// **'{plural} reales'**
+  String equivalenciaReal(String plural);
+
+  /// No description provided for @costoPor.
+  ///
+  /// In es, this message translates to:
+  /// **'Costo por {unidad}'**
+  String costoPor(String unidad);
+
+  /// No description provided for @subenExistencias.
+  ///
+  /// In es, this message translates to:
+  /// **'Suben {cantidad}'**
+  String subenExistencias(String cantidad);
+
+  /// No description provided for @existenciasActuales.
+  ///
+  /// In es, this message translates to:
+  /// **'Existencias: {cantidad}'**
+  String existenciasActuales(String cantidad);
+
+  /// No description provided for @movimientoEntrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada'**
+  String get movimientoEntrada;
+
+  /// No description provided for @movimientoVenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Venta'**
+  String get movimientoVenta;
+
+  /// No description provided for @historial.
+  ///
+  /// In es, this message translates to:
+  /// **'Historial'**
+  String get historial;
+
+  /// No description provided for @llevaExistencias.
+  ///
+  /// In es, this message translates to:
+  /// **'Llevar Existencias (apágalo para comida preparada o servicios)'**
+  String get llevaExistencias;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

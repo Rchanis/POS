@@ -62,6 +62,7 @@ class _EditorProductoState extends State<EditorProducto> {
   late String? _categoriaId = widget.producto?.categoriaId;
   late String? _color = widget.producto?.color;
   late String? _foto = widget.producto?.foto;
+  late bool _llevaExistencias = widget.producto?.llevaExistencias ?? true;
   List<Categoria> _categorias = const [];
   List<Unidad> _unidades = Unidades.predefinidas;
   String? _error;
@@ -213,6 +214,7 @@ class _EditorProductoState extends State<EditorProducto> {
         'categoriaId': _categoriaId,
         'color': _color,
         'foto': _foto,
+        'llevaExistencias': _llevaExistencias,
         if (_almacenNombre.text.trim().isNotEmpty && almacenEquivalencia != null)
           'unidadAlmacen': {
             'nombre': _almacenNombre.text.trim(),
@@ -284,6 +286,11 @@ class _EditorProductoState extends State<EditorProducto> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: t.precioSugerido, prefixText: 'Q'),
           )),
+        CheckboxListTile(
+          value: _llevaExistencias,
+          title: Text(t.llevaExistencias),
+          onChanged: (v) => setState(() => _llevaExistencias = v!),
+        ),
         const Divider(),
         Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
           Text(t.categoria),

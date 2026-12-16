@@ -19,6 +19,8 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         Turnos = new ColeccionPostgres<Turno>(datos, "turnos");
         Unidades = new ColeccionPostgres<UnidadPropia>(datos, "unidades");
         Categorias = new ColeccionPostgres<Categoria>(datos, "categorias");
+        Movimientos = new ColeccionPostgres<MovimientoInventario>(datos, "movimientos");
+        Entradas = new ColeccionPostgres<Entrada>(datos, "entradas");
         Operaciones = new ColeccionPostgres<OperacionRecibida>(datos, "operaciones");
     }
 
@@ -29,6 +31,8 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public IColeccion<OperacionRecibida> Operaciones { get; }
     public IColeccion<UnidadPropia> Unidades { get; }
     public IColeccion<Categoria> Categorias { get; }
+    public IColeccion<MovimientoInventario> Movimientos { get; }
+    public IColeccion<Entrada> Entradas { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)
@@ -78,6 +82,12 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
             "SELECT id, negocio_id, nombre, correo, hash_contrasena, rol FROM usuarios WHERE LOWER(correo) = LOWER(@correo)",
             l => new Usuario(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), Enum.Parse<Rol>(l.GetString(5))),
             ("correo", correo));
+
+    async Task<Usuario?> IUsuarios.Obtener(Guid id) =>
+        await Uno(
+            "SELECT id, negocio_id, nombre, correo, hash_contrasena, rol FROM usuarios WHERE id = @id",
+            l => new Usuario(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetString(4), Enum.Parse<Rol>(l.GetString(5))),
+            ("id", id));
 
     async Task ISesiones.Crear(Sesion s) =>
         await Ejecutar("INSERT INTO sesiones (token, usuario_id, negocio_id, rol) VALUES (@token, @usuario, @negocio, @rol)",

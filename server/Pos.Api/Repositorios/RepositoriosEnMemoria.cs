@@ -19,6 +19,8 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
         Turnos = Coleccion<Turno>();
         Unidades = Coleccion<UnidadPropia>();
         Categorias = Coleccion<Categoria>();
+        Movimientos = Coleccion<MovimientoInventario>();
+        Entradas = Coleccion<Entrada>();
         Operaciones = Coleccion<OperacionRecibida>();
     }
 
@@ -31,6 +33,8 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     public IColeccion<OperacionRecibida> Operaciones { get; }
     public IColeccion<UnidadPropia> Unidades { get; }
     public IColeccion<Categoria> Categorias { get; }
+    public IColeccion<MovimientoInventario> Movimientos { get; }
+    public IColeccion<Entrada> Entradas { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;
@@ -58,6 +62,8 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
 
     Task<Usuario?> IUsuarios.BuscarPorCorreo(string correo) =>
         Task.FromResult(_usuarios.Values.FirstOrDefault(u => string.Equals(u.Correo, correo, StringComparison.OrdinalIgnoreCase)));
+
+    Task<Usuario?> IUsuarios.Obtener(Guid id) => Task.FromResult(_usuarios.GetValueOrDefault(id));
 
     Task ISesiones.Crear(Sesion sesion)
     {

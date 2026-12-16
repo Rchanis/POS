@@ -18,6 +18,8 @@ public interface IRepositorios
     IColeccion<OperacionRecibida> Operaciones { get; }
     IColeccion<UnidadPropia> Unidades { get; }
     IColeccion<Categoria> Categorias { get; }
+    IColeccion<MovimientoInventario> Movimientos { get; }
+    IColeccion<Entrada> Entradas { get; }
 }
 
 public interface INegocios
@@ -31,6 +33,7 @@ public interface IUsuarios
 {
     Task Crear(Usuario usuario);
     Task<Usuario?> BuscarPorCorreo(string correo);
+    Task<Usuario?> Obtener(Guid id);
 }
 
 public interface ISesiones

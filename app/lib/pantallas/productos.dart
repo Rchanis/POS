@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_pos.dart';
 import '../catalogo/catalogo_remoto.dart';
+import '../catalogo/inventario_remoto.dart';
 import '../catalogo/producto.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
 import 'editor_producto.dart';
+import 'entrada.dart';
 
 /// Mensaje claro para un error de una acción que pide conexión.
 String mensajeDeError(Textos t, Object error) => switch (error) {
@@ -67,6 +69,14 @@ class _PantallaProductosState extends State<PantallaProductos> {
                 subtitle: Text(p.precio == null
                     ? p.unidadBase.nombre
                     : t.precioPorUnidad(formatoQuetzales(p.precio!), p.unidadBase.nombre)),
+                trailing: p.llevaExistencias
+                    ? TextButton(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => PantallaHistorial(producto: p, inventario: InventarioRemoto(widget.catalogo.api)),
+                        )),
+                        child: Text(p.existenciasComoTexto),
+                      )
+                    : null,
                 onTap: () => _abrirFormulario(p),
               ),
           ]);

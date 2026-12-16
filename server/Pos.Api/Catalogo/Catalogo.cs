@@ -11,7 +11,7 @@ public sealed record PedidoProducto(
     string? Nombre, string? UnidadBase, decimal? Precio, string? Codigo,
     List<PedidoPresentacion>? Presentaciones, UnidadAlmacen? UnidadAlmacen,
     bool? PrecioAlVender = null, decimal? PrecioSugerido = null,
-    Guid? CategoriaId = null, string? Color = null, string? Foto = null);
+    Guid? CategoriaId = null, string? Color = null, string? Foto = null, bool? LlevaExistencias = null);
 
 /// <summary>Reglas del catálogo: validar y armar Productos con sus Presentaciones y unidades.</summary>
 public sealed class Catalogo(IRepositorios repos)
@@ -85,6 +85,10 @@ public sealed class Catalogo(IRepositorios repos)
             PrecioAlVender = precioAlVender,
             PrecioSugerido = precioSugerido,
             TieneMovimientos = actual?.TieneMovimientos ?? false,
+            Existencias = actual?.Existencias ?? 0,
+            Costo = actual?.Costo,
+            UltimoCosto = actual?.UltimoCosto,
+            LlevaExistencias = pedido.LlevaExistencias ?? actual?.LlevaExistencias ?? true,
         }, null);
     }
 

@@ -303,5 +303,45 @@
   "colorDelBoton": "Color del botón",
   "fotoDelBoton": "Foto del botón",
   "buscarOEscanear": "Buscar por nombre o código, o escanear",
-  "codigoNoRegistrado": "Código no registrado. Búscalo por nombre."
+  "codigoNoRegistrado": "Código no registrado. Búscalo por nombre.",
+  "nuevaEntrada": "Nueva Entrada",
+  "entradas": "Entrada de mercadería",
+  "deQuienViene": "¿De quién viene? (opcional)",
+  "entradaSinLineas": "Agrega al menos una línea con Cantidad.",
+  "equivalenciaReal": "{plural} reales",
+  "@equivalenciaReal": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "costoPor": "Costo por {unidad}",
+  "@costoPor": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "subenExistencias": "Suben {cantidad}",
+  "@subenExistencias": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "existenciasActuales": "Existencias: {cantidad}",
+  "@existenciasActuales": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "movimientoEntrada": "Entrada",
+  "movimientoVenta": "Venta",
+  "historial": "Historial",
+  "llevaExistencias": "Llevar Existencias (apágalo para comida preparada o servicios)"
 }

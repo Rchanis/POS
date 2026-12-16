@@ -54,4 +54,20 @@ void main() {
     expect((await motor.buscar('600')).map((p) => p.nombre), ['Refresco 600 ml']);
     expect(await motor.buscar('tornillo'), isEmpty);
   });
+
+  test('las Existencias bajan con el Producto, para la Lista con buscador (ticket 18)', () async {
+    api.guardarProducto({
+      ...productoPorPieza('clavo', 'Clavo 2"', 28),
+      'unidadBase': {'codigo': 'lb', 'nombre': 'libra', 'plural': 'libras', 'decimales': 3},
+      'unidadAlmacen': {'nombre': 'caja', 'plural': 'cajas', 'equivalencia': 50},
+      'existencias': 162,
+    });
+    api.guardarProducto({...productoPorPieza('corte', 'Corte de llave', 15), 'llevaExistencias': false});
+
+    await motor.sincronizar();
+
+    final productos = await motor.productos();
+    expect(productos.first.existenciasComoTexto, '3 cajas y 12 lb');
+    expect(productos.last.llevaExistencias, isFalse);
+  });
 }

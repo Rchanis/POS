@@ -548,4 +548,49 @@ class TextosEs extends Textos {
 
   @override
   String get codigoNoRegistrado => 'Código no registrado. Búscalo por nombre.';
+
+  @override
+  String get nuevaEntrada => 'Nueva Entrada';
+
+  @override
+  String get entradas => 'Entrada de mercadería';
+
+  @override
+  String get deQuienViene => '¿De quién viene? (opcional)';
+
+  @override
+  String get entradaSinLineas => 'Agrega al menos una línea con Cantidad.';
+
+  @override
+  String equivalenciaReal(String plural) {
+    return '$plural reales';
+  }
+
+  @override
+  String costoPor(String unidad) {
+    return 'Costo por $unidad';
+  }
+
+  @override
+  String subenExistencias(String cantidad) {
+    return 'Suben $cantidad';
+  }
+
+  @override
+  String existenciasActuales(String cantidad) {
+    return 'Existencias: $cantidad';
+  }
+
+  @override
+  String get movimientoEntrada => 'Entrada';
+
+  @override
+  String get movimientoVenta => 'Venta';
+
+  @override
+  String get historial => 'Historial';
+
+  @override
+  String get llevaExistencias =>
+      'Llevar Existencias (apágalo para comida preparada o servicios)';
 }

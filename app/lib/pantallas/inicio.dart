@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../aplicacion.dart';
 import '../catalogo/catalogo_remoto.dart';
+import '../catalogo/inventario_remoto.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
 import 'datos_fiscales.dart';
 import 'diseno_de_caja.dart';
+import 'entrada.dart';
 import 'metodos_pago.dart';
 import 'productos.dart';
 import 'ventas.dart';
@@ -98,6 +100,18 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.productos),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaProductos(catalogo: CatalogoRemoto(aplicacion.api)),
+              )),
+            ),
+          if (aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: Text(t.entradas),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaEntrada(
+                  catalogo: CatalogoRemoto(aplicacion.api),
+                  inventario: InventarioRemoto(aplicacion.api),
+                  conCosto: esDueno,
+                ),
               )),
             ),
           if (esDueno)

@@ -34,6 +34,18 @@ public sealed record Producto : IDocumento
     /// <summary>Foto del botón, como imagen en base64.</summary>
     public string? Foto { get; init; }
 
+    /// <summary>Existencias en Unidad base; pueden quedar negativas.</summary>
+    public decimal Existencias { get; init; }
+
+    /// <summary>Costo promedio por Unidad base. Solo lo ve el Dueño.</summary>
+    public decimal? Costo { get; init; }
+
+    /// <summary>Costo por Unidad base de la última Entrada.</summary>
+    public decimal? UltimoCosto { get; init; }
+
+    /// <summary>Comida preparada o servicios: no descuentan, no alertan, no se cuentan.</summary>
+    public bool LlevaExistencias { get; init; } = true;
+
     /// <summary>Una vez que tiene movimientos, la Unidad base queda fija.</summary>
     public bool TieneMovimientos { get; init; }
 }

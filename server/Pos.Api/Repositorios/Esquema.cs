@@ -46,6 +46,7 @@ internal static class Esquema
         "ALTER TABLE negocios ADD COLUMN configuracion TEXT;",
         Coleccion("unidades"),
         Coleccion("categorias"),
+        Coleccion("movimientos") + Coleccion("entradas"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

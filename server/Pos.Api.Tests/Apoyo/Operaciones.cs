@@ -4,7 +4,8 @@ namespace Pos.Api.Tests.Apoyo;
 public static class Operaciones
 {
     public static object Venta(Guid id, string numero, Guid turnoId, decimal total, string fechaHora = "2026-12-15T09:30:00-06:00",
-        Guid? productoId = null, decimal cantidad = 1, decimal precio = 0, Guid? usuarioId = null) => new
+        Guid? productoId = null, decimal cantidad = 1, decimal precio = 0, Guid? usuarioId = null,
+        Guid? presentacionId = null, string unidad = "pza") => new
     {
         id,
         tipo = "venta",
@@ -26,10 +27,10 @@ public static class Operaciones
                 new
                 {
                     productoId = productoId ?? Guid.NewGuid(),
-                    presentacionId = (Guid?)null,
+                    presentacionId,
                     descripcion = "Refresco",
                     cantidad,
-                    unidad = "pza",
+                    unidad,
                     nota = (string?)null,
                     precioLista = precio == 0 ? total : precio,
                     precioCobrado = precio == 0 ? total : precio,

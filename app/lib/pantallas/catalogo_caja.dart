@@ -75,6 +75,7 @@ class _CatalogoCajaState extends State<CatalogoCaja> {
             for (final p in widget.productos)
               ListTile(
                 title: Text(p.nombre),
+                subtitle: widget.diseno.mostrarExistencias && p.llevaExistencias ? Text(p.existenciasComoTexto) : null,
                 trailing: p.precio == null ? null : Text(formatoQuetzales(p.precio!)),
                 onTap: () => widget.alTocar(p),
               ),

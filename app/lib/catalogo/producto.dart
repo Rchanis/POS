@@ -90,6 +90,9 @@ class Producto {
     this.categoriaId,
     this.color,
     this.foto,
+    this.existencias = Cantidad.cero,
+    this.costo,
+    this.llevaExistencias = true,
   });
 
   factory Producto.deJson(Map<String, Object?> j) => Producto(
@@ -110,6 +113,9 @@ class Producto {
         categoriaId: j['categoriaId'] as String?,
         color: j['color'] as String?,
         foto: j['foto'] as String?,
+        existencias: Cantidad.deNumero(j['existencias'] as num? ?? 0),
+        costo: (j['costo'] as num?)?.toDouble(),
+        llevaExistencias: j['llevaExistencias'] as bool? ?? true,
       );
 
   final String id;
@@ -135,6 +141,32 @@ class Producto {
 
   /// Foto del botón, en base64.
   final String? foto;
+
+  /// Existencias en Unidad base; pueden ser negativas.
+  final Cantidad existencias;
+
+  /// Costo promedio por Unidad base. Solo llega al Dueño; la Caja nunca lo baja.
+  final double? costo;
+
+  final bool llevaExistencias;
+
+  /// "60 m", o "3 cajas y 12 lb" si tiene Unidad de almacén.
+  String get existenciasComoTexto => unidadAlmacen == null
+      ? Medidas.formato(existencias, unidadBase)
+      : Medidas.formatoAlmacen(existencias, unidadBase, unidadAlmacen!);
+
+  /// Las unidades en que puede llegar una Entrada: la base, las de sus Presentaciones y las estándar convertibles.
+  List<(Unidad, double)> get unidadesDeEntrada {
+    final unidades = <(Unidad, double)>[(unidadBase, 1)];
+    for (final p in presentaciones) {
+      if (!unidades.any((u) => u.$1.codigo == p.unidad.codigo)) unidades.add((p.unidad, p.equivalencia));
+    }
+    for (final u in Unidades.predefinidas) {
+      final equivalencia = Medidas.equivalenciaEstandar(u, unidadBase);
+      if (equivalencia != null && !unidades.any((x) => x.$1.codigo == u.codigo)) unidades.add((u, equivalencia));
+    }
+    return unidades;
+  }
 
   /// Las formas de venderlo: primero la Unidad base y luego sus Presentaciones.
   List<FormaDeVenta> get formasDeVenta => [
@@ -166,5 +198,8 @@ class Producto {
         'categoriaId': categoriaId,
         'color': color,
         'foto': foto,
+        'existencias': existencias.valor,
+        'costo': costo,
+        'llevaExistencias': llevaExistencias,
       };
 }

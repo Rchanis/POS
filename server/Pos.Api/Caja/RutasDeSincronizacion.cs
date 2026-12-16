@@ -30,7 +30,8 @@ public static class RutasDeSincronizacion
                 new[] { desde, productos.Marca, unidades.Marca, categorias.Marca }.Max(),
                 NegocioVista.De(negocio),
                 DispositivoVista.De(http.DispositivoActual()),
-                productos.Documentos,
+                // El Costo es información del Dueño: no baja a la Caja.
+                productos.Documentos.Select(p => p with { Costo = null, UltimoCosto = null }).ToList(),
                 unidades.Documentos.Select(u => u.ComoUnidad()).ToList(),
                 categorias.Documentos));
         });

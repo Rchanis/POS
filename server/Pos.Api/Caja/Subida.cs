@@ -99,12 +99,43 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj)
     private async Task RegistrarVenta(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)
     {
         var venta = Leer<Venta>(datos) with { CajaId = dispositivo.Id, RecibidaEn = reloj.GetUtcNow() };
-        await repos.Ventas.Guardar(negocioId, venta);
-        foreach (var productoId in venta.Lineas.Select(l => l.ProductoId).OfType<Guid>().Distinct())
+        var productos = new Dictionary<Guid, Producto>();
+        var movimientos = new List<MovimientoInventario>();
+        var lineas = new List<LineaVenta>();
+        foreach (var linea in venta.Lineas)
         {
+            if (linea.ProductoId is not { } productoId) { lineas.Add(linea); continue; }
+            if (!productos.TryGetValue(productoId, out var producto))
+            {
+                producto = await repos.Productos.Obtener(negocioId, productoId);
+                if (producto is null) { lineas.Add(linea); continue; }
+            }
+            // Cada línea guarda el Costo del momento; el de una Presentación es Costo base × Equivalencia.
+            var equivalencia = Existencias.EquivalenciaDeLinea(producto, linea);
+            lineas.Add(linea with { Costo = producto.Costo * equivalencia });
             // Con su primer movimiento la Unidad base del Producto queda fija.
-            if (await repos.Productos.Obtener(negocioId, productoId) is { TieneMovimientos: false } producto)
-                await repos.Productos.Guardar(negocioId, producto with { TieneMovimientos = true });
+            producto = producto with { TieneMovimientos = true };
+            if (producto.LlevaExistencias)
+            {
+                // La Venta vale aunque las Existencias queden negativas: solo se avisa al Dueño.
+                var cantidad = linea.Cantidad * equivalencia;
+                producto = producto with { Existencias = producto.Existencias - cantidad };
+                movimientos.Add(new MovimientoInventario
+                {
+                    Id = Guid.NewGuid(), ProductoId = productoId, Tipo = "venta", ReferenciaId = venta.Id,
+                    Cantidad = -cantidad, ExistenciasDespues = producto.Existencias, Costo = producto.Costo,
+                    UsuarioId = venta.UsuarioId, UsuarioNombre = venta.UsuarioNombre, FechaHora = venta.FechaHora,
+                });
+            }
+            productos[productoId] = producto;
+        }
+        await repos.Ventas.Guardar(negocioId, venta with { Lineas = lineas });
+        foreach (var movimiento in movimientos) await repos.Movimientos.Guardar(negocioId, movimiento);
+        foreach (var producto in productos.Values)
+        {
+            await repos.Productos.Guardar(negocioId, producto);
+            if (producto.LlevaExistencias && producto.Existencias < 0)
+                avisos.Add(new Aviso("existencias_negativas", $"{producto.Nombre} quedó con Existencias negativas ({producto.Existencias:0.###})."));
         }
     }
 
