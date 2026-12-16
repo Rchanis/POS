@@ -542,4 +542,10 @@ class TextosEs extends Textos {
 
   @override
   String get fotoDelBoton => 'Foto del botón';
+
+  @override
+  String get buscarOEscanear => 'Buscar por nombre o código, o escanear';
+
+  @override
+  String get codigoNoRegistrado => 'Código no registrado. Búscalo por nombre.';
 }

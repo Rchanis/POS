@@ -313,7 +313,22 @@ class MotorCaja {
   /// Busca por nombre, sin importar mayúsculas ni tildes.
   Future<List<Producto>> buscar(String texto) async {
     final buscado = normalizar(texto.trim());
-    return [for (final p in await productos()) if (normalizar(p.nombre).contains(buscado)) p];
+    return [
+      for (final p in await productos())
+        if (normalizar(p.nombre).contains(buscado) || p.codigos.any((c) => c.contains(buscado))) p,
+    ];
+  }
+
+  /// El lector de código de barras: agrega 1 de la forma de venta de ese código, sin tocar nada.
+  Future<void> escanear(String codigo) async {
+    final buscado = codigo.trim();
+    for (final producto in await productos()) {
+      if (producto.precioAlVender && producto.codigo == buscado) throw PrecioAlVenderEscaneado(producto);
+      for (final forma in producto.formasDeVenta) {
+        if (forma.codigo == buscado) return agregarForma(forma, Cantidad.entera(1));
+      }
+    }
+    throw CodigoNoRegistrado(buscado);
   }
 
   // ---------------------------------------------------------------- Turno

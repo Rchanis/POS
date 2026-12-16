@@ -301,5 +301,7 @@
   "mostrarExistencias": "Mostrar Existencias",
   "ordenarBotones": "Ordenar botones (arrastra)",
   "colorDelBoton": "Color del botón",
-  "fotoDelBoton": "Foto del botón"
+  "fotoDelBoton": "Foto del botón",
+  "buscarOEscanear": "Buscar por nombre o código, o escanear",
+  "codigoNoRegistrado": "Código no registrado. Búscalo por nombre."
 }

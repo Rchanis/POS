@@ -70,14 +70,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
   /// Un Producto por pieza sin Presentaciones se agrega con un toque; los demás abren la hoja de formas de venta.
   Future<void> _tocarProducto(Producto producto) async {
     if (producto.seAgregaConUnToque) return _agregar(() => _motor.agregar(producto));
-    if (producto.precioAlVender) {
-      final resultado = await showDialog<(Dinero, String)>(
-        context: context,
-        builder: (_) => DialogoPrecioAlVender(producto: producto),
-      );
-      if (resultado == null) return;
-      return _agregar(() => _motor.agregarConPrecio(producto, resultado.$1, nota: resultado.$2));
-    }
+    if (producto.precioAlVender) return _tocarProductoConPrecio(producto);
     final seleccion = await showModalBottomSheet<SeleccionDeForma>(
       context: context,
       isScrollControlled: true,
@@ -91,6 +84,28 @@ class _PantallaCajaState extends State<PantallaCaja> {
     await _agregar(() => seleccion.monto != null
         ? _motor.agregarPorMonto(seleccion.forma, seleccion.monto!)
         : _motor.agregarForma(seleccion.forma, seleccion.cantidad!));
+  }
+
+  /// Lo que manda el lector de código de barras (o Enter en el buscador).
+  Future<void> _escanear(String codigo) async {
+    try {
+      await _agregar(() => _motor.escanear(codigo));
+    } on CodigoNoRegistrado {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Textos.of(context).codigoNoRegistrado)));
+      }
+    } on PrecioAlVenderEscaneado catch (e) {
+      await _tocarProducto(e.producto);
+    }
+  }
+
+  Future<void> _tocarProductoConPrecio(Producto producto) async {
+    final resultado = await showDialog<(Dinero, String)>(
+      context: context,
+      builder: (_) => DialogoPrecioAlVender(producto: producto),
+    );
+    if (resultado == null) return;
+    return _agregar(() => _motor.agregarConPrecio(producto, resultado.$1, nota: resultado.$2));
   }
 
   /// Agrega a la Venta. Si no hay Turno, pide el Fondo inicial, abre el Turno y sigue.
@@ -246,6 +261,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
               productos: _productos,
               categorias: _categorias,
               alTocar: _tocarProducto,
+              alEscanear: _escanear,
               alBuscar: (texto) {
                 _busqueda = texto;
                 _cargar();

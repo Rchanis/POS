@@ -59,6 +59,9 @@ class FormaDeVenta {
 
   bool get esBase => presentacion == null;
 
+  /// El código de barras de esta forma: el del Producto en la Unidad base, el de la Presentación si no.
+  String? get codigo => esBase ? producto.codigo : presentacion!.codigo;
+
   /// El nombre de la Presentación ("Pieza de 6 m"); null en la Unidad base o una Presentación sin nombre,
   /// que la pantalla muestra como "Por metro".
   String? get nombrePropio => presentacion?.nombre;
@@ -138,6 +141,13 @@ class Producto {
         if (precio != null && !precioAlVender) FormaDeVenta(producto: this, unidad: unidadBase, equivalencia: 1, precio: precio!),
         for (final p in presentaciones)
           FormaDeVenta(producto: this, presentacion: p, unidad: p.unidad, equivalencia: p.equivalencia, precio: p.precio),
+      ];
+
+  /// Los códigos de barras del Producto y de sus Presentaciones.
+  List<String> get codigos => [
+        if (codigo case final c? when c.isNotEmpty) c,
+        for (final p in presentaciones)
+          if (p.codigo case final c? when c.isNotEmpty) c,
       ];
 
   /// Un toque agrega 1: solo si se vende por pieza (sin decimales) y no tiene Presentaciones.

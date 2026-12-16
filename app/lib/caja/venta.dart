@@ -23,6 +23,20 @@ class NecesitaPrecio implements Exception {
   const NecesitaPrecio();
 }
 
+/// El código escaneado no es de ningún Producto ni Presentación.
+class CodigoNoRegistrado implements Exception {
+  const CodigoNoRegistrado(this.codigo);
+
+  final String codigo;
+}
+
+/// Se escaneó un Producto con precio al vender: la pantalla pide el precio.
+class PrecioAlVenderEscaneado implements Exception {
+  const PrecioAlVenderEscaneado(this.producto);
+
+  final Producto producto;
+}
+
 class VentaVacia implements Exception {
   const VentaVacia();
 }

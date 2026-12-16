@@ -1031,6 +1031,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Foto del botón'**
   String get fotoDelBoton;
+
+  /// No description provided for @buscarOEscanear.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por nombre o código, o escanear'**
+  String get buscarOEscanear;
+
+  /// No description provided for @codigoNoRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Código no registrado. Búscalo por nombre.'**
+  String get codigoNoRegistrado;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

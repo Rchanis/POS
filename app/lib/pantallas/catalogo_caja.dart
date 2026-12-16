@@ -16,6 +16,7 @@ class CatalogoCaja extends StatefulWidget {
     required this.categorias,
     required this.alTocar,
     required this.alBuscar,
+    required this.alEscanear,
   });
 
   final DisenoCaja diseno;
@@ -24,12 +25,32 @@ class CatalogoCaja extends StatefulWidget {
   final void Function(Producto) alTocar;
   final void Function(String) alBuscar;
 
+  /// El lector de código de barras escribe el código y manda Enter.
+  final Future<void> Function(String) alEscanear;
+
   @override
   State<CatalogoCaja> createState() => _CatalogoCajaState();
 }
 
 class _CatalogoCajaState extends State<CatalogoCaja> {
   String? _categoria;
+  final _busqueda = TextEditingController();
+  final _foco = FocusNode();
+
+  @override
+  void dispose() {
+    _busqueda.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  Future<void> _alEnviar(String texto) async {
+    if (texto.trim().isEmpty) return;
+    _busqueda.clear();
+    widget.alBuscar('');
+    await widget.alEscanear(texto);
+    _foco.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +58,13 @@ class _CatalogoCajaState extends State<CatalogoCaja> {
     final buscador = Padding(
       padding: const EdgeInsets.all(8),
       child: TextField(
-        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.buscarProducto),
+        key: const Key('buscador'),
+        controller: _busqueda,
+        focusNode: _foco,
+        autofocus: true,
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.qr_code_scanner), hintText: t.buscarOEscanear),
         onChanged: widget.alBuscar,
+        onSubmitted: _alEnviar,
       ),
     );
     if (widget.diseno.tipo == TipoDiseno.lista) {
