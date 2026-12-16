@@ -1,7 +1,7 @@
 # Alta de un Negocio nuevo
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: 15
 
 ## Question
