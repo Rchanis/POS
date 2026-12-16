@@ -39,6 +39,7 @@ void main() {
     await motor.sincronizar();
 
     expect(await motor.buscarClientes('rosa'), isEmpty);
+    expect(await motor.buscarClientes('5555'), isEmpty);
   });
 
   test('la Venta es a Consumidor Final por defecto', () async {

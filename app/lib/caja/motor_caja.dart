@@ -859,7 +859,7 @@ class MotorCaja {
     return [
       for (final c in await base.todos(_clientes))
         if (c['activo'] != false &&
-            normalizar(c['nombre'] as String).contains(buscado) || (digitos.isNotEmpty && (c['telefono'] as String).contains(digitos)))
+            (normalizar(c['nombre'] as String).contains(buscado) || (digitos.isNotEmpty && (c['telefono'] as String).contains(digitos))))
           ClienteCaja.deJson(c),
     ];
   }
@@ -935,6 +935,11 @@ class MotorCaja {
         final config = (await configuracion())!;
         if (config.guiaPendiente) throw const GuiaPendiente();
         if (!config.estadoDePago.vende) throw const NegocioEnSoloConsulta();
+        // El Cliente se eligió antes; su Saldo pudo cambiar desde entonces (otra Venta, un Abono, una bajada).
+        if (ventaEnCurso.cliente case final elegido?) {
+          final json = await base.leer(_clientes, elegido.id);
+          if (json != null) ventaEnCurso.cliente = ClienteCaja.deJson(json);
+        }
         final total = ventaEnCurso.total;
         _validarPagos(pagos, config, total);
         final pagado = pagos.fold(Dinero.cero, (s, p) => s + p.monto);

@@ -52,6 +52,19 @@ void main() {
     expect((await cliente('rosa')).saldo.centavos, 21000);
   });
 
+  test('dos Ventas fiadas seguidas al mismo Cliente elegido antes suman sobre el Saldo nuevo', () async {
+    final rosa = await cliente('rosa');
+    motor.elegirCliente(rosa);
+    await motor.cobrar([const Pago(metodo: 'Fiado', monto: Dinero(10000))]);
+    await motor.agregarForma((await motor.productos()).single.formasDeVenta.single, Cantidad.entera(1));
+    motor.elegirCliente(rosa);
+
+    final segunda = await motor.cobrar([const Pago(metodo: 'Fiado', monto: Dinero(10000))]);
+
+    expect(segunda.aJson()['cuenta'], {'saldoAnterior': 250.0, 'fiado': 100.0, 'saldoNuevo': 350.0});
+    expect((await cliente('rosa')).saldo.centavos, 35000);
+  });
+
   test('sin Cliente no se fía', () async {
     await expectLater(motor.cobrar([const Pago(metodo: 'Fiado', monto: Dinero(10000))]), throwsA(isA<FiadoSinCliente>()));
   });
