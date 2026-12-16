@@ -618,5 +618,7 @@
   "regresaAExistencias": "A Existencias",
   "merma": "Merma",
   "vencido": "Vencido",
-  "dano": "Daño"
+  "dano": "Daño",
+  "devolucionFiadaPrimero": "Esta Venta tuvo Fiado: lo devuelto baja primero el Saldo del Cliente.",
+  "sobranteComoSaldoAFavor": "Lo que sobra queda como Saldo a favor"
 }

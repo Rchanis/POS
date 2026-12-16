@@ -1889,6 +1889,18 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Daño'**
   String get dano;
+
+  /// No description provided for @devolucionFiadaPrimero.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta Venta tuvo Fiado: lo devuelto baja primero el Saldo del Cliente.'**
+  String get devolucionFiadaPrimero;
+
+  /// No description provided for @sobranteComoSaldoAFavor.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo que sobra queda como Saldo a favor'**
+  String get sobranteComoSaldoAFavor;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

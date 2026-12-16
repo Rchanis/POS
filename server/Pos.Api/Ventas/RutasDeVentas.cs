@@ -8,7 +8,8 @@ public sealed record PedidoAnulacion(string? Motivo, Guid? AutorizadoPor);
 
 public sealed record PedidoLineaDevuelta(int Indice, decimal Cantidad, string? Destino);
 
-public sealed record PedidoDevolucion(Guid? TurnoId, string? Metodo, Guid? AutorizadoPor, List<PedidoLineaDevuelta>? Lineas);
+public sealed record PedidoDevolucion(
+    Guid? TurnoId, string? Metodo, Guid? AutorizadoPor, List<PedidoLineaDevuelta>? Lineas, bool ASaldoAFavor = false);
 
 public sealed record VentaResumen(Guid Id, string Numero, DateTimeOffset FechaHora, decimal Total, string Estado);
 
@@ -59,8 +60,6 @@ public static class RutasDeVentas
             if (venta.Estado == "anulada") return Errores.Respuesta(StatusCodes.Status409Conflict, "ya_anulada", "La Venta ya está anulada.");
             if (await repos.Turnos.Obtener(negocioId, venta.TurnoId) is not { Corte: null })
                 return Errores.Respuesta(StatusCodes.Status409Conflict, "turno_cerrado", "El Turno de la Venta ya tiene su Corte de caja.");
-            if (venta.Pagos.Any(p => p.Metodo == Configuracion.Fiado))
-                return Errores.Respuesta(StatusCodes.Status409Conflict, "venta_fiada", "Una Venta al Fiado todavía no se puede anular.");
             var pidio = await repos.Usuarios.Obtener(sesion.UsuarioId);
             var ahora = reloj.GetUtcNow();
             venta = venta with
@@ -71,6 +70,9 @@ public static class RutasDeVentas
             await repos.Ventas.Guardar(negocioId, venta);
             await Regresos.RegresarAExistencias(repos, negocioId, venta, venta.Lineas.Select(l => (l, l.Cantidad)),
                 "anulacion", venta.Id, sesion.UsuarioId, pidio?.Nombre ?? "", ahora);
+            // Lo fiado que todavía no se había devuelto sale del Saldo; el efectivo deja de contar en el esperado.
+            if (FiadoPendiente(venta) is > 0 and var fiado && venta.ClienteId is { } clienteId)
+                await Regresos.BajarSaldo(repos, negocioId, clienteId, fiado, "anulacion", venta.Id, venta.Numero, ahora);
             return Results.Ok(SinCostoSiEsCajero(http, venta));
         });
 
@@ -89,8 +91,6 @@ public static class RutasDeVentas
             if (venta.Estado == "anulada") return Errores.Respuesta(StatusCodes.Status409Conflict, "ya_anulada", "La Venta está anulada.");
             if (await repos.Turnos.Obtener(negocioId, turnoId) is not { Corte: null } turno)
                 return Errores.Respuesta(StatusCodes.Status409Conflict, "turno_cerrado", "La Devolución sale de un Turno abierto.");
-            if (venta.Pagos.Any(p => p.Metodo == Configuracion.Fiado))
-                return Errores.Respuesta(StatusCodes.Status409Conflict, "venta_fiada", "Una Venta al Fiado todavía no se puede devolver.");
             var metodo = pedido.Metodo.Trim();
             if (metodo != Configuracion.Efectivo && venta.Pagos.All(p => p.Metodo != metodo))
                 return Errores.Invalido("metodo_invalido", "El dinero sale por el mismo método de la Venta o en efectivo.");
@@ -115,10 +115,24 @@ public static class RutasDeVentas
             var pidio = await repos.Usuarios.Obtener(sesion.UsuarioId);
             var ahora = reloj.GetUtcNow();
             var total = lineas.Sum(l => l.Monto);
+            // Primero se resta lo fiado del Saldo; lo que sobra sale en dinero o, si se pide y puede fiar, queda como Saldo a favor.
+            var aCuenta = Math.Min(total, FiadoPendiente(venta));
+            Cliente? cliente = venta.ClienteId is { } id ? await repos.Clientes.Obtener(negocioId, id) : null;
+            if (pedido.ASaldoAFavor && total > aCuenta)
+            {
+                if (cliente is not { PuedeFiar: true })
+                    return Errores.Respuesta(StatusCodes.Status409Conflict, "sin_puede_fiar", "Solo un Cliente con \"Puede fiar\" queda con Saldo a favor.");
+                aCuenta = total;
+            }
+            var devolucionId = Guid.NewGuid();
+            decimal? saldoNuevo = null;
+            if (aCuenta > 0 && cliente is not null)
+                saldoNuevo = await Regresos.BajarSaldo(repos, negocioId, cliente.Id, aCuenta, "devolucion", devolucionId, venta.Numero, ahora);
             var devolucion = new Devolucion
             {
-                Id = Guid.NewGuid(), VentaId = venta.Id, VentaNumero = venta.Numero, TurnoId = turno.Id, Lineas = lineas,
-                Monto = total, Dinero = total, Metodo = metodo,
+                Id = devolucionId, VentaId = venta.Id, VentaNumero = venta.Numero, TurnoId = turno.Id, Lineas = lineas,
+                Monto = total, ACuenta = aCuenta, Dinero = total - aCuenta, Metodo = metodo,
+                ClienteId = venta.ClienteId, SaldoNuevo = saldoNuevo,
                 PedidoPor = sesion.UsuarioId, PedidoPorNombre = pidio?.Nombre ?? "", AutorizadoPor = dueno.Id, Fecha = ahora,
             };
             await repos.Ventas.Guardar(negocioId, venta with { Devoluciones = [.. venta.Devoluciones, devolucion] });
@@ -133,6 +147,10 @@ public static class RutasDeVentas
             Results.Ok((await repos.Turnos.Todos(negocioId)).OrderByDescending(t => t.AbiertoEn)))
             .SoloDueno();
     }
+
+    /// <summary>Lo fiado de la Venta que todavía no regresó al Saldo con una Devolución.</summary>
+    private static decimal FiadoPendiente(Venta venta) =>
+        venta.Pagos.Where(p => p.Metodo == Configuracion.Fiado).Sum(p => p.Monto) - venta.Devoluciones.Sum(d => d.ACuenta);
 
     private static Venta SinCostoSiEsCajero(HttpContext http, Venta venta) =>
         http.SesionActual().Rol == Rol.Dueno ? venta : venta with { Lineas = venta.Lineas.Select(l => l with { Costo = null }).ToList() };

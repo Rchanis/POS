@@ -64,6 +64,30 @@ void main() {
     await expectLater(motor.devolver(venta, linea, Pago.metodoEfectivo, autorizacion), throwsA(isA<SinTurnoAbierto>()));
   });
 
+  test('ticket 31: una Venta mixta devuelta resta primero lo fiado y el corte cuadra con el efectivo que salió', () async {
+    api
+      ..metodosPago.add({'nombre': 'Fiado', 'encendido': true, 'pideComprobante': false})
+      ..clientes = [
+        {'id': 'c-rosa', 'nombre': 'Doña Rosa', 'telefono': '55551234', 'puedeFiar': true, 'saldo': 0},
+      ];
+    await motor.sincronizar();
+    motor.elegirCliente((await motor.buscarClientes('rosa')).single);
+    await motor.agregarForma((await motor.productos()).single.formasDeVenta.single, Cantidad.entera(1));
+    final venta = await motor.cobrar([Pago.efectivo(const Dinero(4000)), const Pago(metodo: 'Fiado', monto: Dinero(6000))]);
+
+    final devolucion = await motor.devolver(
+      venta,
+      [LineaADevolver(indice: 0, cantidad: Cantidad.entera(1), destino: DestinoDevolucion.existencias)],
+      Pago.metodoEfectivo,
+      await motor.autorizar('1990'),
+    );
+
+    expect(devolucion.dinero, const Dinero(4000));
+    final corte = await motor.cortar(contado: Dinero.cero, seQueda: Dinero.cero);
+    expect(corte.esperado, Dinero.cero);
+    expect(corte.resultado.name, 'cuadra');
+  });
+
   test('avisa, sin bloquear, si la Venta tiene más días que el parámetro', () async {
     final venta = await venderTres();
 

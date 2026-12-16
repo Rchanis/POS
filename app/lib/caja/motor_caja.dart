@@ -995,6 +995,7 @@ class MotorCaja {
     await _enOrden(() async {
       if (await base.leer(_ventas, venta.id) != null) await base.escribir([Guardar(_ventas, venta.id, anulada.aJson())]);
     });
+    await sincronizar();
     return anulada;
   }
 
@@ -1016,7 +1017,16 @@ class MotorCaja {
     }) as Map<String, Object?>;
     final devolucion = Devolucion(respuesta);
     await _enOrden(() => base.escribir([Guardar(_devoluciones, devolucion.id, devolucion.aJson())]));
+    // Si bajó el Saldo de un Cliente, la bajada trae el Saldo nuevo.
+    await sincronizar();
     return devolucion;
+  }
+
+  /// El Cliente de la Venta, si es uno registrado que esta Caja conoce.
+  Future<ClienteCaja?> clienteDeVenta(Venta venta) async {
+    final id = venta.aJson()['clienteId'] as String?;
+    final json = id == null ? null : await base.leer(_clientes, id);
+    return json == null ? null : ClienteCaja.deJson(json);
   }
 
   /// La Venta tiene más días que el parámetro del Negocio: se avisa, sin bloquear.

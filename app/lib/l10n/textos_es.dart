@@ -1050,4 +1050,11 @@ class TextosEs extends Textos {
 
   @override
   String get dano => 'Daño';
+
+  @override
+  String get devolucionFiadaPrimero =>
+      'Esta Venta tuvo Fiado: lo devuelto baja primero el Saldo del Cliente.';
+
+  @override
+  String get sobranteComoSaldoAFavor => 'Lo que sobra queda como Saldo a favor';
 }

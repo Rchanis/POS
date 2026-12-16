@@ -36,6 +36,9 @@ class _DialogoDevolucionState extends State<_DialogoDevolucion> {
   }.toList();
   late String _metodo = _metodos.first;
   bool _tardia = false;
+  late final bool _tieneFiado = widget.venta.pagos.any((p) => p.metodo == Pago.metodoFiado);
+  bool _clientePuedeFiar = false;
+  bool _aSaldoAFavor = false;
   bool _devolviendo = false;
   String? _error;
   Devolucion? _hecha;
@@ -45,6 +48,9 @@ class _DialogoDevolucionState extends State<_DialogoDevolucion> {
     super.initState();
     widget.motor.devolucionTardia(widget.venta).then((tardia) {
       if (mounted) setState(() => _tardia = tardia);
+    });
+    widget.motor.clienteDeVenta(widget.venta).then((cliente) {
+      if (mounted) setState(() => _clientePuedeFiar = cliente?.puedeFiar ?? false);
     });
   }
 
@@ -69,7 +75,7 @@ class _DialogoDevolucionState extends State<_DialogoDevolucion> {
     if (autorizacion == null || !mounted) return;
     setState(() => _devolviendo = true);
     try {
-      final hecha = await widget.motor.devolver(widget.venta, pedidas, _metodo, autorizacion);
+      final hecha = await widget.motor.devolver(widget.venta, pedidas, _metodo, autorizacion, aSaldoAFavor: _aSaldoAFavor);
       setState(() => _hecha = hecha);
     } on SinConexion {
       setState(() => _error = t.devolverPideConexion);
@@ -96,7 +102,10 @@ class _DialogoDevolucionState extends State<_DialogoDevolucion> {
       return AlertDialog(
         title: Text(t.devolucionDe(hecha.ventaNumero)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('${formatoQuetzales(hecha.dinero)} · ${hecha.metodo}', style: Theme.of(context).textTheme.headlineSmall),
+          if (!hecha.dinero.esCero)
+            Text('${formatoQuetzales(hecha.dinero)} · ${hecha.metodo}', style: Theme.of(context).textTheme.headlineSmall),
+          if (hecha.aJson()['aCuenta'] case final num aCuenta when aCuenta > 0)
+            Text('${t.abonadoAlSaldo}: ${formatoQuetzales(Dinero.deQuetzales(aCuenta))}'),
           const SizedBox(height: 12),
           BotonesCompartirTicket.deDevolucion(motor: widget.motor, devolucion: hecha),
         ]),
@@ -133,6 +142,14 @@ class _DialogoDevolucionState extends State<_DialogoDevolucion> {
               ]),
               const SizedBox(height: 8),
             ],
+            if (_tieneFiado) Text(t.devolucionFiadaPrimero),
+            if (_tieneFiado && _clientePuedeFiar)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _aSaldoAFavor,
+                title: Text(t.sobranteComoSaldoAFavor),
+                onChanged: (v) => setState(() => _aSaldoAFavor = v ?? false),
+              ),
             DropdownButtonFormField<String>(
               initialValue: _metodo,
               decoration: InputDecoration(labelText: t.elDineroSalePor),

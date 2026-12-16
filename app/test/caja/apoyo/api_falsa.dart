@@ -50,6 +50,7 @@ class ApiFalsa implements ApiPos {
   final recibidas = <String, Map<String, Object?>>{};
   final anulaciones = <Map<String, Object?>>[];
   final devoluciones = <Map<String, Object?>>[];
+  final aCuentaDevuelto = <String, num>{};
   final turnosCortados = <String>{};
   int subidas = 0;
 
@@ -100,9 +101,16 @@ class ApiFalsa implements ApiPos {
           }(),
       ];
       final total = lineas.fold<num>(0, (s, l) => s + (l['monto'] as num));
+      // Como el servidor: primero se resta lo fiado que queda pendiente.
+      final fiado = (venta['pagos'] as List<Object?>).cast<Map<String, Object?>>()
+          .where((p) => p['metodo'] == 'Fiado').fold<num>(0, (s, p) => s + (p['monto'] as num));
+      final yaACuenta = aCuentaDevuelto[m.group(1)] ?? 0;
+      final aCuenta = pedido['aSaldoAFavor'] == true ? total : (total < fiado - yaACuenta ? total : fiado - yaACuenta);
+      aCuentaDevuelto[m.group(1)!] = yaACuenta + aCuenta;
       return {
         'id': 'd-${devoluciones.length}', 'ventaId': m.group(1), 'ventaNumero': venta['numero'], 'turnoId': pedido['turnoId'],
-        'lineas': lineas, 'monto': total, 'dinero': total, 'metodo': pedido['metodo'], 'fecha': '2026-12-16T18:00:00Z',
+        'lineas': lineas, 'monto': total, 'aCuenta': aCuenta, 'dinero': total - aCuenta, 'metodo': pedido['metodo'],
+        'fecha': '2026-12-16T18:00:00Z',
       };
     }
     if (RegExp(r'^/ventas/([^/]+)/anular$').firstMatch(ruta) case final m?) {

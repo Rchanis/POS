@@ -62,6 +62,12 @@ public sealed record Devolucion
     public decimal Dinero { get; init; }
 
     public required string Metodo { get; init; }
+
+    /// <summary>Lo que bajó el Saldo del Cliente: primero lo fiado, y lo que sobre si quedó como Saldo a favor.</summary>
+    public decimal ACuenta { get; init; }
+
+    public Guid? ClienteId { get; init; }
+    public decimal? SaldoNuevo { get; init; }
     public Guid PedidoPor { get; init; }
     public string PedidoPorNombre { get; init; } = "";
     public Guid AutorizadoPor { get; init; }
