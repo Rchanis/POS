@@ -28,6 +28,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         Cuentas = new ColeccionPostgres<MovimientoDeCuenta>(datos, "cuentas");
         Avisos = new ColeccionPostgres<AvisoGuardado>(datos, "avisos");
         Conteos = new ColeccionPostgres<Conteo>(datos, "conteos");
+        Programaciones = new ColeccionPostgres<ProgramacionDeConteo>(datos, "programaciones");
         Operaciones = new ColeccionPostgres<OperacionRecibida>(datos, "operaciones");
     }
 
@@ -47,6 +48,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public IColeccion<MovimientoDeCuenta> Cuentas { get; }
     public IColeccion<AvisoGuardado> Avisos { get; }
     public IColeccion<Conteo> Conteos { get; }
+    public IColeccion<ProgramacionDeConteo> Programaciones { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)

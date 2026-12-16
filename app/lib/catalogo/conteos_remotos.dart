@@ -66,6 +66,21 @@ class Conteo {
       [for (final l in (_json['lineas'] as List<Object?>).cast<Map<String, Object?>>()) LineaDeConteo(l)];
 }
 
+/// Cada cuánto toca un Conteo programado.
+enum FrecuenciaDeConteo { una, semanal, mensual }
+
+/// Una tarjeta de Conteo en el inicio de la Caja.
+class ConteoPendiente {
+  const ConteoPendiente(this._json);
+
+  final Map<String, Object?> _json;
+
+  String get programacionId => _json['programacionId'] as String;
+  String get frecuencia => _json['frecuencia'] as String;
+  DateTime get vence => DateTime.parse(_json['vence'] as String);
+  bool get atrasado => _json['atrasado'] as bool? ?? false;
+}
+
 /// Conteos de inventario. Todo pide conexión.
 class ConteosRemotos {
   const ConteosRemotos(this.api);
@@ -83,6 +98,20 @@ class ConteosRemotos {
 
   Future<void> mandarARevisar(String conteoId, [List<String>? productoIds]) =>
       api.post('/conteos/$conteoId/revisar', {'productoIds': ?productoIds});
+
+  /// El Dueño pide (una vez) o programa un Conteo desde el día [desde].
+  Future<void> programar(FrecuenciaDeConteo frecuencia, DateTime desde, SeleccionDeConteo seleccion) =>
+      api.post('/conteos/programaciones', {
+        'frecuencia': frecuencia.name,
+        'desde': '${desde.year.toString().padLeft(4, '0')}-${desde.month.toString().padLeft(2, '0')}-${desde.day.toString().padLeft(2, '0')}',
+        'seleccion': seleccion.aJson(),
+      });
+
+  Future<List<ConteoPendiente>> pendientes() async =>
+      [for (final p in await api.get('/conteos/pendientes') as List<Object?>) ConteoPendiente(p as Map<String, Object?>)];
+
+  Future<Conteo> empezar(String programacionId) async =>
+      Conteo(await api.post('/conteos/programaciones/$programacionId/empezar', null) as Map<String, Object?>);
 
   Future<Conteo> aplicar(String conteoId, [List<String>? productoIds]) async =>
       Conteo(await api.post('/conteos/$conteoId/aplicar', {'productoIds': ?productoIds}) as Map<String, Object?>);

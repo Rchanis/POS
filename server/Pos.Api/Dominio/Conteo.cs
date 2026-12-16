@@ -1,3 +1,4 @@
+using Pos.Api.Inventario;
 using Pos.Api.Repositorios;
 
 namespace Pos.Api.Dominio;
@@ -39,4 +40,18 @@ public sealed record LineaDeConteo
     public bool EnRevision { get; init; }
 
     public bool Aplicada { get; init; }
+}
+
+/// <summary>Un Conteo que el Dueño pidió o programó. <see cref="Proxima"/> es el día (en Guatemala) en que toca.</summary>
+public sealed record ProgramacionDeConteo : IDocumento
+{
+    public required Guid Id { get; init; }
+
+    /// <summary>"una", "semanal" o "mensual".</summary>
+    public required string Frecuencia { get; init; }
+
+    public required DateOnly Proxima { get; init; }
+    public required PedidoConteo Seleccion { get; init; }
+    public Guid CreadaPor { get; init; }
+    public bool Activa { get; init; } = true;
 }

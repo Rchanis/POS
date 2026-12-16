@@ -32,8 +32,12 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
         {
             servicios.AddSingleton<ICorreo>(Correo);
             servicios.AddSingleton<IVerificadorGoogle>(new GoogleDePrueba());
+            servicios.AddSingleton<TimeProvider>(Reloj);
         });
     }
+
+    /// <summary>El reloj de la API: sigue la hora real hasta que una prueba lo fija.</summary>
+    public RelojDePrueba Reloj { get; } = new();
 
     /// <summary>Los correos que mandó la API.</summary>
     public CorreoDePrueba Correo { get; } = new();

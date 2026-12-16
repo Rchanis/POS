@@ -718,5 +718,19 @@
     }
   },
   "enRevision": "En revisión",
-  "aplicada": "Aplicada"
+  "aplicada": "Aplicada",
+  "programar": "Programar",
+  "cadaCuanto": "¿Cada cuánto?",
+  "frecuenciaDeConteo": "{frecuencia, select, una{Una vez} semanal{Cada semana} mensual{Cada mes} other{—}}",
+  "@frecuenciaDeConteo": {
+    "placeholders": {
+      "frecuencia": {
+        "type": "String"
+      }
+    }
+  },
+  "conteoProgramado": "Conteo programado.",
+  "conteoAtrasado": "Conteo atrasado",
+  "conteoParaHoy": "Toca un Conteo de inventario",
+  "empezar": "Empezar"
 }

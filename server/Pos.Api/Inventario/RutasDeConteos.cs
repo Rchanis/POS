@@ -129,6 +129,9 @@ public static class RutasDeConteos
         return conteo;
     }
 
+    public static Task<ConteoVista> VistaDe(IRepositorios repos, Guid negocioId, HttpContext http, Conteo conteo) =>
+        Vista(repos, negocioId, http, conteo);
+
     private static async Task<ConteoVista> Vista(IRepositorios repos, Guid negocioId, HttpContext http, Conteo conteo)
     {
         var esDueno = http.SesionActual().Rol == Rol.Dueno;

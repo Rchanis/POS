@@ -27,6 +27,7 @@ public interface IRepositorios
     IColeccion<MovimientoDeCuenta> Cuentas { get; }
     IColeccion<AvisoGuardado> Avisos { get; }
     IColeccion<Conteo> Conteos { get; }
+    IColeccion<ProgramacionDeConteo> Programaciones { get; }
 }
 
 public interface INegocios

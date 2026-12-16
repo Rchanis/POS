@@ -56,6 +56,7 @@ internal static class Esquema
         Coleccion("cuentas"),
         Coleccion("avisos"),
         Coleccion("conteos"),
+        Coleccion("programaciones"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

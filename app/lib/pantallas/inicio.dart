@@ -91,6 +91,8 @@ class PantallaInicio extends StatelessWidget {
             ),
           if (dispositivo != null) Text(t.esteDispositivo(dispositivo.nombre)),
           if (motor != null)
+            TarjetasDeConteo(conteos: ConteosRemotos(motor.api), esDueno: esDueno, productos: motor.productos),
+          if (motor != null)
             ListTile(
               leading: const Icon(Icons.point_of_sale),
               title: Text(t.vender),

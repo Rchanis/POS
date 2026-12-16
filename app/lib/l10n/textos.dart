@@ -2135,6 +2135,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Aplicada'**
   String get aplicada;
+
+  /// No description provided for @programar.
+  ///
+  /// In es, this message translates to:
+  /// **'Programar'**
+  String get programar;
+
+  /// No description provided for @cadaCuanto.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cada cuánto?'**
+  String get cadaCuanto;
+
+  /// No description provided for @frecuenciaDeConteo.
+  ///
+  /// In es, this message translates to:
+  /// **'{frecuencia, select, una{Una vez} semanal{Cada semana} mensual{Cada mes} other{—}}'**
+  String frecuenciaDeConteo(String frecuencia);
+
+  /// No description provided for @conteoProgramado.
+  ///
+  /// In es, this message translates to:
+  /// **'Conteo programado.'**
+  String get conteoProgramado;
+
+  /// No description provided for @conteoAtrasado.
+  ///
+  /// In es, this message translates to:
+  /// **'Conteo atrasado'**
+  String get conteoAtrasado;
+
+  /// No description provided for @conteoParaHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un Conteo de inventario'**
+  String get conteoParaHoy;
+
+  /// No description provided for @empezar.
+  ///
+  /// In es, this message translates to:
+  /// **'Empezar'**
+  String get empezar;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

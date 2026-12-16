@@ -1215,4 +1215,33 @@ class TextosEs extends Textos {
 
   @override
   String get aplicada => 'Aplicada';
+
+  @override
+  String get programar => 'Programar';
+
+  @override
+  String get cadaCuanto => '¿Cada cuánto?';
+
+  @override
+  String frecuenciaDeConteo(String frecuencia) {
+    String _temp0 = intl.Intl.selectLogic(frecuencia, {
+      'una': 'Una vez',
+      'semanal': 'Cada semana',
+      'mensual': 'Cada mes',
+      'other': '—',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get conteoProgramado => 'Conteo programado.';
+
+  @override
+  String get conteoAtrasado => 'Conteo atrasado';
+
+  @override
+  String get conteoParaHoy => 'Toca un Conteo de inventario';
+
+  @override
+  String get empezar => 'Empezar';
 }

@@ -52,11 +52,43 @@ class _PantallaConteosState extends State<PantallaConteos> {
     }
   }
 
+  Future<void> _programar() async {
+    final t = Textos.of(context);
+    final seleccion = await showDialog<SeleccionDeConteo>(
+      context: context,
+      builder: (_) => _DialogoNuevoConteo(categorias: widget.categorias, productos: widget.productos),
+    );
+    if (seleccion == null || !mounted) return;
+    final frecuencia = await showDialog<FrecuenciaDeConteo>(
+      context: context,
+      builder: (context) => SimpleDialog(title: Text(t.cadaCuanto), children: [
+        for (final f in FrecuenciaDeConteo.values)
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, f), child: Text(t.frecuenciaDeConteo(f.name))),
+      ]),
+    );
+    if (frecuencia == null || !mounted) return;
+    final desde = await showDatePicker(
+      context: context,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: DateTime.now(),
+    );
+    if (desde == null) return;
+    try {
+      await widget.conteos.programar(frecuencia, desde, seleccion);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.conteoProgramado)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.conteos)),
+      appBar: AppBar(title: Text(t.conteos), actions: [
+        if (widget.esDueno) TextButton(onPressed: _programar, child: Text(t.programar)),
+      ]),
       floatingActionButton: FloatingActionButton.extended(onPressed: _nuevo, icon: const Icon(Icons.add), label: Text(t.nuevoConteo)),
       body: FutureBuilder(
         future: _abiertos,
@@ -75,6 +107,56 @@ class _PantallaConteosState extends State<PantallaConteos> {
           ]);
         },
       ),
+    );
+  }
+}
+
+/// Las tarjetas de Conteos que tocan, para el inicio de la Caja. Sin conexión no muestra nada.
+class TarjetasDeConteo extends StatefulWidget {
+  const TarjetasDeConteo({super.key, required this.conteos, required this.esDueno, required this.productos});
+
+  final ConteosRemotos conteos;
+  final bool esDueno;
+  final Future<List<Producto>> Function() productos;
+
+  @override
+  State<TarjetasDeConteo> createState() => _TarjetasDeConteoState();
+}
+
+class _TarjetasDeConteoState extends State<TarjetasDeConteo> {
+  late Future<List<ConteoPendiente>> _pendientes = widget.conteos.pendientes().catchError((_) => <ConteoPendiente>[]);
+
+  Future<void> _empezar(ConteoPendiente pendiente) async {
+    final t = Textos.of(context);
+    try {
+      final conteo = await widget.conteos.empezar(pendiente.programacionId);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => PantallaConteo(conteos: widget.conteos, conteoId: conteo.id, esDueno: widget.esDueno, productos: widget.productos),
+      ));
+      setState(() => _pendientes = widget.conteos.pendientes().catchError((_) => <ConteoPendiente>[]));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return FutureBuilder(
+      future: _pendientes,
+      builder: (context, estado) => Column(children: [
+        for (final p in estado.data ?? const <ConteoPendiente>[])
+          Card(
+            color: p.atrasado ? Theme.of(context).colorScheme.errorContainer : null,
+            child: ListTile(
+              leading: const Icon(Icons.checklist),
+              title: Text(p.atrasado ? t.conteoAtrasado : t.conteoParaHoy),
+              subtitle: Text(t.frecuenciaDeConteo(p.frecuencia)),
+              trailing: FilledButton(onPressed: () => _empezar(p), child: Text(t.empezar)),
+            ),
+          ),
+      ]),
     );
   }
 }
