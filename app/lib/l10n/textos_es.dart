@@ -776,4 +776,42 @@ class TextosEs extends Textos {
   @override
   String get altaRapidaAlVenderExplicacion =>
       'El Cajero puede dar de alta un código desconocido con tu Autorización.';
+
+  @override
+  String get aQuienSeLeVende => '¿A quién se le vende?';
+
+  @override
+  String get buscarCliente => 'Buscar Cliente por nombre o teléfono';
+
+  @override
+  String get nuevoCliente => 'Nuevo Cliente';
+
+  @override
+  String get nitOCui => 'NIT o CUI';
+
+  @override
+  String get nitOCuiOpcional => 'NIT o CUI (opcional)';
+
+  @override
+  String get avisoNitOCui => 'Desde Q2,500 hace falta NIT o CUI.';
+
+  @override
+  String telefonoRepetido(String nombre) {
+    return 'Ya existe un Cliente con este teléfono: $nombre. ¿Es el mismo?';
+  }
+
+  @override
+  String get siEsElMismo => 'Sí, es el mismo';
+
+  @override
+  String get noEsOtro => 'No, es otro';
+
+  @override
+  String get usar => 'Usar';
+
+  @override
+  String get telefono => 'Teléfono';
+
+  @override
+  String get consumidorFinal => 'Consumidor Final';
 }

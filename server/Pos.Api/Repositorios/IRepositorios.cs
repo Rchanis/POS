@@ -23,6 +23,7 @@ public interface IRepositorios
     IColeccion<Invitacion> Invitaciones { get; }
     IColeccion<Recuperacion> Recuperaciones { get; }
     IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
+    IColeccion<Cliente> Clientes { get; }
 }
 
 public interface INegocios

@@ -16,6 +16,7 @@ import 'compartir_ticket.dart';
 import 'disposicion_caja.dart';
 import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
+import 'receptor.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
 
@@ -523,6 +524,24 @@ class _DialogoCobroState extends State<DialogoCobro> {
         width: 420,
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // A quién se le vende: CF por defecto; desde Q2,500 avisa que hace falta NIT o CUI, sin bloquear.
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.person_outline),
+              title: Text(textoReceptor(t, widget.motor.ventaEnCurso.receptor)),
+              trailing: TextButton(
+                onPressed: () async {
+                  await showDialog<void>(context: context, builder: (_) => DialogoReceptor(motor: widget.motor));
+                  setState(() {});
+                },
+                child: Text(t.cambiar),
+              ),
+            ),
+            if (widget.motor.avisoNitOCui)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(t.avisoNitOCui, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ),
             for (final fila in _filas) ...[
               Row(children: [
                 Expanded(

@@ -27,6 +27,7 @@ class ApiFalsa implements ApiPos {
   List<Map<String, Object?>> usuarios = [];
   int entradas = 0;
   bool altaRapidaAlVender = false;
+  List<Map<String, Object?>> clientes = [];
   final pinesCambiados = <String, String>{};
 
   /// Si se pone, la siguiente subida guarda las operaciones pero falla antes de responder (subida a medias).
@@ -76,6 +77,24 @@ class ApiFalsa implements ApiPos {
   @override
   Future<Object?> post(String ruta, Object? cuerpo) async {
     _revisarConexion();
+    if (ruta == '/clientes') {
+      final pedido = cuerpo as Map<String, Object?>;
+      final telefono = (pedido['telefono'] as String).replaceAll(RegExp(r'\D'), '');
+      final repetido = clientes.where((c) => c['telefono'] == telefono).firstOrNull;
+      if (repetido != null && pedido['crearAunqueSeRepita'] != true) {
+        throw ErrorApi(409, 'telefono_repetido', 'Ya existe un Cliente con este teléfono. ¿Es el mismo?', datos: {'cliente': repetido});
+      }
+      final cliente = {
+        'id': 'c-${clientes.length + 1}',
+        'nombre': pedido['nombre'],
+        'telefono': telefono,
+        'nitCui': pedido['nitCui'],
+        'nota': pedido['nota'],
+        'puedeFiar': false,
+      };
+      clientes.add(cliente);
+      return cliente;
+    }
     throw UnimplementedError(ruta);
   }
 
@@ -106,6 +125,7 @@ class ApiFalsa implements ApiPos {
         'unidades': <Object?>[],
         'categorias': categorias,
         'usuarios': usuarios,
+        'clientes': clientes,
       };
     }
     throw UnimplementedError(ruta);

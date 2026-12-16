@@ -18,6 +18,9 @@ public sealed record Venta : IDocumento
     public required Guid UsuarioId { get; init; }
     public string UsuarioNombre { get; init; } = "";
     public Receptor Receptor { get; init; } = new("CF", null, null);
+
+    /// <summary>El Cliente registrado, si se eligió uno (para Fiado y para buscar sus Ventas).</summary>
+    public Guid? ClienteId { get; init; }
     public List<LineaVenta> Lineas { get; init; } = [];
     public List<PagoVenta> Pagos { get; init; } = [];
     public decimal Vuelto { get; init; }

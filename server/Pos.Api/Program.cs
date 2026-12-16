@@ -1,6 +1,7 @@
 using Pos.Api.Inventario;
 using Pos.Api.Caja;
 using Pos.Api.Catalogo;
+using Pos.Api.Clientes;
 using Pos.Api.Cuentas;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
@@ -46,6 +47,7 @@ RutasDeDispositivos.MapearDisenos(app);
 RutasDeSincronizacion.Mapear(app);
 RutasDeVentas.Mapear(app);
 RutasDeInventario.Mapear(app);
+RutasDeClientes.Mapear(app);
 
 app.Run();
 

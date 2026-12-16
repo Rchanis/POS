@@ -179,7 +179,76 @@ class LineaEnCurso {
 class VentaEnCurso {
   final lineas = <LineaEnCurso>[];
 
+  /// A quién se le vende: Consumidor Final por defecto.
+  Receptor receptor = const Receptor.consumidorFinal();
+
+  /// El Cliente registrado que se eligió, si hay.
+  ClienteCaja? cliente;
+
   Dinero get total => lineas.fold(Dinero.cero, (suma, l) => suma + l.total);
+}
+
+/// A quién se le vende: Consumidor Final (CF), NIT o CUI, con nombre. Sale en el Ticket.
+class Receptor {
+  const Receptor.consumidorFinal()
+      : tipo = 'CF',
+        documento = null,
+        nombre = null;
+
+  const Receptor.nit(String this.documento, String this.nombre) : tipo = 'NIT';
+
+  const Receptor.cui(String this.documento, String this.nombre) : tipo = 'CUI';
+
+  /// "CF", "NIT" o "CUI".
+  final String tipo;
+  final String? documento;
+  final String? nombre;
+
+  bool get esConsumidorFinal => tipo == 'CF';
+
+  Map<String, Object?> aJson() => {
+        'tipo': tipo,
+        'documento': documento?.trim().toUpperCase(),
+        'nombre': nombre?.trim(),
+      };
+}
+
+/// Un Cliente como lo tiene la Caja.
+class ClienteCaja {
+  const ClienteCaja({required this.id, required this.nombre, required this.telefono, this.nitCui, this.nota, this.puedeFiar = false});
+
+  factory ClienteCaja.deJson(Map<String, Object?> j) => ClienteCaja(
+        id: j['id'] as String,
+        nombre: j['nombre'] as String,
+        telefono: j['telefono'] as String,
+        nitCui: j['nitCui'] as String?,
+        nota: j['nota'] as String?,
+        puedeFiar: j['puedeFiar'] as bool? ?? false,
+      );
+
+  final String id;
+  final String nombre;
+  final String telefono;
+  final String? nitCui;
+  final String? nota;
+  final bool puedeFiar;
+
+  /// Su NIT o CUI como receptor: el CUI tiene 13 dígitos; lo demás se toma como NIT.
+  Receptor get receptor {
+    final documento = nitCui;
+    if (documento == null || documento.isEmpty) return const Receptor.consumidorFinal();
+    return RegExp(r'^\d{13}$').hasMatch(documento) ? Receptor.cui(documento, nombre) : Receptor.nit(documento, nombre);
+  }
+
+  Map<String, Object?> aJson() =>
+      {'id': id, 'nombre': nombre, 'telefono': telefono, 'nitCui': nitCui, 'nota': nota, 'puedeFiar': puedeFiar};
+}
+
+/// Al registrar un Cliente: ya existe otro con ese teléfono. ¿Es el mismo?
+class TelefonoRepetido implements Exception {
+  const TelefonoRepetido(this.existente);
+
+  final ClienteCaja existente;
 }
 
 /// Cómo se paga una parte de la Venta.

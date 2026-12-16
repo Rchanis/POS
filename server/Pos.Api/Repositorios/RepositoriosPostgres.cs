@@ -24,6 +24,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         Invitaciones = new ColeccionPostgres<Invitacion>(datos, "invitaciones");
         Recuperaciones = new ColeccionPostgres<Recuperacion>(datos, "recuperaciones");
         AccesosDeDueno = new ColeccionPostgres<AccesoDeDueno>(datos, "accesos_de_dueno");
+        Clientes = new ColeccionPostgres<Cliente>(datos, "clientes");
         Operaciones = new ColeccionPostgres<OperacionRecibida>(datos, "operaciones");
     }
 
@@ -39,6 +40,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public IColeccion<Invitacion> Invitaciones { get; }
     public IColeccion<Recuperacion> Recuperaciones { get; }
     public IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
+    public IColeccion<Cliente> Clientes { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)

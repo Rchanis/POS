@@ -26,6 +26,11 @@ abstract final class Ticket {
         RenglonTexto(t.ticketNumero(venta.numero), negrita: true),
         RenglonTexto('${formatoFecha(venta.fechaHora)} ${formatoHora(venta.fechaHora)}'),
         RenglonTexto('${config.nombreCaja} · ${json['usuarioNombre']}'),
+        if (json['receptor'] case {'tipo': final String tipo, 'documento': final String documento, 'nombre': final Object? nombre}
+            when tipo != 'CF')
+          RenglonTexto('$tipo: $documento${nombre == null ? '' : ' · $nombre'}')
+        else
+          RenglonTexto(t.consumidorFinal),
         const RenglonSeparador(),
         for (final l in (json['lineas'] as List<Object?>).cast<Map<String, Object?>>()) ...[
           RenglonColumnas(

@@ -83,7 +83,7 @@ class ApiHttp implements ApiPos {
     final json = texto.isEmpty ? null : jsonDecode(texto);
     if (respuesta.statusCode >= 400) {
       final error = json is Map<String, Object?> ? json : const <String, Object?>{};
-      throw ErrorApi(respuesta.statusCode, error['codigo'] as String? ?? 'error', error['mensaje'] as String? ?? texto);
+      throw ErrorApi(respuesta.statusCode, error['codigo'] as String? ?? 'error', error['mensaje'] as String? ?? texto, datos: error);
     }
     return json;
   }

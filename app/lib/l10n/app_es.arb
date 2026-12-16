@@ -439,5 +439,24 @@
   "sinCosto": "sin Costo",
   "sinExistencias": "sin Existencias",
   "altaRapidaAlVender": "Alta rápida al vender",
-  "altaRapidaAlVenderExplicacion": "El Cajero puede dar de alta un código desconocido con tu Autorización."
+  "altaRapidaAlVenderExplicacion": "El Cajero puede dar de alta un código desconocido con tu Autorización.",
+  "aQuienSeLeVende": "¿A quién se le vende?",
+  "buscarCliente": "Buscar Cliente por nombre o teléfono",
+  "nuevoCliente": "Nuevo Cliente",
+  "nitOCui": "NIT o CUI",
+  "nitOCuiOpcional": "NIT o CUI (opcional)",
+  "avisoNitOCui": "Desde Q2,500 hace falta NIT o CUI.",
+  "telefonoRepetido": "Ya existe un Cliente con este teléfono: {nombre}. ¿Es el mismo?",
+  "@telefonoRepetido": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "siEsElMismo": "Sí, es el mismo",
+  "noEsOtro": "No, es otro",
+  "usar": "Usar",
+  "telefono": "Teléfono",
+  "consumidorFinal": "Consumidor Final"
 }

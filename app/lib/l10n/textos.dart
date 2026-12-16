@@ -1439,6 +1439,78 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'El Cajero puede dar de alta un código desconocido con tu Autorización.'**
   String get altaRapidaAlVenderExplicacion;
+
+  /// No description provided for @aQuienSeLeVende.
+  ///
+  /// In es, this message translates to:
+  /// **'¿A quién se le vende?'**
+  String get aQuienSeLeVende;
+
+  /// No description provided for @buscarCliente.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar Cliente por nombre o teléfono'**
+  String get buscarCliente;
+
+  /// No description provided for @nuevoCliente.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo Cliente'**
+  String get nuevoCliente;
+
+  /// No description provided for @nitOCui.
+  ///
+  /// In es, this message translates to:
+  /// **'NIT o CUI'**
+  String get nitOCui;
+
+  /// No description provided for @nitOCuiOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'NIT o CUI (opcional)'**
+  String get nitOCuiOpcional;
+
+  /// No description provided for @avisoNitOCui.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde Q2,500 hace falta NIT o CUI.'**
+  String get avisoNitOCui;
+
+  /// No description provided for @telefonoRepetido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe un Cliente con este teléfono: {nombre}. ¿Es el mismo?'**
+  String telefonoRepetido(String nombre);
+
+  /// No description provided for @siEsElMismo.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí, es el mismo'**
+  String get siEsElMismo;
+
+  /// No description provided for @noEsOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'No, es otro'**
+  String get noEsOtro;
+
+  /// No description provided for @usar.
+  ///
+  /// In es, this message translates to:
+  /// **'Usar'**
+  String get usar;
+
+  /// No description provided for @telefono.
+  ///
+  /// In es, this message translates to:
+  /// **'Teléfono'**
+  String get telefono;
+
+  /// No description provided for @consumidorFinal.
+  ///
+  /// In es, this message translates to:
+  /// **'Consumidor Final'**
+  String get consumidorFinal;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

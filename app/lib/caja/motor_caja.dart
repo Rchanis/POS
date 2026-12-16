@@ -288,6 +288,8 @@ class MotorCaja {
         Guardar('unidades', u['codigo'] as String, u),
       for (final c in (bajada['categorias'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
         Guardar(_categorias, c['id'] as String, c),
+      for (final c in (bajada['clientes'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+        Guardar(_clientes, c['id'] as String, c),
       Guardar(_caja, 'diseno', DisenoCaja.deJson(disp['diseno'] as Map<String, Object?>?).aJson()),
       Guardar(_caja, 'configuracion', ConfiguracionCaja(
         nombreNegocio: negocio['nombre'] as String,
@@ -699,7 +701,65 @@ class MotorCaja {
 
   void quitarLinea(int indice) => ventaEnCurso.lineas.removeAt(indice);
 
-  void vaciar() => ventaEnCurso.lineas.clear();
+  void vaciar() => _empezarOtraVenta();
+
+  void _empezarOtraVenta() {
+    ventaEnCurso.lineas.clear();
+    ventaEnCurso.receptor = const Receptor.consumidorFinal();
+    ventaEnCurso.cliente = null;
+  }
+
+  // ---------------------------------------------------------------- Clientes y receptor
+
+  static const _clientes = 'clientes';
+
+  /// Busca por nombre o teléfono entre los Clientes que bajaron, sin conexión.
+  Future<List<ClienteCaja>> buscarClientes(String texto) async {
+    final buscado = normalizar(texto.trim());
+    final digitos = texto.replaceAll(RegExp(r'\D'), '');
+    return [
+      for (final c in await base.todos(_clientes))
+        if (normalizar(c['nombre'] as String).contains(buscado) || (digitos.isNotEmpty && (c['telefono'] as String).contains(digitos)))
+          ClienteCaja.deJson(c),
+    ];
+  }
+
+  /// Registra un Cliente (pide conexión). Si otro tiene ese teléfono lanza [TelefonoRepetido], salvo [aunqueSeRepita].
+  Future<ClienteCaja> registrarCliente({
+    required String nombre,
+    required String telefono,
+    String? nitCui,
+    String? nota,
+    bool aunqueSeRepita = false,
+  }) async {
+    final Map<String, Object?> json;
+    try {
+      json = await api.post('/clientes', {
+        'nombre': nombre,
+        'telefono': telefono,
+        'nitCui': nitCui,
+        'nota': nota,
+        'crearAunqueSeRepita': aunqueSeRepita,
+      }) as Map<String, Object?>;
+    } on ErrorApi catch (e) {
+      if (e.codigo == 'telefono_repetido') throw TelefonoRepetido(ClienteCaja.deJson(e.datos['cliente'] as Map<String, Object?>));
+      rethrow;
+    }
+    await base.guardar(_clientes, json['id'] as String, json);
+    return ClienteCaja.deJson(json);
+  }
+
+  void ponerReceptor(Receptor receptor) => ventaEnCurso.receptor = receptor;
+
+  /// Vende a un Cliente registrado: su NIT o CUI y su nombre van de receptor.
+  void elegirCliente(ClienteCaja? cliente) {
+    ventaEnCurso
+      ..cliente = cliente
+      ..receptor = cliente?.receptor ?? const Receptor.consumidorFinal();
+  }
+
+  /// Desde Q2,500 a Consumidor Final hace falta NIT o CUI. Solo avisa.
+  bool get avisoNitOCui => ventaEnCurso.receptor.esConsumidorFinal && Precio.necesitaNitOCui(ventaEnCurso.total);
 
   // ---------------------------------------------------------------- Cobro
 
@@ -730,7 +790,8 @@ class MotorCaja {
           'turnoId': turno.id,
           'usuarioId': _quien.id,
           'usuarioNombre': _quien.nombre,
-          'receptor': {'tipo': 'CF', 'documento': null, 'nombre': null},
+          'receptor': ventaEnCurso.receptor.aJson(),
+          'clienteId': ventaEnCurso.cliente?.id,
           'lineas': lineasJson,
           'pagos': [for (final p in _aplicarVuelto(pagos, vuelto)) p.aJson()],
           'vuelto': vuelto.quetzales,
@@ -748,7 +809,7 @@ class MotorCaja {
           Guardar(_caja, 'serie', {'siguiente': siguiente + 1}),
           ..._encolar('venta', venta.id, venta.aJson()),
         ]);
-        ventaEnCurso.lineas.clear();
+        _empezarOtraVenta();
         _subirEnSegundoPlano();
         return venta;
       });

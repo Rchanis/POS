@@ -24,6 +24,7 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
         Invitaciones = Coleccion<Invitacion>();
         Recuperaciones = Coleccion<Recuperacion>();
         AccesosDeDueno = Coleccion<AccesoDeDueno>();
+        Clientes = Coleccion<Cliente>();
         Operaciones = Coleccion<OperacionRecibida>();
     }
 
@@ -41,6 +42,7 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     public IColeccion<Invitacion> Invitaciones { get; }
     public IColeccion<Recuperacion> Recuperaciones { get; }
     public IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
+    public IColeccion<Cliente> Clientes { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;

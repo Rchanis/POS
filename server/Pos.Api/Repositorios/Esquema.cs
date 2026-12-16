@@ -52,6 +52,7 @@ internal static class Esquema
         ALTER TABLE usuarios ADD COLUMN titular BOOLEAN NOT NULL DEFAULT FALSE;
         UPDATE usuarios SET titular = TRUE WHERE id IN (SELECT DISTINCT ON (negocio_id) id FROM usuarios WHERE rol = 'Dueno' ORDER BY negocio_id, id);
         """ + Coleccion("invitaciones") + Coleccion("recuperaciones") + Coleccion("accesos_de_dueno"),
+        Coleccion("clientes"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

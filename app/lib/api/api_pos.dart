@@ -8,11 +8,14 @@ class SinConexion implements Exception {
 
 /// La API respondió con un error. [codigo] es estable y sirve para decidir qué mostrar.
 class ErrorApi implements Exception {
-  const ErrorApi(this.estado, this.codigo, this.mensaje);
+  const ErrorApi(this.estado, this.codigo, this.mensaje, {this.datos = const {}});
 
   final int estado;
   final String codigo;
   final String mensaje;
+
+  /// El cuerpo completo de la respuesta de error (por ejemplo, el Cliente con el mismo teléfono).
+  final Map<String, Object?> datos;
 
   @override
   String toString() => 'ErrorApi($estado, $codigo, $mensaje)';
