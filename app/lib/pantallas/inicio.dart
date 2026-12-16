@@ -9,6 +9,7 @@ import 'clientes.dart';
 import 'datos_fiscales.dart';
 import 'diseno_de_caja.dart';
 import 'entrada.dart';
+import 'existencias_bajas.dart';
 import 'fiados.dart';
 import 'metodos_pago.dart';
 import 'productos.dart';
@@ -104,6 +105,15 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.productos),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaProductos(catalogo: CatalogoRemoto(aplicacion.api)),
+              )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.trending_down),
+              title: Text(t.existenciasBajas),
+              trailing: ContadorExistenciasBajas(inventario: InventarioRemoto(aplicacion.api)),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaExistenciasBajas(inventario: InventarioRemoto(aplicacion.api)),
               )),
             ),
           if (aplicacion.sesion != null)

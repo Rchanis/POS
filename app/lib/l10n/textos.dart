@@ -1901,6 +1901,78 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Lo que sobra queda como Saldo a favor'**
   String get sobranteComoSaldoAFavor;
+
+  /// No description provided for @ajuste.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajuste'**
+  String get ajuste;
+
+  /// No description provided for @minimo.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo'**
+  String get minimo;
+
+  /// No description provided for @sinMinimo.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin Mínimo'**
+  String get sinMinimo;
+
+  /// No description provided for @minimoDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo: {minimo}'**
+  String minimoDe(String minimo);
+
+  /// No description provided for @existenciasBajas.
+  ///
+  /// In es, this message translates to:
+  /// **'Existencias bajas'**
+  String get existenciasBajas;
+
+  /// No description provided for @sinExistenciasBajas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún Producto está en o bajo su Mínimo.'**
+  String get sinExistenciasBajas;
+
+  /// No description provided for @tipoDeMovimientoDeInventario.
+  ///
+  /// In es, this message translates to:
+  /// **'{tipo, select, entrada{Entrada} venta{Venta} ajuste{Ajuste} anulacion{Anulación} devolucion{Devolución} conteo{Conteo} other{Movimiento}}'**
+  String tipoDeMovimientoDeInventario(String tipo);
+
+  /// No description provided for @motivoDeAjuste.
+  ///
+  /// In es, this message translates to:
+  /// **'{motivo, select, conteo{Conteo físico} merma{Merma o vencido} dano{Daño} robo{Robo o faltante} consumo{Consumo propio} devolucionProveedor{Devolución a proveedor} other{Otro}}'**
+  String motivoDeAjuste(String motivo);
+
+  /// No description provided for @cuantoHay.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuánto hay'**
+  String get cuantoHay;
+
+  /// No description provided for @cuantoSale.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuánto sale'**
+  String get cuantoSale;
+
+  /// No description provided for @cuantoCambia.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuánto cambia (+ entra, − sale)'**
+  String get cuantoCambia;
+
+  /// No description provided for @nota.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota'**
+  String get nota;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -183,34 +183,85 @@ class _PantallaEntradaState extends State<PantallaEntrada> {
 }
 
 /// El historial de un Producto: quién hizo cada movimiento y las Existencias después. El Costo solo lo ve el Dueño.
-class PantallaHistorial extends StatelessWidget {
+/// Desde aquí el Dueño hace un Ajuste o pone el Mínimo.
+class PantallaHistorial extends StatefulWidget {
   const PantallaHistorial({super.key, required this.producto, required this.inventario});
 
   final Producto producto;
   final InventarioRemoto inventario;
 
   @override
+  State<PantallaHistorial> createState() => _PantallaHistorialState();
+}
+
+class _PantallaHistorialState extends State<PantallaHistorial> {
+  late Future<List<MovimientoDeInventario>> _movimientos = widget.inventario.historial(widget.producto.id);
+
+  Future<void> _ajustar() async {
+    final hecho = await showDialog<bool>(
+      context: context,
+      builder: (_) => DialogoAjuste(producto: widget.producto, inventario: widget.inventario),
+    );
+    if (hecho == true) setState(() => _movimientos = widget.inventario.historial(widget.producto.id));
+  }
+
+  Future<void> _minimo() async {
+    final t = Textos.of(context);
+    final campo = TextEditingController();
+    final minimo = await showDialog<(double?,)>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.minimo),
+        content: TextField(
+          controller: campo,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: widget.producto.unidadBase.plural, hintText: t.sinMinimo),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+          FilledButton(onPressed: () => Navigator.pop(context, (double.tryParse(campo.text.trim().replaceAll(',', '.')),)), child: Text(t.guardar)),
+        ],
+      ),
+    );
+    if (minimo == null) return;
+    try {
+      await widget.inventario.ponerMinimo(widget.producto.id, minimo.$1);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
+    final producto = widget.producto;
     return Scaffold(
-      appBar: AppBar(title: Text(producto.nombre)),
+      appBar: AppBar(title: Text(producto.nombre), actions: [
+        if (producto.llevaExistencias) TextButton(onPressed: _ajustar, child: Text(t.ajuste)),
+        if (producto.llevaExistencias) TextButton(onPressed: _minimo, child: Text(t.minimo)),
+      ]),
       body: FutureBuilder(
-        future: inventario.historial(producto.id),
+        future: _movimientos,
         builder: (context, estado) {
           if (estado.hasError) return Center(child: Text(mensajeDeError(t, estado.error!)));
           final movimientos = estado.data;
           if (movimientos == null) return const Center(child: CircularProgressIndicator());
           return ListView(children: [
-            ListTile(title: Text(t.existenciasActuales(producto.existenciasComoTexto))),
+            ListTile(title: Text(t.existenciasActuales(movimientos.isEmpty
+                ? producto.existenciasComoTexto
+                : Medidas.formato(movimientos.first.existenciasDespues, producto.unidadBase)))),
             const Divider(),
             for (final m in movimientos)
               ListTile(
-                leading: Icon(m.tipo == 'entrada' ? Icons.call_received : Icons.call_made),
-                title: Text('${m.tipo == 'entrada' ? t.movimientoEntrada : t.movimientoVenta} · '
+                leading: Icon(m.cantidad.milesimas > 0 ? Icons.call_received : Icons.call_made),
+                title: Text('${t.tipoDeMovimientoDeInventario(m.tipo)}'
+                    '${m.motivo == null ? '' : ' (${t.motivoDeAjuste(m.motivo!)})'} · '
                     '${m.cantidad.milesimas > 0 ? '+' : ''}${Medidas.formato(m.cantidad, producto.unidadBase)}'),
                 subtitle: Text([
                   m.usuarioNombre,
                   if (m.deQuien != null) m.deQuien!,
+                  if (m.nota != null) m.nota!,
                   if (m.costo != null) t.costoPor('${producto.unidadBase.nombre}: Q${m.costo!.toStringAsFixed(2)}'),
                 ].join(' · ')),
                 trailing: Text(Medidas.formato(m.existenciasDespues, producto.unidadBase)),
@@ -218,6 +269,87 @@ class PantallaHistorial extends StatelessWidget {
           ]);
         },
       ),
+    );
+  }
+}
+
+/// Ajuste de Existencias con motivo fijo. El Conteo físico pide lo contado; los demás, cuánto sale (o entra, con "Otro").
+class DialogoAjuste extends StatefulWidget {
+  const DialogoAjuste({super.key, required this.producto, required this.inventario});
+
+  final Producto producto;
+  final InventarioRemoto inventario;
+
+  @override
+  State<DialogoAjuste> createState() => _DialogoAjusteState();
+}
+
+class _DialogoAjusteState extends State<DialogoAjuste> {
+  MotivoAjuste _motivo = MotivoAjuste.conteo;
+  final _cantidad = TextEditingController();
+  final _nota = TextEditingController();
+  String? _error;
+
+  Future<void> _guardar() async {
+    final t = Textos.of(context);
+    final numero = double.tryParse(_cantidad.text.trim().replaceAll(',', '.'));
+    if (numero == null) {
+      setState(() => _error = t.cantidadInvalida);
+      return;
+    }
+    try {
+      // Fuera del Conteo y de "Otro", el número es lo que sale: se manda negativo.
+      await widget.inventario.ajustar(
+        widget.producto.id,
+        _motivo,
+        contado: _motivo == MotivoAjuste.conteo ? numero : null,
+        cantidad: switch (_motivo) { MotivoAjuste.conteo => null, MotivoAjuste.otro => numero, _ => -numero.abs() },
+        nota: _nota.text.trim().isEmpty ? null : _nota.text.trim(),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      setState(() => _error = mensajeDeError(t, e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return AlertDialog(
+      title: Text('${t.ajuste}: ${widget.producto.nombre}'),
+      content: SizedBox(
+        width: 360,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          DropdownButtonFormField<MotivoAjuste>(
+            initialValue: _motivo,
+            decoration: InputDecoration(labelText: t.motivo),
+            items: [for (final m in MotivoAjuste.values) DropdownMenuItem(value: m, child: Text(t.motivoDeAjuste(m.name)))],
+            onChanged: (m) => setState(() => _motivo = m ?? MotivoAjuste.conteo),
+          ),
+          TextField(
+            controller: _cantidad,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+            decoration: InputDecoration(
+              labelText: switch (_motivo) {
+                MotivoAjuste.conteo => t.cuantoHay,
+                MotivoAjuste.otro => t.cuantoCambia,
+                _ => t.cuantoSale,
+              },
+              suffixText: widget.producto.unidadBase.plural,
+            ),
+          ),
+          TextField(controller: _nota, decoration: InputDecoration(labelText: _motivo == MotivoAjuste.otro ? t.nota : t.notaOpcional)),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          ],
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+        FilledButton(onPressed: _guardar, child: Text(t.guardar)),
+      ],
     );
   }
 }

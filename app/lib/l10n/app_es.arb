@@ -620,5 +620,38 @@
   "vencido": "Vencido",
   "dano": "Daño",
   "devolucionFiadaPrimero": "Esta Venta tuvo Fiado: lo devuelto baja primero el Saldo del Cliente.",
-  "sobranteComoSaldoAFavor": "Lo que sobra queda como Saldo a favor"
+  "sobranteComoSaldoAFavor": "Lo que sobra queda como Saldo a favor",
+  "ajuste": "Ajuste",
+  "minimo": "Mínimo",
+  "sinMinimo": "Sin Mínimo",
+  "minimoDe": "Mínimo: {minimo}",
+  "@minimoDe": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      }
+    }
+  },
+  "existenciasBajas": "Existencias bajas",
+  "sinExistenciasBajas": "Ningún Producto está en o bajo su Mínimo.",
+  "tipoDeMovimientoDeInventario": "{tipo, select, entrada{Entrada} venta{Venta} ajuste{Ajuste} anulacion{Anulación} devolucion{Devolución} conteo{Conteo} other{Movimiento}}",
+  "@tipoDeMovimientoDeInventario": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      }
+    }
+  },
+  "motivoDeAjuste": "{motivo, select, conteo{Conteo físico} merma{Merma o vencido} dano{Daño} robo{Robo o faltante} consumo{Consumo propio} devolucionProveedor{Devolución a proveedor} other{Otro}}",
+  "@motivoDeAjuste": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "cuantoHay": "Cuánto hay",
+  "cuantoSale": "Cuánto sale",
+  "cuantoCambia": "Cuánto cambia (+ entra, − sale)",
+  "nota": "Nota"
 }

@@ -46,6 +46,9 @@ public sealed record Producto : IDocumento
     /// <summary>Comida preparada o servicios: no descuentan, no alertan, no se cuentan.</summary>
     public bool LlevaExistencias { get; init; } = true;
 
+    /// <summary>Mínimo opcional: en o bajo él, el Producto sale en "Existencias bajas".</summary>
+    public decimal? Minimo { get; init; }
+
     /// <summary>Creado con Alta rápida desde la Caja; sale en "Por completar" hasta que el Dueño lo edita.</summary>
     public bool AltaRapida { get; init; }
 

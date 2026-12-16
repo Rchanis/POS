@@ -34,6 +34,7 @@ class MovimientoDeInventario {
     this.costo,
     this.deQuien,
     this.nota,
+    this.motivo,
   });
 
   factory MovimientoDeInventario.deJson(Map<String, Object?> j) => MovimientoDeInventario(
@@ -45,9 +46,10 @@ class MovimientoDeInventario {
         costo: (j['costo'] as num?)?.toDouble(),
         deQuien: j['deQuien'] as String?,
         nota: j['nota'] as String?,
+        motivo: j['motivo'] as String?,
       );
 
-  /// "venta" o "entrada".
+  /// "venta", "entrada", "ajuste", "anulacion", "devolucion"…
   final String tipo;
   final Cantidad cantidad;
   final Cantidad existenciasDespues;
@@ -56,6 +58,31 @@ class MovimientoDeInventario {
   final double? costo;
   final String? deQuien;
   final String? nota;
+
+  /// El motivo de un Ajuste.
+  final String? motivo;
+}
+
+/// Los motivos fijos de un Ajuste. "otro" pide nota.
+enum MotivoAjuste { conteo, merma, dano, robo, consumo, devolucionProveedor, otro }
+
+/// Un Producto en o bajo su Mínimo, o con Existencias negativas.
+class ProductoBajo {
+  const ProductoBajo({required this.id, required this.nombre, required this.unidad, required this.existencias, this.minimo});
+
+  factory ProductoBajo.deJson(Map<String, Object?> j) => ProductoBajo(
+        id: j['id'] as String,
+        nombre: j['nombre'] as String,
+        unidad: j['unidad'] as String,
+        existencias: (j['existencias'] as num).toDouble(),
+        minimo: (j['minimo'] as num?)?.toDouble(),
+      );
+
+  final String id;
+  final String nombre;
+  final String unidad;
+  final double existencias;
+  final double? minimo;
 }
 
 /// Entradas e historial. Todo pide conexión: lanza [SinConexion] sin internet.
@@ -66,6 +93,22 @@ class InventarioRemoto {
 
   Future<void> registrarEntrada({String? deQuien, String? nota, required List<LineaDeEntrada> lineas}) =>
       api.post('/entradas', {'deQuien': deQuien, 'nota': nota, 'lineas': [for (final l in lineas) l.aJson()]});
+
+  /// Ajuste con motivo fijo. El Conteo físico manda lo [contado]; los demás, cuánto cambia ([cantidad], con signo).
+  Future<void> ajustar(String productoId, MotivoAjuste motivo, {double? cantidad, double? contado, String? nota}) =>
+      api.post('/productos/$productoId/ajustes', {
+        'motivo': motivo.name,
+        'cantidad': ?cantidad,
+        'contado': ?contado,
+        'nota': ?nota,
+      });
+
+  /// Mínimo opcional; null lo quita.
+  Future<void> ponerMinimo(String productoId, double? minimo) => api.put('/productos/$productoId/minimo', {'minimo': minimo});
+
+  Future<List<ProductoBajo>> existenciasBajas() async => [
+        for (final p in await api.get('/productos/existencias-bajas') as List<Object?>) ProductoBajo.deJson(p as Map<String, Object?>),
+      ];
 
   Future<List<MovimientoDeInventario>> historial(String productoId) async => [
         for (final m in await api.get('/productos/$productoId/historial') as List<Object?>)

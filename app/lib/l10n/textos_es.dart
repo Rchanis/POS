@@ -1057,4 +1057,64 @@ class TextosEs extends Textos {
 
   @override
   String get sobranteComoSaldoAFavor => 'Lo que sobra queda como Saldo a favor';
+
+  @override
+  String get ajuste => 'Ajuste';
+
+  @override
+  String get minimo => 'Mínimo';
+
+  @override
+  String get sinMinimo => 'Sin Mínimo';
+
+  @override
+  String minimoDe(String minimo) {
+    return 'Mínimo: $minimo';
+  }
+
+  @override
+  String get existenciasBajas => 'Existencias bajas';
+
+  @override
+  String get sinExistenciasBajas => 'Ningún Producto está en o bajo su Mínimo.';
+
+  @override
+  String tipoDeMovimientoDeInventario(String tipo) {
+    String _temp0 = intl.Intl.selectLogic(tipo, {
+      'entrada': 'Entrada',
+      'venta': 'Venta',
+      'ajuste': 'Ajuste',
+      'anulacion': 'Anulación',
+      'devolucion': 'Devolución',
+      'conteo': 'Conteo',
+      'other': 'Movimiento',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String motivoDeAjuste(String motivo) {
+    String _temp0 = intl.Intl.selectLogic(motivo, {
+      'conteo': 'Conteo físico',
+      'merma': 'Merma o vencido',
+      'dano': 'Daño',
+      'robo': 'Robo o faltante',
+      'consumo': 'Consumo propio',
+      'devolucionProveedor': 'Devolución a proveedor',
+      'other': 'Otro',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get cuantoHay => 'Cuánto hay';
+
+  @override
+  String get cuantoSale => 'Cuánto sale';
+
+  @override
+  String get cuantoCambia => 'Cuánto cambia (+ entra, − sale)';
+
+  @override
+  String get nota => 'Nota';
 }

@@ -6,6 +6,12 @@ namespace Pos.Api.Inventario;
 
 public sealed record PedidoLineaEntrada(Guid? ProductoId, string? Unidad, decimal? Equivalencia, decimal? Cantidad, decimal? Costo);
 
+public sealed record PedidoAjuste(string? Motivo, decimal? Cantidad, decimal? Contado, string? Nota);
+
+public sealed record PedidoMinimo(decimal? Minimo);
+
+public sealed record ProductoBajo(Guid Id, string Nombre, string Unidad, decimal Existencias, decimal? Minimo);
+
 public sealed record PedidoEntrada(string? DeQuien, string? Nota, List<PedidoLineaEntrada>? Lineas);
 
 /// <summary>Entradas de mercadería e historial por Producto. Pide conexión: es solo del servidor.</summary>
@@ -81,6 +87,52 @@ public static class RutasDeInventario
             foreach (var producto in productos.Values) await repos.Productos.Guardar(negocioId, producto);
             return Results.Ok(entrada);
         });
+
+        // Ajuste con motivo fijo, valuado al Costo del momento. El Conteo físico manda lo contado; los demás, cuánto cambia.
+        negocio.MapPost("/productos/{productoId:guid}/ajustes", async (Guid negocioId, Guid productoId, PedidoAjuste pedido, HttpContext http,
+            IRepositorios repos, TimeProvider reloj) =>
+        {
+            if (pedido.Motivo is not ("conteo" or "merma" or "dano" or "robo" or "consumo" or "devolucionProveedor" or "otro"))
+                return Errores.Invalido("motivo_invalido", "Elige un motivo de la lista.");
+            if (pedido.Motivo == "otro" && string.IsNullOrWhiteSpace(pedido.Nota))
+                return Errores.FaltanCampos(["nota"]);
+            if (await repos.Productos.Obtener(negocioId, productoId) is not { } producto) return Errores.NoEncontrado("el Producto");
+            if (!producto.LlevaExistencias) return Errores.Invalido("sin_existencias", $"{producto.Nombre} no lleva Existencias.");
+            var cambio = pedido.Motivo == "conteo"
+                ? pedido.Contado - producto.Existencias
+                : pedido.Cantidad;
+            if (cambio is not { } cantidad || (cantidad == 0 && pedido.Motivo != "conteo"))
+                return Errores.FaltanCampos([pedido.Motivo == "conteo" ? "contado" : "cantidad"]);
+            var sesion = http.SesionActual();
+            var usuario = await repos.Usuarios.Obtener(sesion.UsuarioId);
+            producto = producto with { Existencias = producto.Existencias + cantidad, TieneMovimientos = true };
+            var movimiento = new MovimientoInventario
+            {
+                Id = Guid.NewGuid(), ProductoId = productoId, Tipo = "ajuste", ReferenciaId = Guid.NewGuid(),
+                Cantidad = cantidad, ExistenciasDespues = producto.Existencias, Costo = producto.Costo, Motivo = pedido.Motivo,
+                Nota = string.IsNullOrWhiteSpace(pedido.Nota) ? null : pedido.Nota.Trim(),
+                UsuarioId = sesion.UsuarioId, UsuarioNombre = usuario?.Nombre ?? "", FechaHora = reloj.GetUtcNow(),
+            };
+            await repos.Productos.Guardar(negocioId, producto);
+            await repos.Movimientos.Guardar(negocioId, movimiento);
+            return Results.Ok(movimiento);
+        }).SoloDueno();
+
+        negocio.MapPut("/productos/{productoId:guid}/minimo", async (Guid negocioId, Guid productoId, PedidoMinimo pedido, IRepositorios repos) =>
+        {
+            if (pedido.Minimo is < 0) return Errores.Invalido("minimo_invalido", "El Mínimo no puede ser negativo.");
+            if (await repos.Productos.Obtener(negocioId, productoId) is not { } producto) return Errores.NoEncontrado("el Producto");
+            await repos.Productos.Guardar(negocioId, producto with { Minimo = pedido.Minimo });
+            return Results.NoContent();
+        }).SoloDueno();
+
+        // En o bajo su Mínimo, y los negativos. Los que no llevan Existencias no alertan.
+        negocio.MapGet("/productos/existencias-bajas", async (Guid negocioId, IRepositorios repos) =>
+            Results.Ok((await repos.Productos.Todos(negocioId))
+                .Where(p => p.LlevaExistencias && (p.Existencias < 0 || (p.Minimo is { } minimo && p.Existencias <= minimo)))
+                .OrderBy(p => p.Existencias - (p.Minimo ?? 0))
+                .Select(p => new ProductoBajo(p.Id, p.Nombre, p.UnidadBase.Codigo, p.Existencias, p.Minimo))))
+            .SoloDueno();
 
         negocio.MapGet("/productos/{productoId:guid}/historial", async (Guid negocioId, Guid productoId, HttpContext http, IRepositorios repos) =>
         {

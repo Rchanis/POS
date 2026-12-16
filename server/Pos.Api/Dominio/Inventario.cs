@@ -24,6 +24,10 @@ public sealed record MovimientoInventario : IDocumento
     public string UsuarioNombre { get; init; } = "";
     public string? DeQuien { get; init; }
     public string? Nota { get; init; }
+
+    /// <summary>En un Ajuste: "conteo", "merma", "dano", "robo", "consumo", "devolucionProveedor" u "otro".</summary>
+    public string? Motivo { get; init; }
+
     public required DateTimeOffset FechaHora { get; init; }
 }
 
