@@ -67,6 +67,10 @@ public static class RutasDeVentas
             // Si la Venta no está es que todavía no subió desde la Caja.
             if (await repos.Ventas.Obtener(negocioId, ventaId) is not { } venta) return Errores.NoEncontrado("la Venta");
             if (venta.Estado == "anulada") return Errores.Respuesta(StatusCodes.Status409Conflict, "ya_anulada", "La Venta ya está anulada.");
+            // Anular encima de una Devolución regresaría dos veces lo devuelto; lo que falta se devuelve.
+            if (venta.Devoluciones.Count > 0)
+                return Errores.Respuesta(StatusCodes.Status409Conflict, "con_devoluciones",
+                    "La Venta ya tiene Devoluciones: no se puede anular, devuelve lo que falta.");
             if (await repos.Turnos.Obtener(negocioId, venta.TurnoId) is not { Corte: null })
                 return Errores.Respuesta(StatusCodes.Status409Conflict, "turno_cerrado", "El Turno de la Venta ya tiene su Corte de caja.");
             var pidio = await repos.Usuarios.Obtener(sesion.UsuarioId);

@@ -82,6 +82,24 @@ public class AnulacionPruebas
     }
 
     [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task Una_venta_con_devoluciones_no_se_anula_y_las_existencias_no_regresan_dos_veces(string @base)
+    {
+        var e = await ConVenta(@base);
+        await using var _ = e.Api;
+        await e.Dueno.PostAsJsonAsync($"{e.N}/ventas/{e.Venta}/devoluciones", new
+        {
+            turnoId = e.Turno, metodo = "Efectivo", autorizadoPor = e.Negocio.Sembrado.DuenoId,
+            lineas = new[] { new { indice = 0, cantidad = 1m, destino = "existencias" } },
+        });
+
+        var respuesta = await Anular(e.Dueno, e);
+
+        Assert.Equal("con_devoluciones", (await respuesta.Content.ReadFromJsonAsync<ErrorRespuesta>())!.Codigo);
+        var productos = await e.Dueno.GetFromJsonAsync<List<ProductoConExistencias>>($"{e.N}/productos");
+        Assert.Equal(7m, productos!.Single().Existencias);
+    }
+
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
     public async Task Con_el_turno_de_la_venta_ya_cortado_no_se_anula(string @base)
     {
         var e = await ConVenta(@base);
