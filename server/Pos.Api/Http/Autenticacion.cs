@@ -25,6 +25,11 @@ public static class Autenticacion
             return await siguiente(contexto);
         });
 
+    /// <summary>La ruta solo la puede usar una sesión de Dueño.</summary>
+    public static TBuilder SoloDueno<TBuilder>(this TBuilder ruta) where TBuilder : IEndpointConventionBuilder =>
+        ruta.AddEndpointFilter(async (contexto, siguiente) =>
+            contexto.HttpContext.SesionActual().Rol == Rol.Dueno ? await siguiente(contexto) : Errores.SoloDueno());
+
     private static async Task<Sesion?> LeerSesion(HttpContext http)
     {
         var encabezado = http.Request.Headers.Authorization.ToString();

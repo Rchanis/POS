@@ -9,6 +9,16 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     private readonly ConcurrentDictionary<Guid, Negocio> _negocios = new();
     private readonly ConcurrentDictionary<Guid, Usuario> _usuarios = new();
     private readonly ConcurrentDictionary<string, Sesion> _sesiones = new();
+    private long _marca;
+
+    public RepositoriosEnMemoria()
+    {
+        Productos = Coleccion<Producto>();
+    }
+
+    private ColeccionEnMemoria<T> Coleccion<T>() where T : class, IDocumento => new(() => Interlocked.Increment(ref _marca));
+
+    public IColeccion<Producto> Productos { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;

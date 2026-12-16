@@ -10,7 +10,44 @@
   "credencialesInvalidas": "El correo o la contraseña no son correctos.",
   "necesitaInternet": "Esto necesita internet. Revisa tu conexión e intenta de nuevo.",
   "errorInesperado": "Algo salió mal: {mensaje}",
-  "@errorInesperado": {"placeholders": {"mensaje": {"type": "String"}}},
+  "@errorInesperado": {
+    "placeholders": {
+      "mensaje": {
+        "type": "String"
+      }
+    }
+  },
   "hola": "Hola, {nombre}",
-  "@hola": {"placeholders": {"nombre": {"type": "String"}}}
+  "@hola": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "productos": "Productos",
+  "nuevoProducto": "Nuevo Producto",
+  "editarProducto": "Editar Producto",
+  "nombre": "Nombre",
+  "unidadBase": "Unidad base",
+  "precio": "Precio",
+  "guardar": "Guardar",
+  "cancelar": "Cancelar",
+  "faltaNombre": "Escribe el nombre.",
+  "faltaUnidadBase": "Elige la Unidad base.",
+  "faltaPrecio": "Escribe el precio.",
+  "precioInvalido": "Escribe un precio válido, como 12.50.",
+  "sinProductos": "Todavía no tienes Productos.",
+  "reintentar": "Reintentar",
+  "precioPorUnidad": "{precio} / {unidad}",
+  "@precioPorUnidad": {
+    "placeholders": {
+      "precio": {
+        "type": "String"
+      },
+      "unidad": {
+        "type": "String"
+      }
+    }
+  }
 }

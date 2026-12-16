@@ -52,6 +52,68 @@ public abstract class BateriaRepositorios
         Assert.Equal(sesion, await repos.Sesiones.Obtener("tok"));
         Assert.Null(await repos.Sesiones.Obtener("otro"));
     }
+
+    [Fact]
+    public async Task Una_coleccion_guarda_lee_y_separa_por_negocio()
+    {
+        var repos = Crear();
+        var (uno, otro) = (await NuevoNegocio(repos), await NuevoNegocio(repos));
+        var tubo = Tubo();
+
+        await repos.Productos.Guardar(uno, tubo);
+
+        Assert.Equal(tubo.Nombre, (await repos.Productos.Obtener(uno, tubo.Id))!.Nombre);
+        Assert.Null(await repos.Productos.Obtener(otro, tubo.Id));
+        Assert.Single(await repos.Productos.Todos(uno));
+        Assert.Empty(await repos.Productos.Todos(otro));
+    }
+
+    [Fact]
+    public async Task Otro_negocio_no_puede_sobrescribir_un_documento_ajeno()
+    {
+        var repos = Crear();
+        var (uno, otro) = (await NuevoNegocio(repos), await NuevoNegocio(repos));
+        var tubo = Tubo();
+        await repos.Productos.Guardar(uno, tubo);
+
+        try { await repos.Productos.Guardar(otro, tubo with { Nombre = "Robado" }); } catch { /* rechazarlo también vale */ }
+
+        Assert.Equal("Tubo PVC", (await repos.Productos.Obtener(uno, tubo.Id))!.Nombre);
+        Assert.Null(await repos.Productos.Obtener(otro, tubo.Id));
+    }
+
+    [Fact]
+    public async Task Los_cambios_desde_una_marca_traen_solo_lo_nuevo_en_orden()
+    {
+        var repos = Crear();
+        var negocio = await NuevoNegocio(repos);
+        var (tubo, clavo) = (Tubo(), Tubo() with { Id = Guid.NewGuid(), Nombre = "Clavo" });
+        await repos.Productos.Guardar(negocio, tubo);
+        await repos.Productos.Guardar(negocio, clavo);
+
+        var todo = await repos.Productos.CambiosDesde(negocio, 0);
+        Assert.Equal(["Tubo PVC", "Clavo"], todo.Documentos.Select(p => p.Nombre));
+
+        await repos.Productos.Guardar(negocio, tubo with { Precio = 13m });
+        var nuevo = await repos.Productos.CambiosDesde(negocio, todo.Marca);
+        Assert.Equal(13m, Assert.Single(nuevo.Documentos).Precio);
+
+        var nada = await repos.Productos.CambiosDesde(negocio, nuevo.Marca);
+        Assert.Empty(nada.Documentos);
+        Assert.Equal(nuevo.Marca, nada.Marca);
+    }
+
+    private static async Task<Guid> NuevoNegocio(IRepositorios repos)
+    {
+        var negocio = new Negocio(Guid.NewGuid(), "Negocio");
+        await repos.Negocios.Crear(negocio);
+        return negocio.Id;
+    }
+
+    private static Producto Tubo() => new()
+    {
+        Id = Guid.NewGuid(), Nombre = "Tubo PVC", UnidadBase = Medidas.Predefinida("m")!, Precio = 12m,
+    };
 }
 
 public class BateriaRepositoriosEnMemoria : BateriaRepositorios

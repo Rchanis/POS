@@ -10,7 +10,13 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
 {
     private readonly NpgsqlDataSource _datos;
 
-    private RepositoriosPostgres(NpgsqlDataSource datos) => _datos = datos;
+    private RepositoriosPostgres(NpgsqlDataSource datos)
+    {
+        _datos = datos;
+        Productos = new ColeccionPostgres<Producto>(datos, "productos");
+    }
+
+    public IColeccion<Producto> Productos { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)

@@ -155,6 +155,96 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Hola, {nombre}'**
   String hola(String nombre);
+
+  /// No description provided for @productos.
+  ///
+  /// In es, this message translates to:
+  /// **'Productos'**
+  String get productos;
+
+  /// No description provided for @nuevoProducto.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo Producto'**
+  String get nuevoProducto;
+
+  /// No description provided for @editarProducto.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar Producto'**
+  String get editarProducto;
+
+  /// No description provided for @nombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get nombre;
+
+  /// No description provided for @unidadBase.
+  ///
+  /// In es, this message translates to:
+  /// **'Unidad base'**
+  String get unidadBase;
+
+  /// No description provided for @precio.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio'**
+  String get precio;
+
+  /// No description provided for @guardar.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get guardar;
+
+  /// No description provided for @cancelar.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get cancelar;
+
+  /// No description provided for @faltaNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el nombre.'**
+  String get faltaNombre;
+
+  /// No description provided for @faltaUnidadBase.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige la Unidad base.'**
+  String get faltaUnidadBase;
+
+  /// No description provided for @faltaPrecio.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el precio.'**
+  String get faltaPrecio;
+
+  /// No description provided for @precioInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un precio válido, como 12.50.'**
+  String get precioInvalido;
+
+  /// No description provided for @sinProductos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no tienes Productos.'**
+  String get sinProductos;
+
+  /// No description provided for @reintentar.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get reintentar;
+
+  /// No description provided for @precioPorUnidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{precio} / {unidad}'**
+  String precioPorUnidad(String precio, String unidad);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

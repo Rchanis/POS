@@ -1,3 +1,4 @@
+using Pos.Api.Catalogo;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
 
@@ -13,6 +14,8 @@ builder.Services.AddSingleton<IRepositorios>(servicios =>
             ?? throw new InvalidOperationException("Falta ConnectionStrings:Pos"));
 });
 
+builder.Services.ConfigureHttpJsonOptions(o => Json.Configurar(o.SerializerOptions));
+
 var app = builder.Build();
 
 // `dotnet run -- sembrar <negocio> <dueño> <correo> <contraseña>` siembra un Negocio a mano.
@@ -25,6 +28,7 @@ if (args is ["sembrar", var nombre, var dueno, var correo, var contrasena])
 }
 
 RutasDeSesion.Mapear(app);
+RutasDeProductos.Mapear(app);
 
 app.Run();
 

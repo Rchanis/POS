@@ -29,6 +29,16 @@ internal static class Esquema
             rol VARCHAR(20) NOT NULL
         );
         """,
+        """
+        CREATE SEQUENCE marcas;
+        CREATE TABLE productos (
+            id UUID PRIMARY KEY,
+            negocio_id UUID NOT NULL REFERENCES negocios (id),
+            marca BIGINT NOT NULL,
+            datos TEXT NOT NULL
+        );
+        CREATE INDEX productos_negocio_marca ON productos (negocio_id, marca);
+        """,
     ];
 
     public static void Aplicar(NpgsqlDataSource datos)

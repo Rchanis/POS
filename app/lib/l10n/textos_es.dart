@@ -47,4 +47,51 @@ class TextosEs extends Textos {
   String hola(String nombre) {
     return 'Hola, $nombre';
   }
+
+  @override
+  String get productos => 'Productos';
+
+  @override
+  String get nuevoProducto => 'Nuevo Producto';
+
+  @override
+  String get editarProducto => 'Editar Producto';
+
+  @override
+  String get nombre => 'Nombre';
+
+  @override
+  String get unidadBase => 'Unidad base';
+
+  @override
+  String get precio => 'Precio';
+
+  @override
+  String get guardar => 'Guardar';
+
+  @override
+  String get cancelar => 'Cancelar';
+
+  @override
+  String get faltaNombre => 'Escribe el nombre.';
+
+  @override
+  String get faltaUnidadBase => 'Elige la Unidad base.';
+
+  @override
+  String get faltaPrecio => 'Escribe el precio.';
+
+  @override
+  String get precioInvalido => 'Escribe un precio válido, como 12.50.';
+
+  @override
+  String get sinProductos => 'Todavía no tienes Productos.';
+
+  @override
+  String get reintentar => 'Reintentar';
+
+  @override
+  String precioPorUnidad(String precio, String unidad) {
+    return '$precio / $unidad';
+  }
 }
