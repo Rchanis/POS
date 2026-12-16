@@ -10,6 +10,19 @@ public sealed record PedidoAjuste(string? Motivo, decimal? Cantidad, decimal? Co
 
 public sealed record PedidoMinimo(decimal? Minimo);
 
+public sealed record PedidoCostoDeLinea(int Indice, decimal? Costo);
+
+public sealed record PedidoCostos(List<PedidoCostoDeLinea>? Lineas);
+
+public sealed record PedidoCosto(decimal? Costo);
+
+public sealed record PedidoPrecio(decimal? Precio);
+
+/// <summary>Cómo queda el margen de un Producto al completar el Costo de una Entrada; con aviso si baja.</summary>
+public sealed record MargenDeLinea(
+    Guid ProductoId, string Nombre, decimal? CostoAnterior, decimal? CostoNuevo, decimal? Precio,
+    decimal? MargenAnterior, decimal? MargenNuevo, bool MargenBaja);
+
 public sealed record ProductoBajo(Guid Id, string Nombre, string Unidad, decimal Existencias, decimal? Minimo);
 
 public sealed record PedidoEntrada(string? DeQuien, string? Nota, List<PedidoLineaEntrada>? Lineas);
@@ -17,6 +30,16 @@ public sealed record PedidoEntrada(string? DeQuien, string? Nota, List<PedidoLin
 /// <summary>Entradas de mercadería e historial por Producto. Pide conexión: es solo del servidor.</summary>
 public static class RutasDeInventario
 {
+    /// <summary>Margen sobre el precio de la Unidad base: (precio − costo) ÷ precio.</summary>
+    private static MargenDeLinea Margen(Producto producto, decimal costoNuevo)
+    {
+        decimal? margen(decimal? costo) => producto.Precio is > 0 && costo is { } c ? Math.Round((producto.Precio.Value - c) / producto.Precio.Value, 4) : null;
+        var antes = margen(producto.Costo);
+        var despues = margen(costoNuevo);
+        return new MargenDeLinea(producto.Id, producto.Nombre, producto.Costo, costoNuevo, producto.Precio, antes, despues,
+            antes is { } a && despues is { } d && d < a);
+    }
+
     public static void Mapear(IEndpointRouteBuilder rutas)
     {
         var negocio = rutas.GrupoDelNegocio();
@@ -133,6 +156,98 @@ public static class RutasDeInventario
                 .OrderBy(p => p.Existencias - (p.Minimo ?? 0))
                 .Select(p => new ProductoBajo(p.Id, p.Nombre, p.UnidadBase.Codigo, p.Existencias, p.Minimo))))
             .SoloDueno();
+
+        // Las Entradas recientes, de la más nueva a la más vieja.
+        negocio.MapGet("/entradas", async (Guid negocioId, IRepositorios repos) =>
+            Results.Ok((await repos.Entradas.Todos(negocioId)).Reverse().Take(100)))
+            .SoloDueno();
+
+        // Entradas del Cajero que esperan su Costo.
+        negocio.MapGet("/entradas/sin-costo", async (Guid negocioId, IRepositorios repos) =>
+            Results.Ok((await repos.Entradas.Todos(negocioId)).Where(e => !e.Anulada && e.Lineas.Any(l => l.Costo is null)).Reverse()))
+            .SoloDueno();
+
+        // Completar el Costo: se promedia contra las Existencias y el Costo de este momento (sin contar lo que ya trajo la línea).
+        negocio.MapPut("/entradas/{entradaId:guid}/costos", async (Guid negocioId, Guid entradaId, PedidoCostos pedido, HttpContext http,
+            IRepositorios repos, TimeProvider reloj) =>
+        {
+            if (pedido.Lineas is not { Count: > 0 }) return Errores.FaltanCampos(["lineas"]);
+            if (await repos.Entradas.Obtener(negocioId, entradaId) is not { Anulada: false } entrada) return Errores.NoEncontrado("la Entrada");
+            var lineas = entrada.Lineas.ToList();
+            var margenes = new List<MargenDeLinea>();
+            var sesion = http.SesionActual();
+            var usuario = await repos.Usuarios.Obtener(sesion.UsuarioId);
+            foreach (var pedida in pedido.Lineas)
+            {
+                if (pedida.Indice < 0 || pedida.Indice >= lineas.Count || pedida.Costo is not { } costo || costo < 0)
+                    return Errores.Invalido("linea_invalida", "Revisa la línea y su Costo.");
+                var linea = lineas[pedida.Indice];
+                if (linea.Costo is not null) return Errores.Invalido("ya_tiene_costo", "Esa línea ya tiene Costo.");
+                var producto = (await repos.Productos.Obtener(negocioId, linea.ProductoId))!;
+                var costoBase = costo / linea.Equivalencia;
+                var nuevo = Existencias.CostoPromedio(producto.Existencias - linea.CantidadBase, producto.Costo, linea.CantidadBase, costoBase);
+                margenes.Add(Margen(producto, nuevo));
+                lineas[pedida.Indice] = linea with { Costo = costo, CostoBase = costoBase };
+                await repos.Productos.Guardar(negocioId, producto with { Costo = nuevo, UltimoCosto = costoBase });
+                await repos.Movimientos.Guardar(negocioId, new MovimientoInventario
+                {
+                    Id = Guid.NewGuid(), ProductoId = producto.Id, Tipo = "costo", ReferenciaId = entrada.Id, Cantidad = 0,
+                    ExistenciasDespues = producto.Existencias, Costo = nuevo, Nota = "Costo de la Entrada completado",
+                    UsuarioId = sesion.UsuarioId, UsuarioNombre = usuario?.Nombre ?? "", DeQuien = entrada.DeQuien, FechaHora = reloj.GetUtcNow(),
+                });
+            }
+            await repos.Entradas.Guardar(negocioId, entrada with { Lineas = lineas });
+            return Results.Ok(margenes);
+        }).SoloDueno();
+
+        // Anular una Entrada entera: resta sus Existencias y no recalcula el Costo hacia atrás.
+        negocio.MapPost("/entradas/{entradaId:guid}/anular", async (Guid negocioId, Guid entradaId, HttpContext http, IRepositorios repos, TimeProvider reloj) =>
+        {
+            if (await repos.Entradas.Obtener(negocioId, entradaId) is not { } entrada) return Errores.NoEncontrado("la Entrada");
+            if (entrada.Anulada) return Errores.Respuesta(StatusCodes.Status409Conflict, "ya_anulada", "La Entrada ya está anulada.");
+            var sesion = http.SesionActual();
+            var usuario = await repos.Usuarios.Obtener(sesion.UsuarioId);
+            foreach (var linea in entrada.Lineas)
+            {
+                var producto = (await repos.Productos.Obtener(negocioId, linea.ProductoId))!;
+                producto = producto with { Existencias = producto.Existencias - linea.CantidadBase };
+                await repos.Productos.Guardar(negocioId, producto);
+                await repos.Movimientos.Guardar(negocioId, new MovimientoInventario
+                {
+                    Id = Guid.NewGuid(), ProductoId = producto.Id, Tipo = "anulacionEntrada", ReferenciaId = entrada.Id,
+                    Cantidad = -linea.CantidadBase, ExistenciasDespues = producto.Existencias, Costo = linea.CostoBase,
+                    UsuarioId = sesion.UsuarioId, UsuarioNombre = usuario?.Nombre ?? "", DeQuien = entrada.DeQuien, FechaHora = reloj.GetUtcNow(),
+                });
+            }
+            await repos.Entradas.Guardar(negocioId, entrada with { Anulada = true });
+            return Results.NoContent();
+        }).SoloDueno();
+
+        negocio.MapPut("/productos/{productoId:guid}/costo", async (Guid negocioId, Guid productoId, PedidoCosto pedido, HttpContext http,
+            IRepositorios repos, TimeProvider reloj) =>
+        {
+            if (pedido.Costo is not { } costo || costo < 0) return Errores.FaltanCampos(["costo"]);
+            if (await repos.Productos.Obtener(negocioId, productoId) is not { } producto) return Errores.NoEncontrado("el Producto");
+            var sesion = http.SesionActual();
+            var usuario = await repos.Usuarios.Obtener(sesion.UsuarioId);
+            await repos.Productos.Guardar(negocioId, producto with { Costo = costo });
+            await repos.Movimientos.Guardar(negocioId, new MovimientoInventario
+            {
+                Id = Guid.NewGuid(), ProductoId = productoId, Tipo = "costo", ReferenciaId = Guid.NewGuid(), Cantidad = 0,
+                ExistenciasDespues = producto.Existencias, Costo = costo,
+                Nota = producto.Costo is { } antes ? $"Costo anterior Q{antes:0.00}" : null,
+                UsuarioId = sesion.UsuarioId, UsuarioNombre = usuario?.Nombre ?? "", FechaHora = reloj.GetUtcNow(),
+            });
+            return Results.NoContent();
+        }).SoloDueno();
+
+        negocio.MapPut("/productos/{productoId:guid}/precio", async (Guid negocioId, Guid productoId, PedidoPrecio pedido, IRepositorios repos) =>
+        {
+            if (pedido.Precio is not > 0) return Errores.FaltanCampos(["precio"]);
+            if (await repos.Productos.Obtener(negocioId, productoId) is not { } producto) return Errores.NoEncontrado("el Producto");
+            await repos.Productos.Guardar(negocioId, producto with { Precio = pedido.Precio });
+            return Results.NoContent();
+        }).SoloDueno();
 
         negocio.MapGet("/productos/{productoId:guid}/historial", async (Guid negocioId, Guid productoId, HttpContext http, IRepositorios repos) =>
         {

@@ -1973,6 +1973,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Nota'**
   String get nota;
+
+  /// No description provided for @entradasRegistradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Entradas registradas'**
+  String get entradasRegistradas;
+
+  /// No description provided for @anularEntrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Anular Entrada'**
+  String get anularEntrada;
+
+  /// No description provided for @anularEntradaConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Se restan sus Existencias. El Costo no se recalcula hacia atrás. ¿Anular la Entrada?'**
+  String get anularEntradaConfirmar;
+
+  /// No description provided for @lineasN.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 línea} other{{n} líneas}}'**
+  String lineasN(int n);
+
+  /// No description provided for @completarCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'Completar costo'**
+  String get completarCosto;
+
+  /// No description provided for @escribeAlgunCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el Costo de al menos una línea.'**
+  String get escribeAlgunCosto;
+
+  /// No description provided for @margenNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'Margen nuevo'**
+  String get margenNuevo;
+
+  /// No description provided for @margenBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'El margen baja'**
+  String get margenBaja;
+
+  /// No description provided for @editarPrecio.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar precio'**
+  String get editarPrecio;
+
+  /// No description provided for @precioGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Precio guardado.'**
+  String get precioGuardado;
+
+  /// No description provided for @costo.
+  ///
+  /// In es, this message translates to:
+  /// **'Costo'**
+  String get costo;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

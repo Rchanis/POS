@@ -41,6 +41,9 @@ public sealed record Entrada : IDocumento
     public string UsuarioNombre { get; init; } = "";
     public required DateTimeOffset FechaHora { get; init; }
     public List<LineaEntrada> Lineas { get; init; } = [];
+
+    /// <summary>Una Entrada anulada restó sus Existencias; queda en el historial.</summary>
+    public bool Anulada { get; init; }
 }
 
 /// <summary>Una línea de Entrada: la Cantidad real en la unidad en que llegó y su Costo por esa unidad.</summary>

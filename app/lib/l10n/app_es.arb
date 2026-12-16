@@ -653,5 +653,23 @@
   "cuantoHay": "Cuánto hay",
   "cuantoSale": "Cuánto sale",
   "cuantoCambia": "Cuánto cambia (+ entra, − sale)",
-  "nota": "Nota"
+  "nota": "Nota",
+  "entradasRegistradas": "Entradas registradas",
+  "anularEntrada": "Anular Entrada",
+  "anularEntradaConfirmar": "Se restan sus Existencias. El Costo no se recalcula hacia atrás. ¿Anular la Entrada?",
+  "lineasN": "{n, plural, =1{1 línea} other{{n} líneas}}",
+  "@lineasN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "completarCosto": "Completar costo",
+  "escribeAlgunCosto": "Escribe el Costo de al menos una línea.",
+  "margenNuevo": "Margen nuevo",
+  "margenBaja": "El margen baja",
+  "editarPrecio": "Editar precio",
+  "precioGuardado": "Precio guardado.",
+  "costo": "Costo"
 }

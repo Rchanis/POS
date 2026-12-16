@@ -57,7 +57,7 @@ public class DevolucionFiadaPruebas
         Assert.Equal(20m, await Saldo(e));
         var cuenta = await e.Dueno.GetFromJsonAsync<List<MovimientoDeCuentaVista>>($"{e.N}/clientes/{e.Rosa}/cuenta");
         Assert.Equal(["fiado", "fiado", "devolucion", "devolucion"], cuenta!.Select(m => m.Tipo));
-        Assert.Equal("C1-0001", cuenta[^1].Numero);
+        Assert.Equal("C1-0001", cuenta![^1].Numero);
     }
 
     [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]

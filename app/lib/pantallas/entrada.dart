@@ -232,6 +232,35 @@ class _PantallaHistorialState extends State<PantallaHistorial> {
     }
   }
 
+  /// Cambiar el Costo a mano: queda en el historial.
+  Future<void> _costo() async {
+    final t = Textos.of(context);
+    final campo = TextEditingController();
+    final costo = await showDialog<double>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.costoPor(widget.producto.unidadBase.nombre)),
+        content: TextField(
+          controller: campo,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(prefixText: 'Q'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+          FilledButton(onPressed: () => Navigator.pop(context, double.tryParse(campo.text.trim().replaceAll(',', '.'))), child: Text(t.guardar)),
+        ],
+      ),
+    );
+    if (costo == null || costo < 0) return;
+    try {
+      await widget.inventario.cambiarCosto(widget.producto.id, costo);
+      setState(() => _movimientos = widget.inventario.historial(widget.producto.id));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensajeDeError(t, e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
@@ -240,6 +269,7 @@ class _PantallaHistorialState extends State<PantallaHistorial> {
       appBar: AppBar(title: Text(producto.nombre), actions: [
         if (producto.llevaExistencias) TextButton(onPressed: _ajustar, child: Text(t.ajuste)),
         if (producto.llevaExistencias) TextButton(onPressed: _minimo, child: Text(t.minimo)),
+        TextButton(onPressed: _costo, child: Text(t.costo)),
       ]),
       body: FutureBuilder(
         future: _movimientos,

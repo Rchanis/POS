@@ -47,7 +47,7 @@ public class AnulacionPruebas
         Assert.Equal(e.Negocio.Sembrado.DuenoId, venta.Anulacion.AutorizadoPor);
         var productos = await e.Dueno.GetFromJsonAsync<List<ProductoConExistencias>>($"{e.N}/productos");
         Assert.Equal(10m, productos!.Single().Existencias);
-        Assert.Equal(5m, productos.Single().Costo);
+        Assert.Equal(5m, productos!.Single().Costo);
         var historial = await e.Dueno.GetFromJsonAsync<List<MovimientoDeInventario>>($"{e.N}/productos/{e.Tubo}/historial");
         Assert.Equal("anulacion", historial![0].Tipo);
     }

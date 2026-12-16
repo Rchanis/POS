@@ -1117,4 +1117,46 @@ class TextosEs extends Textos {
 
   @override
   String get nota => 'Nota';
+
+  @override
+  String get entradasRegistradas => 'Entradas registradas';
+
+  @override
+  String get anularEntrada => 'Anular Entrada';
+
+  @override
+  String get anularEntradaConfirmar =>
+      'Se restan sus Existencias. El Costo no se recalcula hacia atrás. ¿Anular la Entrada?';
+
+  @override
+  String lineasN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n líneas',
+      one: '1 línea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get completarCosto => 'Completar costo';
+
+  @override
+  String get escribeAlgunCosto => 'Escribe el Costo de al menos una línea.';
+
+  @override
+  String get margenNuevo => 'Margen nuevo';
+
+  @override
+  String get margenBaja => 'El margen baja';
+
+  @override
+  String get editarPrecio => 'Editar precio';
+
+  @override
+  String get precioGuardado => 'Precio guardado.';
+
+  @override
+  String get costo => 'Costo';
 }
