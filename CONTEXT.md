@@ -70,6 +70,10 @@ _Avoid_: Unidades, piezas (cuando no lo son)
 Cada dispositivo registrado donde un Negocio vende, con su propia serie de números de Ticket (Caja 1, Caja 2).
 _Avoid_: Dispositivo, terminal, punto de venta
 
+**Diseño de caja**:
+La forma en que una Caja muestra los Productos para vender: Botones con foto o Lista con buscador; la elige el Dueño para cada Caja.
+_Avoid_: Tema, plantilla, modo
+
 **Venta**:
 Operación registrada en caja en la que un Cliente se lleva Productos a cambio de un pago o de Fiado.
 _Avoid_: Transacción, orden, pedido, factura
