@@ -356,7 +356,7 @@ gracia | solo_consulta ──(paga)──▶ normal
 ## Testing Decisions
 
 - **Qué es una buena prueba**: entra por una interfaz pública y comprueba comportamiento observable (cifras, documentos, estados, errores), nunca detalles internos. Usa los ejemplos del dominio (tubo por metro y pieza de 6 m, clavo por libra y caja de 50 lb, carne en cajas de kilos vendida por libra, refresco y fardo de 12, lasaña por porción) para que las pruebas se lean como las reglas de los tickets.
-- **Fronteras de prueba propuestas** (pendientes de confirmar con Raul):
+- **Fronteras de prueba** (confirmadas con Raul el 16/12/2026):
   1. **La API propia**: la mayoría de las reglas del servidor (Fiado, inventario y Costo, Anulación y Devolución, permisos, Para facturar, reportes, importación, estado de pago, sincronización) se prueban llamando a la API como lo hará la app, contra una versión en memoria y contra PostgreSQL de la capa de repositorios.
   2. **El motor de la Caja**: lo que pasa en el dispositivo (Venta en curso, precio e impuestos, venta por monto, Fiado contra Saldo conocido, Turno y Corte de caja, numeración, Autorización por PIN y bloqueo, cola sin conexión) se prueba por la interfaz del motor, debajo de la pantalla, con una API falsa que puede estar "sin conexión".
   3. **La batería de la capa de repositorios** que ya exige el ADR 0002: las mismas pruebas corren contra cada versión de la capa (en memoria y PostgreSQL).
