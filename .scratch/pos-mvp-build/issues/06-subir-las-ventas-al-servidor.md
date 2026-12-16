@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cada Venta sube sola apenas hay conexión, en orden
 - [ ] Subir el mismo lote dos veces no duplica Ventas

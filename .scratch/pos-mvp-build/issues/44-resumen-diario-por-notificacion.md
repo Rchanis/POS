@@ -4,7 +4,7 @@
 
 **Blocked by:** 32 (Ajustes, Mínimo y Existencias bajas), 36 (Ticket de corte y desglose por Cajero), 42 (Más vendidos y Ganancia)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Hora configurable, 9:00 p. m. por defecto, apagable
 - [ ] Incluye Ventas netas, número de Ventas, Ganancia, diferencias de cortes, Anulaciones y Devoluciones, Existencias bajas y Turnos abiertos

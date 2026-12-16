@@ -4,7 +4,7 @@
 
 **Blocked by:** 34 (Conteos de inventario)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Programar una vez, cada semana o cada mes
 - [ ] Aparece como tarjeta en el inicio de la Caja

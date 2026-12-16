@@ -4,7 +4,7 @@
 
 **Blocked by:** 27 (Abonos y Saldo a favor)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Estado de cuenta con Fiados, Abonos, anulaciones y devoluciones en orden y el Saldo después de cada uno
 - [ ] "Enviar estado de cuenta" comparte texto desde la última vez que el Saldo quedó en cero (máximo 90 días, o Saldo y últimos 10 movimientos si es largo)

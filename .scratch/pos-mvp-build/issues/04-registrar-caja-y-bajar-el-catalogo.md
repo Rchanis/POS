@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Producto simple por pieza)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] El Dueño registra el dispositivo como Caja o como Solo administrar; solo la Caja tiene serie de Tickets
 - [ ] La primera Caja es "Caja 1" con serie C1 y se puede renombrar

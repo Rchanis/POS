@@ -4,7 +4,7 @@
 
 **Blocked by:** 31 (Devolución y Anulación de Venta fiada)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Periodos: Hoy, Ayer, Esta semana, Este mes, Mes pasado y rango; filtros de Caja y Cajero
 - [ ] Ventas, Devoluciones, Ventas netas, número de Ventas, desglose por método (Fiado como uno más) y aparte "Cobrado de Fiados"

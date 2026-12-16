@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Presentaciones, Unidad de almacén y Unidades propias)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Los 7 pasos usan el nombre del Producto en cada pregunta
 - [ ] Sugiere la Unidad base por el nombre y se acepta con un toque

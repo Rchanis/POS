@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Unidades de medida predefinidas (pieza, metro, centímetro, pie, pulgada, kilo, libra, onza, gramo, quintal, litro, galón) con sus conversiones estándar
 - [ ] Cada unidad dice si acepta decimales, hasta 3; una Cantidad con más decimales de los permitidos se rechaza

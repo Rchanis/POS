@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Subir las Ventas al servidor), 12 (Presentaciones, Unidad de almacén y Unidades propias)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Vender una Presentación descuenta su Equivalencia en Unidad base
 - [ ] Las Existencias pueden quedar negativas sin frenar la Venta

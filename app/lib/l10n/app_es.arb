@@ -1,0 +1,1081 @@
+{
+  "@@locale": "es",
+  "nombreApp": "POS",
+  "entrarTitulo": "Entrar a tu Negocio",
+  "correo": "Correo",
+  "contrasena": "Contraseña",
+  "entrar": "Entrar",
+  "salir": "Salir",
+  "faltaCorreoOContrasena": "Escribe tu correo y tu contraseña.",
+  "credencialesInvalidas": "El correo o la contraseña no son correctos.",
+  "necesitaInternet": "Esto necesita internet. Revisa tu conexión e intenta de nuevo.",
+  "errorInesperado": "Algo salió mal: {mensaje}",
+  "@errorInesperado": {
+    "placeholders": {
+      "mensaje": {
+        "type": "String"
+      }
+    }
+  },
+  "hola": "Hola, {nombre}",
+  "@hola": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "productos": "Productos",
+  "nuevoProducto": "Nuevo Producto",
+  "editarProducto": "Editar Producto",
+  "nombre": "Nombre",
+  "unidadBase": "Unidad base",
+  "precio": "Precio",
+  "guardar": "Guardar",
+  "cancelar": "Cancelar",
+  "faltaNombre": "Escribe el nombre.",
+  "faltaUnidadBase": "Elige la Unidad base.",
+  "faltaPrecio": "Escribe el precio.",
+  "precioInvalido": "Escribe un precio válido, como 12.50.",
+  "sinProductos": "Todavía no tienes Productos.",
+  "reintentar": "Reintentar",
+  "precioPorUnidad": "{precio} / {unidad}",
+  "@precioPorUnidad": {
+    "placeholders": {
+      "precio": {
+        "type": "String"
+      },
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "registrarDispositivoTitulo": "¿Cómo vas a usar este dispositivo?",
+  "registrarComoCaja": "Como Caja (aquí se vende)",
+  "registrarSoloAdministrar": "Solo administrar",
+  "vender": "Vender",
+  "renombrarCaja": "Cambiar el nombre de la Caja",
+  "nombreDeLaCaja": "Nombre de la Caja",
+  "buscarProducto": "Buscar Producto",
+  "sinConexionAviso": "Sin conexión. Sigues vendiendo con lo último que bajó.",
+  "esteDispositivo": "Este dispositivo: {nombre}",
+  "@esteDispositivo": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "fondoInicialTitulo": "Abrir Turno",
+  "fondoInicialPregunta": "¿Con cuánto efectivo empiezas? (puede ser Q0)",
+  "fondoInicial": "Fondo inicial",
+  "abrirTurno": "Abrir Turno",
+  "ventaEnCurso": "Venta en curso",
+  "ventaVacia": "Toca un Producto para agregarlo.",
+  "total": "Total",
+  "cobrar": "Cobrar",
+  "cobrarEnEfectivo": "Cobrar en efectivo",
+  "recibido": "Recibido",
+  "vuelto": "Vuelto",
+  "vueltoMonto": "Vuelto: {monto}",
+  "@vueltoMonto": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "faltaMonto": "Falta {monto}",
+  "@faltaMonto": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "vaciar": "Vaciar",
+  "quitar": "Quitar",
+  "cantidad": "Cantidad",
+  "cantidadNoPermitida": "Esa Cantidad no es válida para esta unidad.",
+  "ventaCobrada": "Venta {numero} cobrada",
+  "@ventaCobrada": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "listo": "Listo",
+  "ventas": "Ventas",
+  "sinVentas": "Todavía no han subido Ventas.",
+  "anulada": "Anulada",
+  "ventasPendientes": "{n, plural, =1{Tienes 1 Venta pendiente de subir. Busca conexión.} other{Tienes {n} Ventas pendientes de subir. Busca conexión.}}",
+  "@ventasPendientes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "entradaDeEfectivo": "Entrada de efectivo",
+  "salidaDeEfectivo": "Salida de efectivo",
+  "monto": "Monto",
+  "motivo": "Motivo",
+  "faltaMotivo": "Escribe el motivo.",
+  "corteDeCaja": "Corte de caja",
+  "corteInstrucciones": "Cuenta todo el efectivo de la gaveta y escribe el total.",
+  "efectivoContado": "Efectivo contado",
+  "seQuedaEnCaja": "Se queda en la Caja (para el siguiente Turno)",
+  "guardarCorte": "Guardar corte",
+  "cuadra": "Cuadra",
+  "faltante": "Faltante {monto}",
+  "@faltante": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "sobrante": "Sobrante {monto}",
+  "@sobrante": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "sinTurno": "No hay Turno abierto.",
+  "movimientoGuardado": "Guardado",
+  "montoInvalido": "Revisa el monto.",
+  "ticketNumero": "Ticket {numero}",
+  "@ticketNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "nitNumero": "NIT {nit}",
+  "@nitNumero": {
+    "placeholders": {
+      "nit": {
+        "type": "String"
+      }
+    }
+  },
+  "totalMayusculas": "TOTAL",
+  "gravable": "Gravable",
+  "ivaIncluido": "IVA incluido",
+  "anuladaMayusculas": "ANULADA",
+  "noEsFactura": "Este documento no es una factura",
+  "@noEsFactura": {
+    "description": "Leyenda fija de todos los Tickets. Depende del país, no solo del idioma."
+  },
+  "compartirPdf": "PDF",
+  "compartirWhatsapp": "WhatsApp",
+  "ventasDelTurno": "Ventas del Turno",
+  "sinVentasEnTurno": "Todavía no hay Ventas en este Turno.",
+  "datosFiscales": "Datos fiscales",
+  "nit": "NIT",
+  "razonSocial": "Razón social",
+  "nombreComercial": "Nombre comercial",
+  "establecimiento": "Establecimiento",
+  "direccion": "Dirección",
+  "regimen": "Régimen",
+  "regimenGeneral": "General",
+  "regimenPequeno": "Pequeño Contribuyente",
+  "fraseIsr": "Frase de ISR",
+  "logo": "Logo",
+  "elegirLogo": "Elegir logo",
+  "quitarLogo": "Quitar logo",
+  "cambiarRegimenTitulo": "¿Cambiar el Régimen?",
+  "cambiarRegimenAviso": "El nuevo Régimen se aplica solo a las Ventas desde ahora. Las Ventas pasadas no cambian. Las Cajas lo usan después de sincronizar.",
+  "cambiar": "Cambiar",
+  "guardado": "Guardado",
+  "cobrarVenta": "Cobrar",
+  "metodoDePago": "Método",
+  "agregarMetodo": "Agregar otro método",
+  "referencia": "Número de referencia",
+  "foto": "Foto",
+  "fotoLista": "Foto lista",
+  "faltaComprobante": "{metodo} pide Comprobante: escribe la referencia o toma una foto.",
+  "@faltaComprobante": {
+    "placeholders": {
+      "metodo": {
+        "type": "String"
+      }
+    }
+  },
+  "metodosDePago": "Métodos de pago",
+  "pideComprobante": "Pide Comprobante",
+  "porMetodo": "{metodo}: {total} ({n, plural, =1{1 operación} other{{n} operaciones}})",
+  "@porMetodo": {
+    "placeholders": {
+      "metodo": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "comprobantesPendientes": "Comprobante pendiente: {numeros}",
+  "@comprobantesPendientes": {
+    "placeholders": {
+      "numeros": {
+        "type": "String"
+      }
+    }
+  },
+  "vendo": "Vendo",
+  "por": "por",
+  "aPrecio": "a",
+  "elUnidad": "el {unidad}",
+  "@elUnidad": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "tambienVendo": "También lo vendo en",
+  "de": "de",
+  "agregarPresentacion": "Agregar otra forma de venderlo",
+  "nombreOpcional": "Nombre (opcional)",
+  "equivalencia": "Equivalencia",
+  "precioNormalSerian": "Al precio normal serían {precio}",
+  "@precioNormalSerian": {
+    "placeholders": {
+      "precio": {
+        "type": "String"
+      }
+    }
+  },
+  "loGuardoEn": "Lo guardo y cuento en",
+  "unidadAlmacenNombre": "caja, bulto…",
+  "codigoDeBarras": "Código de barras",
+  "comoLoVeElCajero": "Así lo verá el Cajero",
+  "nuevaUnidad": "Nueva unidad de medida",
+  "abreviatura": "Abreviatura (hasta 3 letras)",
+  "plural": "Plural",
+  "aceptaDecimales": "Decimales que acepta",
+  "crear": "Crear",
+  "porUnidad": "Por {unidad}",
+  "@porUnidad": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "montoQ": "Monto (Q)",
+  "agregar": "Agregar",
+  "precioAlVender": "Precio al vender (el Cajero escribe el precio)",
+  "precioSugerido": "Precio sugerido (opcional)",
+  "totalDeLaLinea": "Total",
+  "notaOpcional": "Nota (opcional)",
+  "noAceptaCero": "Escribe un total mayor que Q0.",
+  "lineas": "{n, plural, =1{1 línea} other{{n} líneas}}",
+  "@lineas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todas": "Todas",
+  "categorias": "Categorías",
+  "nuevaCategoria": "Nueva categoría",
+  "categoria": "Categoría",
+  "sinCategoria": "Sin categoría",
+  "disenoDeCaja": "Diseño de caja",
+  "disenoBotones": "Botones con foto",
+  "disenoLista": "Lista con buscador",
+  "tamanoBotones": "Tamaño de los botones",
+  "chico": "Chico",
+  "mediano": "Mediano",
+  "grande": "Grande",
+  "mostrarExistencias": "Mostrar Existencias",
+  "ordenarBotones": "Ordenar botones (arrastra)",
+  "colorDelBoton": "Color del botón",
+  "fotoDelBoton": "Foto del botón",
+  "buscarOEscanear": "Buscar por nombre o código, o escanear",
+  "codigoNoRegistrado": "Código no registrado. Búscalo por nombre.",
+  "nuevaEntrada": "Nueva Entrada",
+  "entradas": "Entrada de mercadería",
+  "deQuienViene": "¿De quién viene? (opcional)",
+  "entradaSinLineas": "Agrega al menos una línea con Cantidad.",
+  "equivalenciaReal": "{plural} reales",
+  "@equivalenciaReal": {
+    "placeholders": {
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "costoPor": "Costo por {unidad}",
+  "@costoPor": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "subenExistencias": "Suben {cantidad}",
+  "@subenExistencias": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "existenciasActuales": "Existencias: {cantidad}",
+  "@existenciasActuales": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "movimientoEntrada": "Entrada",
+  "movimientoVenta": "Venta",
+  "historial": "Historial",
+  "llevaExistencias": "Llevar Existencias (apágalo para comida preparada o servicios)",
+  "quienEres": "¿Quién eres?",
+  "otro": "Otro",
+  "pinIncorrecto": "{n, plural, =1{PIN incorrecto. Te queda 1 intento.} other{PIN incorrecto. Te quedan {n} intentos.}}",
+  "@pinIncorrecto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "usuarioBloqueado": "Demasiados intentos. Prueba de nuevo a las {hora}.",
+  "@usuarioBloqueado": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "primerInicioPideInternet": "La primera vez que entras en esta Caja se necesita internet.",
+  "cambiarUsuarioDe": "Cambiar Usuario ({nombre})",
+  "@cambiarUsuarioDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "cambiarMiPin": "Cambiar mi PIN",
+  "pinActual": "PIN actual",
+  "pinNuevo": "PIN nuevo",
+  "pinCambiado": "PIN cambiado.",
+  "pinDeCuatroDigitos": "El PIN debe tener 4 dígitos.",
+  "usuarios": "Usuarios y PIN",
+  "nuevoCajero": "Nuevo Cajero",
+  "miPin": "Mi PIN",
+  "cajero": "Cajero",
+  "dueno": "Dueño",
+  "sinPin": "sin PIN",
+  "pin": "PIN",
+  "desactivado": "desactivado",
+  "desactivar": "Desactivar",
+  "activar": "Activar",
+  "reiniciarPin": "Reiniciar PIN",
+  "reiniciarPinDe": "PIN nuevo de {nombre}",
+  "@reiniciarPinDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "buscarVentaPorNumero": "Buscar Venta por número",
+  "cerrar": "Cerrar",
+  "buscar": "Buscar",
+  "cambiarPrecio": "Cambiar precio",
+  "descuento": "Descuento",
+  "descuentoEnQuetzales": "Descuento (Q)",
+  "precioPorUnidadNuevo": "Precio nuevo por {unidad}",
+  "@precioPorUnidadNuevo": {
+    "placeholders": {
+      "unidad": {
+        "type": "String"
+      }
+    }
+  },
+  "autorizacionDelDueno": "Autorización del Dueño",
+  "pinDelDueno": "PIN de un Dueño",
+  "autorizar": "Autorizar",
+  "aceptar": "Aceptar",
+  "olvideContrasena": "¿Olvidaste tu contraseña?",
+  "tengoUnEnlace": "Tengo un enlace o una invitación",
+  "mandarEnlace": "Mandar enlace",
+  "enlaceMandado": "Si ese correo tiene cuenta, te llegará un enlace.",
+  "pegaElEnlace": "Pega el enlace",
+  "contrasenaNueva": "Contraseña (8 o más caracteres)",
+  "contrasenaCambiada": "Contraseña cambiada. Ya puedes entrar.",
+  "invitarDueno": "Invitar Dueño",
+  "correoOTelefono": "Correo o teléfono",
+  "invitar": "Invitar",
+  "invitacionMandada": "Le mandamos la invitación por correo.",
+  "duenoTitular": "Dueño titular",
+  "invitacionTexto": "Te invito a administrar el Negocio conmigo. Abre este enlace en la app del POS: {enlace}",
+  "@invitacionTexto": {
+    "placeholders": {
+      "enlace": {
+        "type": "String"
+      }
+    }
+  },
+  "altaRapida": "Alta rápida",
+  "porCompletar": "Por completar",
+  "nadaPorCompletar": "No hay nada por completar.",
+  "sinCosto": "sin Costo",
+  "sinExistencias": "sin Existencias",
+  "altaRapidaAlVender": "Alta rápida al vender",
+  "altaRapidaAlVenderExplicacion": "El Cajero puede dar de alta un código desconocido con tu Autorización.",
+  "aQuienSeLeVende": "¿A quién se le vende?",
+  "buscarCliente": "Buscar Cliente por nombre o teléfono",
+  "nuevoCliente": "Nuevo Cliente",
+  "nitOCui": "NIT o CUI",
+  "nitOCuiOpcional": "NIT o CUI (opcional)",
+  "avisoNitOCui": "Desde Q2,500 hace falta NIT o CUI.",
+  "telefonoRepetido": "Ya existe un Cliente con este teléfono: {nombre}. ¿Es el mismo?",
+  "@telefonoRepetido": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "siEsElMismo": "Sí, es el mismo",
+  "noEsOtro": "No, es otro",
+  "usar": "Usar",
+  "telefono": "Teléfono",
+  "consumidorFinal": "Consumidor Final",
+  "clientes": "Clientes",
+  "puedeFiar": "Puede fiar",
+  "saldoNuevo": "SALDO NUEVO",
+  "saldoAl": "Saldo{cuando}: {monto}",
+  "@saldoAl": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      },
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoAFavorAl": "Saldo a favor{cuando}: {monto}",
+  "@saldoAFavorAl": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      },
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "fiadoSinCliente": "Para fiar, elige un Cliente con \"Puede fiar\".",
+  "limiteExcedido": "Pasa del Límite de Fiado. Se puede fiar hasta {monto}; el resto, con otro método o con Autorización del Dueño.",
+  "@limiteExcedido": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "avisoSobreLimite": "Esta Venta pasa {monto} del Límite de Fiado del Cliente.",
+  "@avisoSobreLimite": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "autorizarSobreLimite": "Autorizar sobre el límite",
+  "pasarLimite": "pasar el Límite de Fiado",
+  "activarFiado": "Activar fiado",
+  "activarFiadoAccion": "activar el Fiado de este Cliente",
+  "clienteSinFiado": "Este Cliente no tiene \"Puede fiar\". El Dueño lo puede activar ahora con su PIN.",
+  "limiteFiado": "Límite de Fiado",
+  "sinLimite": "Sin límite",
+  "limiteFiadoBloquea": "Bloquear al pasar el Límite de Fiado",
+  "limiteFiadoBloqueaDetalle": "Si está apagado, solo avisa. Sin conexión siempre solo avisa.",
+  "abono": "Abono",
+  "abonar": "Abonar",
+  "abonoNumero": "Abono {numero}",
+  "@abonoNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketDeAbono": "TICKET DE ABONO",
+  "saldoAnterior": "Saldo anterior",
+  "abonoMayorQueSaldo": "El Abono no puede ser mayor que el Saldo ({saldo}).",
+  "@abonoMayorQueSaldo": {
+    "placeholders": {
+      "saldo": {
+        "type": "String"
+      }
+    }
+  },
+  "elegirCliente": "Elegir Cliente",
+  "metodo": "Método",
+  "abonosDeFiado": "Abonos de Fiado",
+  "vendidoAlFiado": "Vendido al Fiado: {monto}",
+  "@vendidoAlFiado": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoAFavor": "Saldo a favor",
+  "estadoDeCuentaDe": "Estado de cuenta de {cliente}",
+  "@estadoDeCuentaDe": {
+    "placeholders": {
+      "cliente": {
+        "type": "String"
+      }
+    }
+  },
+  "tipoDeMovimientoDeCuenta": "{tipo, select, fiado{Fiado} abono{Abono} anulacion{Anulación} devolucion{Devolución} other{Movimiento}}",
+  "@tipoDeMovimientoDeCuenta": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoMayusculas": "SALDO",
+  "fiados": "Fiados",
+  "sinFiados": "Nadie debe nada.",
+  "diasDesdeUltimoAbono": "{dias, plural, =0{Abonó hoy} =1{Último Abono hace 1 día} other{Último Abono hace {dias} días}}",
+  "@diasDesdeUltimoAbono": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "nuncaHaAbonado": "Nunca ha abonado",
+  "pasoSuLimite": "Pasó su Límite",
+  "enviarEstadoDeCuenta": "Enviar estado de cuenta",
+  "quitarCliente": "Quitar Cliente",
+  "quitarClienteConfirmar": "¿Quitar a {cliente}? Se conserva su historial.",
+  "@quitarClienteConfirmar": {
+    "placeholders": {
+      "cliente": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoDespues": "Saldo {monto}",
+  "@saldoDespues": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "anularVenta": "Anular Venta",
+  "anularPideConexion": "Para anular hace falta conexión.",
+  "ventaSinSubir": "La Venta todavía no ha subido al servidor. Intenta cuando haya conexión.",
+  "anularTodoRegresa": "Se anula la Venta entera y todo regresa a Existencias.",
+  "numeroOCliente": "C1-0001 o nombre del Cliente",
+  "sinResultados": "Sin resultados.",
+  "devolucion": "Devolución",
+  "devolver": "Devolver",
+  "devoluciones": "Devoluciones",
+  "devolucionDe": "Devolución de {numero}",
+  "@devolucionDe": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketDeDevolucion": "TICKET DE DEVOLUCIÓN",
+  "totalDevueltoMayusculas": "DEVUELTO",
+  "abonadoAlSaldo": "Rebajado del Saldo",
+  "devolverPideConexion": "Para devolver hace falta conexión.",
+  "devolucionTardia": "Esta Venta tiene más días de los acostumbrados para una Devolución.",
+  "cantidadInvalida": "Revisa la Cantidad.",
+  "eligeQueDevolver": "Escribe la Cantidad que se devuelve de al menos una línea.",
+  "cantidadADevolver": "Devuelve",
+  "elDineroSalePor": "El dinero sale por",
+  "regresaAExistencias": "A Existencias",
+  "merma": "Merma",
+  "vencido": "Vencido",
+  "dano": "Daño",
+  "devolucionFiadaPrimero": "Esta Venta tuvo Fiado: lo devuelto baja primero el Saldo del Cliente.",
+  "sobranteComoSaldoAFavor": "Lo que sobra queda como Saldo a favor",
+  "ajuste": "Ajuste",
+  "minimo": "Mínimo",
+  "sinMinimo": "Sin Mínimo",
+  "minimoDe": "Mínimo: {minimo}",
+  "@minimoDe": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      }
+    }
+  },
+  "existenciasBajas": "Existencias bajas",
+  "sinExistenciasBajas": "Ningún Producto está en o bajo su Mínimo.",
+  "tipoDeMovimientoDeInventario": "{tipo, select, entrada{Entrada} venta{Venta} ajuste{Ajuste} anulacion{Anulación} devolucion{Devolución} conteo{Conteo} other{Movimiento}}",
+  "@tipoDeMovimientoDeInventario": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      }
+    }
+  },
+  "motivoDeAjuste": "{motivo, select, conteo{Conteo físico} merma{Merma o vencido} dano{Daño} robo{Robo o faltante} consumo{Consumo propio} devolucionProveedor{Devolución a proveedor} other{Otro}}",
+  "@motivoDeAjuste": {
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "cuantoHay": "Cuánto hay",
+  "cuantoSale": "Cuánto sale",
+  "cuantoCambia": "Cuánto cambia (+ entra, − sale)",
+  "nota": "Nota",
+  "entradasRegistradas": "Entradas registradas",
+  "anularEntrada": "Anular Entrada",
+  "anularEntradaConfirmar": "Se restan sus Existencias. El Costo no se recalcula hacia atrás. ¿Anular la Entrada?",
+  "lineasN": "{n, plural, =1{1 línea} other{{n} líneas}}",
+  "@lineasN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "completarCosto": "Completar costo",
+  "escribeAlgunCosto": "Escribe el Costo de al menos una línea.",
+  "margenNuevo": "Margen nuevo",
+  "margenBaja": "El margen baja",
+  "editarPrecio": "Editar precio",
+  "precioGuardado": "Precio guardado.",
+  "costo": "Costo",
+  "conteos": "Conteos",
+  "conteo": "Conteo",
+  "nuevoConteo": "Nuevo conteo",
+  "sinConteosAbiertos": "No hay Conteos abiertos.",
+  "conteoAvance": "{contados} de {total} contados",
+  "@conteoAvance": {
+    "placeholders": {
+      "contados": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "contarTodos": "Todos los Productos",
+  "escaneaOEscribe": "Escanea o escribe el código",
+  "contarEscaneados": "Contar {n}",
+  "@contarEscaneados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aplicarTodo": "Aplicar todo",
+  "aplicar": "Aplicar",
+  "mandarARevisar": "Mandar a revisar",
+  "contadoCantidad": "Contado: {cantidad}",
+  "@contadoCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "sinContar": "Sin contar",
+  "diferenciaCantidad": "Diferencia: {cantidad}",
+  "@diferenciaCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "String"
+      }
+    }
+  },
+  "enRevision": "En revisión",
+  "aplicada": "Aplicada",
+  "programar": "Programar",
+  "cadaCuanto": "¿Cada cuánto?",
+  "frecuenciaDeConteo": "{frecuencia, select, una{Una vez} semanal{Cada semana} mensual{Cada mes} other{—}}",
+  "@frecuenciaDeConteo": {
+    "placeholders": {
+      "frecuencia": {
+        "type": "String"
+      }
+    }
+  },
+  "conteoProgramado": "Conteo programado.",
+  "conteoAtrasado": "Conteo atrasado",
+  "conteoParaHoy": "Toca un Conteo de inventario",
+  "empezar": "Empezar",
+  "corteDeCajaDe": "Corte de caja {fecha}",
+  "@corteDeCajaDe": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "corteDeCajaMayusculas": "CORTE DE CAJA",
+  "apertura": "Apertura",
+  "cierre": "Cierre",
+  "rangoDeTickets": "Tickets {primero} a {ultimo}",
+  "@rangoDeTickets": {
+    "placeholders": {
+      "primero": {
+        "type": "String"
+      },
+      "ultimo": {
+        "type": "String"
+      }
+    }
+  },
+  "fondoInicialCorto": "Fondo inicial",
+  "ventasPorMetodo": "Ventas",
+  "vendidoAlFiadoCorto": "Vendido al Fiado",
+  "entradasDeEfectivo": "Entradas de efectivo",
+  "salidasDeEfectivo": "Salidas de efectivo",
+  "anuladasN": "{n, plural, =1{1 anulada} other{{n} anuladas}}",
+  "@anuladasN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "esperado": "Esperado",
+  "contado": "Contado",
+  "diferencia": "Diferencia",
+  "seQueda": "Se queda",
+  "porCajero": "Por Cajero",
+  "turnoDesdeAyer": "Turno abierto desde ayer. ¿Hacer el corte?",
+  "hacerCorte": "Hacer el corte",
+  "notaDelCorte": "Nota del corte",
+  "agregarNota": "Agregar nota",
+  "seguirVendiendo": "Seguir vendiendo",
+  "guiaDeInicio": "Guía de inicio",
+  "guiaNegocioTitulo": "Tu Negocio",
+  "nombreDelNegocio": "Nombre del Negocio",
+  "siguiente": "Siguiente",
+  "avisoFelTitulo": "Antes de empezar",
+  "avisoFelTexto": "Este sistema no emite facturas. Los Tickets no son documentos tributarios: las facturas (FEL) las sigues haciendo en tu certificador o en la Agencia Virtual de la SAT.",
+  "avisoFelEntendido": "Entendido",
+  "guiaPinTitulo": "Tu PIN",
+  "guiaPinTexto": "Con estos 4 dígitos entras a la Caja y autorizas lo que un Cajero no puede hacer solo.",
+  "guiaTurnoEnLaCaja": "Abre el primer Turno desde el dispositivo que registraste como Caja.",
+  "disenoSugerido": "Cómo se ven los Productos en la Caja",
+  "guiaPasoDe": "Paso {n} de {total}",
+  "@guiaPasoDe": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "primerosPasos": "Primeros pasos",
+  "ocultar": "Ocultar",
+  "pasoRegistrarCaja": "Registrar una Caja",
+  "pasoRegistrarCajaAyuda": "En el celular, tablet o compu donde vas a vender, entra y regístralo como Caja.",
+  "pasoProductos": "Agregar Productos",
+  "pasoNit": "Poner tu NIT",
+  "pasoLogo": "Subir tu logo",
+  "pasoImpresora": "Conectar la impresora (tócalo cuando esté lista)",
+  "pasoCajeros": "Agregar Cajeros",
+  "guiaPendienteVender": "Falta terminar la Guía de inicio del Dueño para empezar a vender.",
+  "paraFacturar": "Para facturar",
+  "nadaParaFacturar": "No tienes nada pendiente de facturar.",
+  "pendientesDeFel": "Pendientes de FEL",
+  "pendienteAnularFel": "Anular la FEL en tu facturador",
+  "pendienteNotaCredito": "Emitir nota de crédito en tu facturador",
+  "pendienteCorregirFacturaDiaria": "Corregir la Factura diaria de ese día",
+  "avisoVentaFacturada": "Esta Venta ya estaba facturada: {que}. Queda en \"Para facturar\".",
+  "@avisoVentaFacturada": {
+    "placeholders": {
+      "que": {
+        "type": "String"
+      }
+    }
+  },
+  "numeroFelOpcional": "Número de FEL (opcional)",
+  "marcarFacturada": "Facturada",
+  "iva": "IVA",
+  "fel": "FEL",
+  "hecho": "Hecho",
+  "ventaNumero": "Venta {numero}",
+  "@ventaNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      }
+    }
+  },
+  "diasPendiente": "{dias} de {plazo} días",
+  "@diasPendiente": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      },
+      "plazo": {
+        "type": "int"
+      }
+    }
+  },
+  "facturaDiaria": "Factura diaria: {total} ({cantidad} Ventas menores de Q50)",
+  "@facturaDiaria": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      },
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "facturaDiariaDel": "Factura diaria del {fecha}",
+  "@facturaDiariaDel": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "reportes": "Reportes",
+  "resumenDeVentas": "Resumen de ventas",
+  "periodoHoy": "Hoy",
+  "periodoAyer": "Ayer",
+  "periodoEstaSemana": "Esta semana",
+  "periodoEsteMes": "Este mes",
+  "periodoMesPasado": "Mes pasado",
+  "periodoRango": "Rango",
+  "todasLasCajas": "Todas las Cajas",
+  "todosLosCajeros": "Todos los Cajeros",
+  "descargarExcel": "Excel",
+  "compartirWhatsApp": "WhatsApp",
+  "cajaSinSincronizarDesde": "{caja} sin sincronizar desde {cuando}",
+  "@cajaSinSincronizarDesde": {
+    "placeholders": {
+      "caja": {
+        "type": "String"
+      },
+      "cuando": {
+        "type": "String"
+      }
+    }
+  },
+  "cajaNuncaSincronizada": "{caja} todavía no ha sincronizado",
+  "@cajaNuncaSincronizada": {
+    "placeholders": {
+      "caja": {
+        "type": "String"
+      }
+    }
+  },
+  "pendientesDeSubir": "{n} pendientes de subir",
+  "@pendientesDeSubir": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ventasNetas": "Ventas netas",
+  "numeroDeVentas": "Número de Ventas",
+  "cobradoDeFiados": "Cobrado de Fiados",
+  "masVendidos": "Más vendidos",
+  "ganancia": "Ganancia",
+  "porMonto": "Por monto",
+  "porGanancia": "Por Ganancia",
+  "ventasConCosto": "Ventas con Costo",
+  "lineasSinCosto": "Líneas sin Costo",
+  "margenPorcentaje": "Margen {p}%",
+  "@margenPorcentaje": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "ventasSinComprobante": "Ventas sin comprobante",
+  "comprobantePendiente": "Comprobante pendiente",
+  "fotoNoDisponible": "No se pudo mostrar la foto",
+  "cortesDeCaja": "Cortes de caja",
+  "anulacionesYDevoluciones": "Anulaciones y Devoluciones",
+  "masReportes": "Más",
+  "notaAlCorte": "Nota al corte",
+  "faltantes": "Faltantes",
+  "sobrantes": "Sobrantes",
+  "anulacion": "Anulación",
+  "pidioYAutorizo": "pidió {pidio}, autorizó {autorizo}",
+  "@pidioYAutorizo": {
+    "placeholders": {
+      "pidio": {
+        "type": "String"
+      },
+      "autorizo": {
+        "type": "String"
+      }
+    }
+  },
+  "resumenDiario": "Resumen diario",
+  "recibirResumenDiario": "Recibir el Resumen diario",
+  "resumenDiarioAyuda": "Una notificación al final del día en los dispositivos donde entras como Dueño.",
+  "horaDelResumen": "Hora",
+  "resumenDeHoy": "Hoy, hasta ahora",
+  "diferenciaDeCortes": "Diferencia de cortes",
+  "turnosAbiertos": "Turnos abiertos",
+  "dispositivos": "Dispositivos",
+  "darDeBaja": "Dar de baja",
+  "darDeBajaPregunta": "¿Dar de baja {nombre}? Cuando se conecte subirá lo pendiente y borrará sus datos.",
+  "@darDeBajaPregunta": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "reemplazarCaja": "Reemplazar Caja",
+  "reemplazarEnEste": "Reemplazar en este dispositivo",
+  "reemplazarCajaPregunta": "Este dispositivo será {nombre}, con su Diseño de caja y una serie nueva. La anterior queda dada de baja.",
+  "@reemplazarCajaPregunta": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "corteForzado": "Corte forzado",
+  "corteForzadoAyuda": "Cuenta el efectivo que quedó en la gaveta. El esperado sale de las Ventas que subieron.",
+  "loQueQuedoEnLaGaveta": "Lo que quedó en la gaveta",
+  "esteDispositivoCorto": "este",
+  "nuncaSincronizado": "Nunca ha sincronizado",
+  "sincronizadoEl": "Sincronizó {cuando}",
+  "@sincronizadoEl": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      }
+    }
+  },
+  "ultimoTicket": "Último Ticket {ticket}",
+  "@ultimoTicket": {
+    "placeholders": {
+      "ticket": {
+        "type": "String"
+      }
+    }
+  },
+  "dadoDeBaja": "Dado de baja",
+  "turnoAbiertoDesde": "Turno abierto desde {cuando}",
+  "@turnoAbiertoDesde": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      }
+    }
+  },
+  "importarCatalogo": "Importar catálogo",
+  "exportarCatalogo": "Exportar catálogo",
+  "importarAyuda": "Una fila por forma de venta. La fila sin \"Forma de venta\" es la Unidad base; las demás del mismo Producto son sus Presentaciones.",
+  "descargarPlantilla": "Plantilla",
+  "elegirArchivo": "Elegir .xlsx o .csv",
+  "elegir": "Elegir",
+  "vistaPreviaResumen": "{nuevos} nuevos · {yaExisten} ya existen · {errores} filas con error",
+  "@vistaPreviaResumen": {
+    "placeholders": {
+      "nuevos": {
+        "type": "int"
+      },
+      "yaExisten": {
+        "type": "int"
+      },
+      "errores": {
+        "type": "int"
+      }
+    }
+  },
+  "unidadDesconocida": "¿Qué unidad es \"{palabra}\"?",
+  "@unidadDesconocida": {
+    "placeholders": {
+      "palabra": {
+        "type": "String"
+      }
+    }
+  },
+  "crearUnidadPropia": "Crear como Unidad propia",
+  "actualizarLosQueYaExisten": "Actualizar los que ya existen",
+  "actualizarAyuda": "Se cambian sus precios y formas de venta; sus Existencias no cambian.",
+  "saltarAyuda": "Se dejan como están.",
+  "filasConError": "{n} filas con error no se importan",
+  "@filasConError": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "importarBuenas": "Importar {n} Productos",
+  "@importarBuenas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "resultadoImportacion": "{creados} creados, {actualizados} actualizados, {iguales} sin cambios, {errores} con error",
+  "@resultadoImportacion": {
+    "placeholders": {
+      "creados": {
+        "type": "int"
+      },
+      "actualizados": {
+        "type": "int"
+      },
+      "iguales": {
+        "type": "int"
+      },
+      "errores": {
+        "type": "int"
+      }
+    }
+  },
+  "exportarTodo": "Exportar toda la información",
+  "exportarTodoAyuda": "Un Excel con una hoja por tema, para tu propio respaldo.",
+  "pagoEnGracia": "El pago del Negocio venció. En {dias} días pasa a Solo consulta: se podrá ver y exportar, pero no vender.",
+  "@pagoEnGracia": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "pagoSoloConsulta": "El Negocio está en Solo consulta porque venció el pago: se puede ver y exportar, pero no vender ni abrir Turno. Al pagar vuelve todo.",
+  "soloConsultaNoVende": "El Negocio está en Solo consulta: no se puede vender ni abrir Turno hasta que se pague."
+}

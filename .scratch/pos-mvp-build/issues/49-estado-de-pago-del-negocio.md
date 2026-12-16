@@ -4,10 +4,10 @@
 
 **Blocked by:** 37 (Panel interno), 48 (Exportar toda la información)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Al vencer el pago: 10 días de gracia vendiendo normal con aviso
-- [ ] En Solo consulta no se vende ni se abre Turno, pero se ve, se exporta y las Cajas terminan de subir sus Ventas
-- [ ] Avisos por correo a los 60 y 85 días; a los 90 se borran los datos
-- [ ] Pagar en gracia o Solo consulta vuelve a normal con todo
-- [ ] Los días son parámetros
+- [x] Al vencer el pago: 10 días de gracia vendiendo normal con aviso
+- [x] En Solo consulta no se vende ni se abre Turno, pero se ve, se exporta y las Cajas terminan de subir sus Ventas
+- [x] Avisos por correo a los 60 y 85 días; a los 90 se borran los datos
+- [x] Pagar en gracia o Solo consulta vuelve a normal con todo
+- [x] Los días son parámetros

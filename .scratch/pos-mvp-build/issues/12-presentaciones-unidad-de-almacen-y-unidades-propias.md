@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Medidas y Precio e impuestos), 03 (Producto simple por pieza)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Agregar una Presentación en unidad estándar llena la Equivalencia sola
 - [ ] El precio de la Presentación se sugiere como precio base × Equivalencia; cambiarlo muestra el aviso suave ("al precio normal serían Q72")

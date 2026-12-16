@@ -4,7 +4,7 @@
 
 **Blocked by:** 27 (Abonos y Saldo a favor), 30 (Devolución)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Lo devuelto o anulado resta primero lo fiado del Saldo
 - [ ] Lo que sobra sale por el mismo método o en efectivo, o queda como Saldo a favor si el Cliente tiene "Puede fiar"

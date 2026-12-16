@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (Datos fiscales y Ticket compartido)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Régimen General: Ventas pendientes por día con su desglose
 - [ ] Pequeño Contribuyente: total de las Ventas menores de Q50 para la Factura diaria, y aparte las de Q50 o más y las que tienen NIT o CUI

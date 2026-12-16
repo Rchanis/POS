@@ -4,7 +4,7 @@
 
 **Blocked by:** 28 (Estado de cuenta y pantalla Fiados), 31 (Devolución y Anulación de Venta fiada), 34 (Conteos de inventario)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Una hoja por tema (Productos, Ventas, Clientes y movimientos, inventario, Turnos y cortes, Usuarios)
 - [ ] Funciona también en Solo consulta

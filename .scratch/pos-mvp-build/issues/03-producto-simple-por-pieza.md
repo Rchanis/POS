@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Esqueleto de punta a punta)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] El Dueño crea un Producto con nombre, Unidad base y precio, y aparece en su lista
 - [ ] Faltar cualquiera de los tres campos muestra qué falta y no guarda

@@ -4,7 +4,7 @@
 
 **Blocked by:** 13 (Vender en cualquier unidad)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Escanear agrega 1 de la Presentación de ese código, en los dos diseños
 - [ ] Un código desconocido muestra "código no registrado" y abre la búsqueda por nombre

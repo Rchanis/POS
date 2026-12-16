@@ -4,7 +4,7 @@
 
 **Blocked by:** 18 (Existencias y Entradas con Costo promedio), 20 (Permisos del Cajero y cambios de Usuarios)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] El Cajero registra Entradas sin ver ni escribir Costo
 - [ ] "Entradas sin costo": al completar el Costo se promedia contra las Existencias y el Costo de ese momento

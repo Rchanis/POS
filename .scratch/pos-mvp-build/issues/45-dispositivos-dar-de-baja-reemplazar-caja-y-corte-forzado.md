@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (Vender sin conexión), 08 (Corte de caja a ciegas)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pantalla Dispositivos con última sincronización y último Ticket recibido
 - [ ] Un dispositivo dado de baja recibe la orden de subir lo pendiente y borrar sus datos

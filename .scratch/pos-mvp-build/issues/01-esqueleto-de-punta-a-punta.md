@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] El Dueño sembrado entra con correo y contraseña y ve el nombre de su Negocio en Android y en Windows
 - [ ] Una contraseña equivocada muestra un error claro y no entra

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Esqueleto de punta a punta)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Entrar con Google
 - [ ] Recuperar la contraseña con un enlace al correo

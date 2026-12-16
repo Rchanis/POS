@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (Datos fiscales y Ticket compartido), 11 (Varios métodos de pago y Comprobante), 24 (Clientes y receptor de la Venta)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Solo el Dueño activa "Puede fiar"
 - [ ] Fiado es un método de pago combinable

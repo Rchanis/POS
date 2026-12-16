@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Subir las Ventas al servidor), 19 (Cajeros con PIN y cambio de Usuario)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] La API rechaza al Cajero toda acción "solo con sesión de Dueño" del spec
 - [ ] El Cajero no ve Costo ni margen en ninguna pantalla ni respuesta

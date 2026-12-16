@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (Datos fiscales y Ticket compartido), 11 (Varios métodos de pago y Comprobante), 16 (Categorías y Diseños de caja), 19 (Cajeros con PIN y cambio de Usuario), 37 (Panel interno)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pide primero nombre y Régimen, luego confirmar el aviso de FEL (la confirmación queda guardada) y el PIN
 - [ ] Registrar el dispositivo como Caja o Solo administrar; sugiere Botones con foto en celular y tablet y Lista con buscador en la compu

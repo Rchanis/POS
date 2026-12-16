@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Primera Venta de contado en la Caja)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Entradas y Salidas de efectivo con monto y motivo libre, dentro del Turno abierto
 - [ ] Esperado = Fondo inicial + efectivo de Ventas (neto del vuelto) + Entradas − Salidas (Abonos y Devoluciones se suman en sus tickets)
