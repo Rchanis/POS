@@ -12,3 +12,4 @@ Blocked by: —
 
 - Del ticket 04 (Qué funciona sin internet): anular una Venta pide conexión.
 - Del ticket 08 (Reglas del Fiado): anular o devolver una Venta fiada resta lo fiado del Saldo con un movimiento visible (no se borra). Si el Saldo queda negativo, pasa a Saldo a favor, que solo se usa en la próxima compra al Fiado. Falta decidir aquí cómo se devuelve el efectivo de una Venta pagada en parte al Fiado y en parte de contado.
+- Del ticket 09 (Reglas de inventario): cada línea vendida guarda el Costo del momento y el historial del Producto muestra anulaciones. Falta decidir aquí si la devolución que regresa a Existencias entra al Costo guardado en la Venta (sin tocar el Costo promedio) y, si va a merma, si se registra como Ajuste con motivo Merma o vencido.
