@@ -45,6 +45,7 @@ internal static class Esquema
         "ALTER TABLE negocios ADD COLUMN datos_fiscales TEXT;",
         "ALTER TABLE negocios ADD COLUMN configuracion TEXT;",
         Coleccion("unidades"),
+        Coleccion("categorias"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

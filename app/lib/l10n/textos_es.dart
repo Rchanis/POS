@@ -483,4 +483,63 @@ class TextosEs extends Textos {
 
   @override
   String get noAceptaCero => 'Escribe un total mayor que Q0.';
+
+  @override
+  String lineas(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n líneas',
+      one: '1 línea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get todas => 'Todas';
+
+  @override
+  String get categorias => 'Categorías';
+
+  @override
+  String get nuevaCategoria => 'Nueva categoría';
+
+  @override
+  String get categoria => 'Categoría';
+
+  @override
+  String get sinCategoria => 'Sin categoría';
+
+  @override
+  String get disenoDeCaja => 'Diseño de caja';
+
+  @override
+  String get disenoBotones => 'Botones con foto';
+
+  @override
+  String get disenoLista => 'Lista con buscador';
+
+  @override
+  String get tamanoBotones => 'Tamaño de los botones';
+
+  @override
+  String get chico => 'Chico';
+
+  @override
+  String get mediano => 'Mediano';
+
+  @override
+  String get grande => 'Grande';
+
+  @override
+  String get mostrarExistencias => 'Mostrar Existencias';
+
+  @override
+  String get ordenarBotones => 'Ordenar botones (arrastra)';
+
+  @override
+  String get colorDelBoton => 'Color del botón';
+
+  @override
+  String get fotoDelBoton => 'Foto del botón';
 }

@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../caja/diseno_caja.dart';
 
 import '../catalogo/catalogo_remoto.dart';
 import '../catalogo/producto.dart';
@@ -7,6 +12,7 @@ import '../dominio/medidas.dart';
 import '../dominio/precio.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'catalogo_caja.dart';
 import 'productos.dart';
 
 /// Editor de Producto en frases ("Vendo Tubo PVC por metro a Q12 el metro") con la vista del Cajero.
@@ -53,6 +59,10 @@ class _EditorProductoState extends State<EditorProducto> {
   late final _almacenNombre = TextEditingController(text: widget.producto?.unidadAlmacen?.nombre);
   late final _almacenEquivalencia = TextEditingController(
       text: widget.producto?.unidadAlmacen == null ? '' : _FilaPresentacion._numero(widget.producto!.unidadAlmacen!.equivalencia));
+  late String? _categoriaId = widget.producto?.categoriaId;
+  late String? _color = widget.producto?.color;
+  late String? _foto = widget.producto?.foto;
+  List<Categoria> _categorias = const [];
   List<Unidad> _unidades = Unidades.predefinidas;
   String? _error;
   bool _guardando = false;
@@ -63,6 +73,16 @@ class _EditorProductoState extends State<EditorProducto> {
     widget.catalogo.unidadesPropias().then((propias) {
       if (mounted) setState(() => _unidades = [...Unidades.predefinidas, ...propias]);
     }, onError: (_) {});
+    widget.catalogo.categorias().then((categorias) {
+      if (mounted) setState(() => _categorias = categorias);
+    }, onError: (_) {});
+  }
+
+  Future<void> _elegirFoto() async {
+    final archivos = await FilePicker.pickFiles(type: FileType.image);
+    if (archivos.isEmpty) return;
+    final bytes = await archivos.single.readAsBytes();
+    setState(() => _foto = base64Encode(bytes));
   }
 
   Dinero? get _precioBase => Dinero.leer(_precio.text);
@@ -190,6 +210,9 @@ class _EditorProductoState extends State<EditorProducto> {
                 'codigo': f.codigo.text.trim(),
               },
         ],
+        'categoriaId': _categoriaId,
+        'color': _color,
+        'foto': _foto,
         if (_almacenNombre.text.trim().isNotEmpty && almacenEquivalencia != null)
           'unidadAlmacen': {
             'nombre': _almacenNombre.text.trim(),
@@ -261,6 +284,37 @@ class _EditorProductoState extends State<EditorProducto> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(labelText: t.precioSugerido, prefixText: 'Q'),
           )),
+        const Divider(),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+          Text(t.categoria),
+          DropdownButton<String?>(
+            value: _categorias.any((c) => c.id == _categoriaId) ? _categoriaId : null,
+            items: [
+              DropdownMenuItem(child: Text(t.sinCategoria)),
+              for (final c in _categorias) DropdownMenuItem(value: c.id, child: Text(c.nombre)),
+            ],
+            onChanged: (id) => setState(() => _categoriaId = id),
+          ),
+        ]),
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
+          Text(t.colorDelBoton),
+          for (final c in coloresDeBoton)
+            InkWell(
+              onTap: () => setState(() => _color = _color == c ? null : c),
+              child: CircleAvatar(
+                radius: 14,
+                backgroundColor: colorDeTexto(c),
+                child: _color == c ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+              ),
+            ),
+        ]),
+        Row(children: [
+          TextButton.icon(onPressed: _elegirFoto, icon: const Icon(Icons.photo_outlined), label: Text(t.fotoDelBoton)),
+          if (_foto != null) ...[
+            SizedBox(width: 48, height: 48, child: Image.memory(base64Decode(_foto!), fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())),
+            IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _foto = null)),
+          ],
+        ]),
         const Divider(),
         for (final fila in _presentaciones) ...[
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [

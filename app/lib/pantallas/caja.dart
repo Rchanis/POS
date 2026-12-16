@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../caja/diseno_caja.dart';
 import '../caja/motor_caja.dart';
 import '../caja/venta.dart';
 import '../catalogo/producto.dart';
@@ -8,7 +9,9 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'catalogo_caja.dart';
 import 'compartir_ticket.dart';
+import 'disposicion_caja.dart';
 import 'hoja_forma_de_venta.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
@@ -27,6 +30,8 @@ class PantallaCaja extends StatefulWidget {
 
 class _PantallaCajaState extends State<PantallaCaja> {
   List<Producto> _productos = const [];
+  List<Categoria> _categorias = const [];
+  DisenoCaja _diseno = const DisenoCaja();
   String _busqueda = '';
   bool _conectado = true;
   int? _pendientesViejas;
@@ -50,9 +55,13 @@ class _PantallaCajaState extends State<PantallaCaja> {
   Future<void> _cargar() async {
     final productos = _busqueda.isEmpty ? await _motor.productos() : await _motor.buscar(_busqueda);
     final pendientes = await _motor.avisoSinSincronizar();
+    final categorias = await _motor.categorias();
+    final diseno = await _motor.diseno();
     if (mounted) {
       setState(() {
         _productos = productos;
+        _categorias = categorias;
+        _diseno = diseno;
         _pendientesViejas = pendientes;
       });
     }
@@ -149,6 +158,48 @@ class _PantallaCajaState extends State<PantallaCaja> {
     if (venta != null) await _cargar();
   }
 
+  Widget _panelVenta({required double alto, VoidCallback? alCambiar}) {
+    void cambio(VoidCallback accion) {
+      setState(accion);
+      alCambiar?.call();
+    }
+
+    return PanelVentaEnCurso(
+      venta: _motor.ventaEnCurso,
+      altoMaximo: alto,
+      alTocarLinea: (i) async {
+        await _cambiarCantidad(i);
+        alCambiar?.call();
+      },
+      alQuitarLinea: (i) => cambio(() => _motor.quitarLinea(i)),
+      alVaciar: () => cambio(_motor.vaciar),
+      alCobrar: () async {
+        await _cobrar();
+        alCambiar?.call();
+      },
+    );
+  }
+
+  /// En celular, la barra de abajo abre la Venta en curso en una hoja.
+  Future<void> _abrirVenta() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (hoja) => StatefulBuilder(
+        builder: (hoja, refrescar) => SafeArea(
+          child: _panelVenta(alto: MediaQuery.sizeOf(hoja).height * 0.7, alCambiar: () {
+            if (_motor.ventaEnCurso.lineas.isEmpty) {
+              Navigator.pop(hoja);
+            } else {
+              refrescar(() {});
+            }
+          }),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
@@ -188,33 +239,24 @@ class _PantallaCajaState extends State<PantallaCaja> {
             content: Text(t.ventasPendientes(_pendientesViejas!)),
             actions: [TextButton(onPressed: _sincronizar, child: Text(t.reintentar))],
           ),
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: TextField(
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: t.buscarProducto),
-            onChanged: (texto) {
-              _busqueda = texto;
-              _cargar();
-            },
-          ),
-        ),
         Expanded(
-          child: ListView(children: [
-            for (final p in _productos)
-              ListTile(
-                title: Text(p.nombre),
-                trailing: p.precio == null ? null : Text(formatoQuetzales(p.precio!)),
-                onTap: () => _tocarProducto(p),
-              ),
-          ]),
-        ),
-        const Divider(height: 1),
-        PanelVentaEnCurso(
-          venta: _motor.ventaEnCurso,
-          alTocarLinea: _cambiarCantidad,
-          alQuitarLinea: (i) => setState(() => _motor.quitarLinea(i)),
-          alVaciar: () => setState(_motor.vaciar),
-          alCobrar: _cobrar,
+          child: DisposicionCaja(
+            catalogo: CatalogoCaja(
+              diseno: _diseno,
+              productos: _productos,
+              categorias: _categorias,
+              alTocar: _tocarProducto,
+              alBuscar: (texto) {
+                _busqueda = texto;
+                _cargar();
+              },
+            ),
+            ventaEnCurso: _panelVenta(alto: double.infinity),
+            lineas: _motor.ventaEnCurso.lineas.length,
+            total: _motor.ventaEnCurso.total,
+            alCobrar: _cobrar,
+            alAbrirVenta: _abrirVenta,
+          ),
         ),
       ]),
     );
@@ -230,9 +272,11 @@ class PanelVentaEnCurso extends StatelessWidget {
     required this.alQuitarLinea,
     required this.alVaciar,
     required this.alCobrar,
+    this.altoMaximo = 280,
   });
 
   final VentaEnCurso venta;
+  final double altoMaximo;
   final void Function(int) alTocarLinea;
   final void Function(int) alQuitarLinea;
   final VoidCallback alVaciar;
@@ -243,7 +287,7 @@ class PanelVentaEnCurso extends StatelessWidget {
     final t = Textos.of(context);
     final lineas = venta.lineas;
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 280),
+      constraints: BoxConstraints(maxHeight: altoMaximo),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Flexible(
           child: lineas.isEmpty

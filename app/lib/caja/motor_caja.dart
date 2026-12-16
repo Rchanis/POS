@@ -9,6 +9,7 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../dominio/precio.dart';
 import '../local/base_local.dart';
+import 'diseno_caja.dart';
 import 'fotos.dart';
 import 'texto.dart';
 import 'turno.dart';
@@ -158,6 +159,7 @@ class MotorCaja {
   final ventaEnCurso = VentaEnCurso();
 
   static const _productos = 'productos';
+  static const _categorias = 'categorias';
   static const _caja = 'caja';
   static const _ventas = 'ventas';
   static const _cola = 'cola';
@@ -275,6 +277,9 @@ class MotorCaja {
         Guardar(_productos, p['id'] as String, p),
       for (final u in (bajada['unidades'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
         Guardar('unidades', u['codigo'] as String, u),
+      for (final c in (bajada['categorias'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+        Guardar(_categorias, c['id'] as String, c),
+      Guardar(_caja, 'diseno', DisenoCaja.deJson(disp['diseno'] as Map<String, Object?>?).aJson()),
       Guardar(_caja, 'configuracion', ConfiguracionCaja(
         nombreNegocio: negocio['nombre'] as String,
         nombreCaja: disp['nombre'] as String,
@@ -296,6 +301,11 @@ class MotorCaja {
     final json = await base.leer(_caja, 'configuracion');
     return json == null ? null : ConfiguracionCaja.deJson(json);
   }
+
+  /// El Diseño de caja que el Dueño eligió para esta Caja.
+  Future<DisenoCaja> diseno() async => DisenoCaja.deJson(await base.leer(_caja, 'diseno'));
+
+  Future<List<Categoria>> categorias() async => [for (final c in await base.todos(_categorias)) Categoria.deJson(c)];
 
   /// Los Productos que la Caja tiene guardados, en el orden en que se crearon.
   Future<List<Producto>> productos() async => [for (final p in await base.todos(_productos)) Producto.deJson(p)];

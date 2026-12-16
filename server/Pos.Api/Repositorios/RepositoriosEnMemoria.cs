@@ -18,6 +18,7 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
         Ventas = Coleccion<Venta>();
         Turnos = Coleccion<Turno>();
         Unidades = Coleccion<UnidadPropia>();
+        Categorias = Coleccion<Categoria>();
         Operaciones = Coleccion<OperacionRecibida>();
     }
 
@@ -29,6 +30,7 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     public IColeccion<Turno> Turnos { get; }
     public IColeccion<OperacionRecibida> Operaciones { get; }
     public IColeccion<UnidadPropia> Unidades { get; }
+    public IColeccion<Categoria> Categorias { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;

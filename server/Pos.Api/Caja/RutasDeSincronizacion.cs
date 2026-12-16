@@ -10,7 +10,7 @@ namespace Pos.Api.Caja;
 /// </summary>
 public sealed record Bajada(
     long Marca, NegocioVista Negocio, DispositivoVista Dispositivo, IReadOnlyList<Producto> Productos,
-    IReadOnlyList<UnidadMedida> Unidades);
+    IReadOnlyList<UnidadMedida> Unidades, IReadOnlyList<Categoria> Categorias);
 
 /// <summary>La sincronización de la Caja: bajada (ticket 04) y subida de la cola (ticket 06).</summary>
 public static class RutasDeSincronizacion
@@ -25,12 +25,14 @@ public static class RutasDeSincronizacion
             var negocio = (await repos.Negocios.Obtener(negocioId))!;
             var productos = await repos.Productos.CambiosDesde(negocioId, desde);
             var unidades = await repos.Unidades.CambiosDesde(negocioId, desde);
+            var categorias = await repos.Categorias.CambiosDesde(negocioId, desde);
             return Results.Ok(new Bajada(
-                Math.Max(desde, Math.Max(productos.Marca, unidades.Marca)),
+                new[] { desde, productos.Marca, unidades.Marca, categorias.Marca }.Max(),
                 NegocioVista.De(negocio),
                 DispositivoVista.De(http.DispositivoActual()),
                 productos.Documentos,
-                unidades.Documentos.Select(u => u.ComoUnidad()).ToList()));
+                unidades.Documentos.Select(u => u.ComoUnidad()).ToList(),
+                categorias.Documentos));
         });
 
         caja.MapPost("/subida", async (Guid negocioId, PedidoSubida pedido, HttpContext http, Subida subida) =>

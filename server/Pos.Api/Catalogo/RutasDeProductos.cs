@@ -4,6 +4,8 @@ using Pos.Api.Repositorios;
 
 namespace Pos.Api.Catalogo;
 
+public sealed record PedidoRenombrarCategoria(string? Nombre);
+
 public sealed record PedidoUnidad(string? Codigo, string? Nombre, string? Plural, int? Decimales);
 
 /// <summary>Catálogo: Productos y Unidades de medida propias. Solo el Dueño y con conexión.</summary>
@@ -31,6 +33,18 @@ public static class RutasDeProductos
             if (error is not null) return error;
             await repos.Productos.Guardar(negocioId, producto!);
             return Results.Ok(producto);
+        }).SoloDueno();
+
+        var categorias = rutas.GrupoDelNegocio().MapGroup("/categorias");
+
+        categorias.MapGet("", async (Guid negocioId, IRepositorios repos) => Results.Ok(await repos.Categorias.Todos(negocioId)));
+
+        categorias.MapPost("", async (Guid negocioId, PedidoRenombrarCategoria pedido, IRepositorios repos) =>
+        {
+            if (string.IsNullOrWhiteSpace(pedido.Nombre)) return Errores.FaltanCampos(["nombre"]);
+            var categoria = new Categoria { Id = Guid.NewGuid(), Nombre = pedido.Nombre.Trim() };
+            await repos.Categorias.Guardar(negocioId, categoria);
+            return Results.Created($"/negocios/{negocioId}/categorias/{categoria.Id}", categoria);
         }).SoloDueno();
 
         var unidades = rutas.GrupoDelNegocio().MapGroup("/unidades");

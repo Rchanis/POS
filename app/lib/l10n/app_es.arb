@@ -277,5 +277,29 @@
   "precioSugerido": "Precio sugerido (opcional)",
   "totalDeLaLinea": "Total",
   "notaOpcional": "Nota (opcional)",
-  "noAceptaCero": "Escribe un total mayor que Q0."
+  "noAceptaCero": "Escribe un total mayor que Q0.",
+  "lineas": "{n, plural, =1{1 línea} other{{n} líneas}}",
+  "@lineas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "todas": "Todas",
+  "categorias": "Categorías",
+  "nuevaCategoria": "Nueva categoría",
+  "categoria": "Categoría",
+  "sinCategoria": "Sin categoría",
+  "disenoDeCaja": "Diseño de caja",
+  "disenoBotones": "Botones con foto",
+  "disenoLista": "Lista con buscador",
+  "tamanoBotones": "Tamaño de los botones",
+  "chico": "Chico",
+  "mediano": "Mediano",
+  "grande": "Grande",
+  "mostrarExistencias": "Mostrar Existencias",
+  "ordenarBotones": "Ordenar botones (arrastra)",
+  "colorDelBoton": "Color del botón",
+  "fotoDelBoton": "Foto del botón"
 }

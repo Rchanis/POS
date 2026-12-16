@@ -10,7 +10,8 @@ public sealed record PedidoPresentacion(Guid? Id, string? Nombre, string? Unidad
 public sealed record PedidoProducto(
     string? Nombre, string? UnidadBase, decimal? Precio, string? Codigo,
     List<PedidoPresentacion>? Presentaciones, UnidadAlmacen? UnidadAlmacen,
-    bool? PrecioAlVender = null, decimal? PrecioSugerido = null);
+    bool? PrecioAlVender = null, decimal? PrecioSugerido = null,
+    Guid? CategoriaId = null, string? Color = null, string? Foto = null);
 
 /// <summary>Reglas del catálogo: validar y armar Productos con sus Presentaciones y unidades.</summary>
 public sealed class Catalogo(IRepositorios repos)
@@ -61,6 +62,10 @@ public sealed class Catalogo(IRepositorios repos)
             }
         }
 
+        var categoriaId = pedido.CategoriaId ?? actual?.CategoriaId;
+        if (pedido.CategoriaId is { } nueva && await repos.Categorias.Obtener(negocioId, nueva) is null)
+            return (null, Errores.Invalido("categoria_desconocida", "Esa categoría no existe."));
+
         var almacen = pedido.UnidadAlmacen ?? actual?.UnidadAlmacen;
         if (almacen is not null && (string.IsNullOrWhiteSpace(almacen.Nombre) || almacen.Equivalencia <= 0))
             return (null, Errores.Invalido("unidad_almacen_invalida", "La Unidad de almacén necesita nombre y Equivalencia."));
@@ -74,6 +79,9 @@ public sealed class Catalogo(IRepositorios repos)
             Codigo = pedido.Codigo is null ? actual?.Codigo : string.IsNullOrWhiteSpace(pedido.Codigo) ? null : pedido.Codigo.Trim(),
             Presentaciones = presentaciones,
             UnidadAlmacen = almacen,
+            CategoriaId = categoriaId,
+            Color = pedido.Color ?? actual?.Color,
+            Foto = pedido.Foto ?? actual?.Foto,
             PrecioAlVender = precioAlVender,
             PrecioSugerido = precioSugerido,
             TieneMovimientos = actual?.TieneMovimientos ?? false,

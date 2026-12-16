@@ -929,6 +929,108 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Escribe un total mayor que Q0.'**
   String get noAceptaCero;
+
+  /// No description provided for @lineas.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 línea} other{{n} líneas}}'**
+  String lineas(int n);
+
+  /// No description provided for @todas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas'**
+  String get todas;
+
+  /// No description provided for @categorias.
+  ///
+  /// In es, this message translates to:
+  /// **'Categorías'**
+  String get categorias;
+
+  /// No description provided for @nuevaCategoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva categoría'**
+  String get nuevaCategoria;
+
+  /// No description provided for @categoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get categoria;
+
+  /// No description provided for @sinCategoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin categoría'**
+  String get sinCategoria;
+
+  /// No description provided for @disenoDeCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Diseño de caja'**
+  String get disenoDeCaja;
+
+  /// No description provided for @disenoBotones.
+  ///
+  /// In es, this message translates to:
+  /// **'Botones con foto'**
+  String get disenoBotones;
+
+  /// No description provided for @disenoLista.
+  ///
+  /// In es, this message translates to:
+  /// **'Lista con buscador'**
+  String get disenoLista;
+
+  /// No description provided for @tamanoBotones.
+  ///
+  /// In es, this message translates to:
+  /// **'Tamaño de los botones'**
+  String get tamanoBotones;
+
+  /// No description provided for @chico.
+  ///
+  /// In es, this message translates to:
+  /// **'Chico'**
+  String get chico;
+
+  /// No description provided for @mediano.
+  ///
+  /// In es, this message translates to:
+  /// **'Mediano'**
+  String get mediano;
+
+  /// No description provided for @grande.
+  ///
+  /// In es, this message translates to:
+  /// **'Grande'**
+  String get grande;
+
+  /// No description provided for @mostrarExistencias.
+  ///
+  /// In es, this message translates to:
+  /// **'Mostrar Existencias'**
+  String get mostrarExistencias;
+
+  /// No description provided for @ordenarBotones.
+  ///
+  /// In es, this message translates to:
+  /// **'Ordenar botones (arrastra)'**
+  String get ordenarBotones;
+
+  /// No description provided for @colorDelBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Color del botón'**
+  String get colorDelBoton;
+
+  /// No description provided for @fotoDelBoton.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto del botón'**
+  String get fotoDelBoton;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

@@ -18,6 +18,10 @@ class ApiFalsa implements ApiPos {
   ];
   bool conectada = true;
 
+  /// El Diseño de la Caja y las Categorías del Negocio, como los dejó el Dueño.
+  Map<String, Object?>? diseno;
+  List<Map<String, Object?>> categorias = [];
+
   /// Si se pone, la siguiente subida guarda las operaciones pero falla antes de responder (subida a medias).
   bool fallarAlResponderSubida = false;
 
@@ -83,9 +87,11 @@ class ApiFalsa implements ApiPos {
           'tipo': dispositivo.tipo,
           'nombre': dispositivo.nombre,
           'serie': dispositivo.serie,
+          'diseno': diseno,
         },
         'productos': [for (final c in cambios) c.json],
         'unidades': <Object?>[],
+        'categorias': categorias,
       };
     }
     throw UnimplementedError(ruta);

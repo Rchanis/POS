@@ -26,6 +26,14 @@ public sealed record Producto : IDocumento
 
     public decimal? PrecioSugerido { get; init; }
 
+    public Guid? CategoriaId { get; init; }
+
+    /// <summary>Color del botón en el Diseño Botones con foto ("#E53935").</summary>
+    public string? Color { get; init; }
+
+    /// <summary>Foto del botón, como imagen en base64.</summary>
+    public string? Foto { get; init; }
+
     /// <summary>Una vez que tiene movimientos, la Unidad base queda fija.</summary>
     public bool TieneMovimientos { get; init; }
 }
@@ -42,3 +50,9 @@ public sealed record Presentacion
 }
 
 public sealed record UnidadAlmacen(string Nombre, string Plural, decimal Equivalencia);
+
+public sealed record Categoria : IDocumento
+{
+    public required Guid Id { get; init; }
+    public required string Nombre { get; init; }
+}

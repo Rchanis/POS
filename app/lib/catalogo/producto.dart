@@ -84,6 +84,9 @@ class Producto {
     this.unidadAlmacen,
     this.precioAlVender = false,
     this.precioSugerido,
+    this.categoriaId,
+    this.color,
+    this.foto,
   });
 
   factory Producto.deJson(Map<String, Object?> j) => Producto(
@@ -101,6 +104,9 @@ class Producto {
             : UnidadDeAlmacen.deJson(j['unidadAlmacen'] as Map<String, Object?>),
         precioAlVender: j['precioAlVender'] as bool? ?? false,
         precioSugerido: j['precioSugerido'] == null ? null : Dinero.deQuetzales(j['precioSugerido'] as num),
+        categoriaId: j['categoriaId'] as String?,
+        color: j['color'] as String?,
+        foto: j['foto'] as String?,
       );
 
   final String id;
@@ -118,6 +124,14 @@ class Producto {
   /// El Cajero escribe el total de la línea al agregarlo, partiendo de [precioSugerido] si hay.
   final bool precioAlVender;
   final Dinero? precioSugerido;
+
+  final String? categoriaId;
+
+  /// Color del botón ("#E53935").
+  final String? color;
+
+  /// Foto del botón, en base64.
+  final String? foto;
 
   /// Las formas de venderlo: primero la Unidad base y luego sus Presentaciones.
   List<FormaDeVenta> get formasDeVenta => [
@@ -139,5 +153,8 @@ class Producto {
         'unidadAlmacen': unidadAlmacen?.aJson(),
         'precioAlVender': precioAlVender,
         'precioSugerido': precioSugerido?.quetzales,
+        'categoriaId': categoriaId,
+        'color': color,
+        'foto': foto,
       };
 }

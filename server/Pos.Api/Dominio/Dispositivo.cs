@@ -19,4 +19,31 @@ public sealed record Dispositivo : IDocumento
     public required string Nombre { get; init; }
     public string? Serie { get; init; }
     public required string HashToken { get; init; }
+
+    /// <summary>Cómo muestra los Productos esta Caja; solo las Cajas lo tienen.</summary>
+    public DisenoCaja? Diseno { get; init; }
+}
+
+public enum TipoDiseno
+{
+    Botones,
+    Lista,
+}
+
+public enum TamanoBoton
+{
+    Chico,
+    Mediano,
+    Grande,
+}
+
+/// <summary>El Diseño de caja: Botones con foto (tamaño, orden) o Lista con buscador (con o sin Existencias).</summary>
+public sealed record DisenoCaja
+{
+    public TipoDiseno Tipo { get; init; } = TipoDiseno.Botones;
+    public TamanoBoton Tamano { get; init; } = TamanoBoton.Mediano;
+    public bool MostrarExistencias { get; init; }
+
+    /// <summary>Orden de los botones, como lo arrastró el Dueño. Los que no están van al final.</summary>
+    public List<Guid> Orden { get; init; } = [];
 }
