@@ -118,12 +118,32 @@ class MotorCaja {
     try {
       await _subir();
       await _bajar();
-      await base.guardar(_caja, 'ultimaSincronizacion', {'en': _ahora().toUtc().toIso8601String()});
+      await _anotarSincronizacion();
       return const ResultadoSincronizacion(conectado: true);
     } on SinConexion {
       return const ResultadoSincronizacion(conectado: false);
     }
   }
+
+  /// Aviso a partir de cuántas horas sin sincronizar (parámetro).
+  static const avisoSinSincronizarDespues = Duration(hours: 24);
+
+  /// Cuántas Ventas faltan por subir, si la Caja lleva [despues] sin sincronizar y tiene algo pendiente; si no, null.
+  Future<int?> avisoSinSincronizar({Duration despues = avisoSinSincronizarDespues}) async {
+    final ventas = (await base.todos(_cola)).where((o) => o['tipo'] == 'venta').length;
+    if (ventas == 0) return null;
+    final ultima = await _ultimaSincronizacion();
+    if (ultima != null && _ahora().difference(ultima) < despues) return null;
+    return ventas;
+  }
+
+  Future<DateTime?> _ultimaSincronizacion() async {
+    final json = await base.leer(_caja, 'ultimaSincronizacion');
+    return json == null ? null : DateTime.parse(json['en'] as String);
+  }
+
+  Future<void> _anotarSincronizacion() =>
+      base.guardar(_caja, 'ultimaSincronizacion', {'en': _ahora().toUtc().toIso8601String()});
 
   /// Cuántas operaciones esperan subir.
   Future<int> pendientesDeSubir() async => (await base.todos(_cola)).length;
@@ -179,6 +199,7 @@ class MotorCaja {
           }),
         ],
       ]);
+      await _anotarSincronizacion();
       if (aceptadas.isEmpty && rechazadas.isEmpty) return;
     }
   }

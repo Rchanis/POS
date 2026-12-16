@@ -198,4 +198,15 @@ class TextosEs extends Textos {
 
   @override
   String get anulada => 'Anulada';
+
+  @override
+  String ventasPendientes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Tienes $n Ventas pendientes de subir. Busca conexión.',
+      one: 'Tienes 1 Venta pendiente de subir. Busca conexión.',
+    );
+    return '$_temp0';
+  }
 }

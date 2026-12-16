@@ -24,6 +24,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
   List<Producto> _productos = const [];
   String _busqueda = '';
   bool _conectado = true;
+  int? _pendientesViejas;
 
   MotorCaja get _motor => widget.motor;
 
@@ -43,7 +44,13 @@ class _PantallaCajaState extends State<PantallaCaja> {
 
   Future<void> _cargar() async {
     final productos = _busqueda.isEmpty ? await _motor.productos() : await _motor.buscar(_busqueda);
-    if (mounted) setState(() => _productos = productos);
+    final pendientes = await _motor.avisoSinSincronizar();
+    if (mounted) {
+      setState(() {
+        _productos = productos;
+        _pendientesViejas = pendientes;
+      });
+    }
   }
 
   /// Agrega el Producto. Si no hay Turno, pide el Fondo inicial, abre el Turno y sigue.
@@ -102,7 +109,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
       context: context,
       builder: (_) => DialogoCobro(motor: _motor),
     );
-    if (venta != null) setState(() {});
+    if (venta != null) await _cargar();
   }
 
   @override
@@ -114,6 +121,12 @@ class _PantallaCajaState extends State<PantallaCaja> {
         if (!_conectado)
           MaterialBanner(
             content: Text(t.sinConexionAviso),
+            actions: [TextButton(onPressed: _sincronizar, child: Text(t.reintentar))],
+          ),
+        if (_pendientesViejas != null)
+          MaterialBanner(
+            backgroundColor: Theme.of(context).colorScheme.errorContainer,
+            content: Text(t.ventasPendientes(_pendientesViejas!)),
             actions: [TextButton(onPressed: _sincronizar, child: Text(t.reintentar))],
           ),
         Padding(

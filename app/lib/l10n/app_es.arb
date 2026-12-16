@@ -108,5 +108,13 @@
   "listo": "Listo",
   "ventas": "Ventas",
   "sinVentas": "Todavía no han subido Ventas.",
-  "anulada": "Anulada"
+  "anulada": "Anulada",
+  "ventasPendientes": "{n, plural, =1{Tienes 1 Venta pendiente de subir. Busca conexión.} other{Tienes {n} Ventas pendientes de subir. Busca conexión.}}",
+  "@ventasPendientes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

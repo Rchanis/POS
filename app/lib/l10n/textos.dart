@@ -431,6 +431,12 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Anulada'**
   String get anulada;
+
+  /// No description provided for @ventasPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{Tienes 1 Venta pendiente de subir. Busca conexión.} other{Tienes {n} Ventas pendientes de subir. Busca conexión.}}'**
+  String ventasPendientes(int n);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {
