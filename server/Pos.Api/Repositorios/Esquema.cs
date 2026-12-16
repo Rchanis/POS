@@ -48,6 +48,10 @@ internal static class Esquema
         Coleccion("categorias"),
         Coleccion("movimientos") + Coleccion("entradas"),
         "ALTER TABLE usuarios ADD COLUMN hash_pin VARCHAR(500); ALTER TABLE usuarios ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE;",
+        """
+        ALTER TABLE usuarios ADD COLUMN titular BOOLEAN NOT NULL DEFAULT FALSE;
+        UPDATE usuarios SET titular = TRUE WHERE id IN (SELECT DISTINCT ON (negocio_id) id FROM usuarios WHERE rol = 'Dueno' ORDER BY negocio_id, id);
+        """ + Coleccion("invitaciones") + Coleccion("recuperaciones") + Coleccion("accesos_de_dueno"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

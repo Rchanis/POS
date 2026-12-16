@@ -36,6 +36,18 @@ Hace falta .NET 10 SDK, Flutter estable y PostgreSQL 16 (o Docker).
    flutter run -d emulator-5554 --dart-define=POS_API=http://10.0.2.2:5137   # en el emulador de Android
    ```
 
+## Configuración del servidor (opcional)
+
+Sin esto el servidor funciona igual; solo faltan los correos reales y Entrar con Google.
+
+| Clave | Para qué |
+| --- | --- |
+| `Correo:Servidor`, `Correo:Puerto`, `Correo:Usuario`, `Correo:Contrasena`, `Correo:De` | SMTP para recuperar la contraseña, invitaciones de Dueño y avisos de dispositivo nuevo. Sin `Correo:Servidor` el correo queda en el registro del servidor. |
+| `Google:ClientIds` | Client ID de OAuth de la app (separados por coma) para verificar "Entrar con Google". Sin esto, `/sesiones/google` responde 501. |
+| `App:Url` | Inicio de los enlaces de los correos (por defecto `pos://app`). |
+
+Se pasan como variables de entorno (`Correo__Servidor=…`) o en `appsettings.json`.
+
 ## Pruebas
 
 ```sh

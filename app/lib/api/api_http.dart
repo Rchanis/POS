@@ -40,10 +40,13 @@ class ApiHttp implements ApiPos {
   }
 
   @override
-  Future<SesionApi> iniciarSesion(String correo, String contrasena) async {
-    final json = await _enviar('POST', '/sesiones', {'correo': correo, 'contrasena': contrasena});
+  Future<SesionApi> iniciarSesion(String correo, String contrasena, {String? instalacion}) async {
+    final json = await _enviar('POST', '/sesiones', {'correo': correo, 'contrasena': contrasena, 'instalacion': instalacion});
     return SesionApi.deJson(json as Map<String, Object?>);
   }
+
+  @override
+  Future<Object?> sinSesion(String ruta, Object? cuerpo) => _enviar('POST', ruta, cuerpo, token: '');
 
   @override
   Future<Object?> get(String ruta) => _enviar('GET', _delNegocio(ruta), null);
@@ -64,7 +67,7 @@ class ApiHttp implements ApiPos {
     final pedido = http.Request(metodo, base.resolve(ruta));
     pedido.headers['Content-Type'] = 'application/json';
     token ??= _sesion?.token;
-    if (token != null) pedido.headers['Authorization'] = 'Bearer $token';
+    if (token != null && token.isNotEmpty) pedido.headers['Authorization'] = 'Bearer $token';
     if (cuerpo != null) pedido.body = jsonEncode(cuerpo);
     final http.Response respuesta;
     try {

@@ -22,7 +22,7 @@ public class SubidaPruebas
         Assert.Equal(3, respuesta.Aceptadas.Count);
         var ventas = await dueno.GetFromJsonAsync<List<VentaResumen>>($"/negocios/{negocio.NegocioId}/ventas");
         Assert.Equal(["C1-0002", "C1-0001"], ventas!.Select(v => v.Numero));
-        Assert.Equal(DateTimeOffset.Parse("2026-12-15T09:45:00-06:00"), ventas[0].FechaHora);
+        Assert.Equal(DateTimeOffset.Parse("2026-12-15T09:45:00-06:00"), ventas![0].FechaHora);
         Assert.Equal(7.5m, ventas[0].Total);
     }
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import 'api/api_pos.dart';
 import 'caja/fotos.dart';
@@ -50,8 +51,32 @@ class Aplicacion extends ChangeNotifier {
   }
 
   /// Entra con correo y contraseña. Lanza [ErrorApi] con `credenciales_invalidas` o [SinConexion].
-  Future<void> iniciarSesion(String correo, String contrasena) async {
-    final sesion = await api.iniciarSesion(correo.trim(), contrasena);
+  Future<void> iniciarSesion(String correo, String contrasena) async =>
+      _usarSesion(await api.iniciarSesion(correo.trim(), contrasena, instalacion: await _instalacion()));
+
+  /// Acepta la invitación de otro Dueño con su propia cuenta y entra. Pide conexión.
+  Future<void> aceptarInvitacion({required String enlace, required String nombre, required String correo, required String contrasena}) async {
+    final json = await api.sinSesion('/invitaciones/aceptar',
+        {'token': tokenDeEnlace(enlace), 'nombre': nombre.trim(), 'correo': correo.trim(), 'contrasena': contrasena});
+    await _usarSesion(SesionApi.deJson(json as Map<String, Object?>));
+  }
+
+  /// Pide el enlace para recuperar la contraseña. La API responde igual exista o no el correo.
+  Future<void> recuperarContrasena(String correo) => api.sinSesion('/sesiones/recuperar', {'correo': correo.trim()});
+
+  Future<void> restablecerContrasena(String enlace, String contrasena) =>
+      api.sinSesion('/sesiones/restablecer', {'token': tokenDeEnlace(enlace), 'contrasena': contrasena});
+
+  /// Un id al azar de esta instalación, guardado para siempre en la base local.
+  Future<String> _instalacion() async {
+    final guardada = (await base.leer('app', 'instalacion'))?['id'] as String?;
+    if (guardada != null) return guardada;
+    final nueva = const Uuid().v4();
+    await base.guardar('app', 'instalacion', {'id': nueva});
+    return nueva;
+  }
+
+  Future<void> _usarSesion(SesionApi sesion) async {
     api.usarSesion(sesion);
     final negocio = await api.get('') as Map<String, Object?>;
     _sesion = sesion;
@@ -129,4 +154,11 @@ class Aplicacion extends ChangeNotifier {
     _reloj?.cancel();
     super.dispose();
   }
+}
+
+/// El token de un enlace ("pos://app/restablecer?token=…"), o el texto tal cual si ya es el token.
+String tokenDeEnlace(String enlace) {
+  final texto = enlace.trim();
+  final uri = Uri.tryParse(texto);
+  return uri?.queryParameters['token'] ?? texto;
 }

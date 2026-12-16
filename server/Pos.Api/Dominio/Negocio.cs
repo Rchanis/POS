@@ -50,6 +50,9 @@ public sealed record Usuario(Guid Id, Guid NegocioId, string Nombre, string? Cor
     public string? HashPin { get; init; }
 
     public bool Activo { get; init; } = true;
+
+    /// <summary>El Dueño titular del Negocio: nadie lo puede desactivar.</summary>
+    public bool Titular { get; init; }
 }
 
 /// <summary>Sesión abierta por un Usuario; el token viaja como Bearer.</summary>

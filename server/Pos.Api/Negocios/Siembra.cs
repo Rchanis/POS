@@ -11,7 +11,7 @@ public sealed class Siembra(IRepositorios repos)
     {
         var negocio = new Negocio(Guid.NewGuid(), nombre, regimen);
         await repos.Negocios.Crear(negocio);
-        var dueno = new Usuario(Guid.NewGuid(), negocio.Id, nombreDueno, correo, Contrasenas.Hash(contrasena), Rol.Dueno);
+        var dueno = new Usuario(Guid.NewGuid(), negocio.Id, nombreDueno, correo, Contrasenas.Hash(contrasena), Rol.Dueno) { Titular = true };
         await repos.Usuarios.Crear(dueno);
         return (negocio.Id, dueno.Id);
     }

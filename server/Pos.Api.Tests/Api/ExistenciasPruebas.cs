@@ -183,7 +183,7 @@ public class ExistenciasPruebas
         var historial = await dueno.GetFromJsonAsync<List<MovimientoDeInventario>>($"/negocios/{negocio.NegocioId}/productos/{tubo}/historial");
 
         Assert.Equal(["venta", "entrada"], historial!.Select(m => m.Tipo));
-        Assert.Equal([-6m, 60m], historial.Select(m => m.Cantidad));
+        Assert.Equal([-6m, 60m], historial!.Select(m => m.Cantidad));
         Assert.Equal([54m, 60m], historial.Select(m => m.ExistenciasDespues));
         Assert.All(historial, m => Assert.Equal("Don Beto", m.UsuarioNombre));
         Assert.Equal("Distribuidora Tubos", historial[1].DeQuien);

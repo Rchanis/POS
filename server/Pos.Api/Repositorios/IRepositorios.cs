@@ -20,6 +20,9 @@ public interface IRepositorios
     IColeccion<Categoria> Categorias { get; }
     IColeccion<MovimientoInventario> Movimientos { get; }
     IColeccion<Entrada> Entradas { get; }
+    IColeccion<Invitacion> Invitaciones { get; }
+    IColeccion<Recuperacion> Recuperaciones { get; }
+    IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
 }
 
 public interface INegocios

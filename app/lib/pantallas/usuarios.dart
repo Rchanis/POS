@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../api/api_pos.dart';
 import '../caja/pin.dart';
@@ -89,11 +90,48 @@ class _PantallaUsuariosState extends State<PantallaUsuarios> {
   Future<void> _activar(Map<String, Object?> usuario, bool activo) =>
       _intentar(() => widget.api.put('/usuarios/${usuario['id']}/activo', {'activo': activo}));
 
+  /// Invita a otro Dueño por correo (le llega el enlace) o por teléfono (se comparte el enlace por WhatsApp o SMS).
+  Future<void> _invitarDueno() async {
+    final t = Textos.of(context);
+    final nombre = TextEditingController();
+    final contacto = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.invitarDueno),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nombre, autofocus: true, decoration: InputDecoration(labelText: t.nombre)),
+          TextField(controller: contacto, decoration: InputDecoration(labelText: t.correoOTelefono)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(t.invitar)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final esCorreo = contacto.text.contains('@');
+    await _intentar(() async {
+      final creada = await widget.api.post('/invitaciones', {
+        'nombre': nombre.text.trim(),
+        if (esCorreo) 'correo': contacto.text.trim() else 'telefono': contacto.text.trim(),
+      }) as Map<String, Object?>;
+      if (esCorreo) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.invitacionMandada)));
+      } else {
+        await SharePlus.instance.share(ShareParams(text: t.invitacionTexto(creada['enlace'] as String)));
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.usuarios), actions: [TextButton(onPressed: _miPin, child: Text(t.miPin))]),
+      appBar: AppBar(title: Text(t.usuarios), actions: [
+        TextButton(onPressed: _invitarDueno, child: Text(t.invitarDueno)),
+        TextButton(onPressed: _miPin, child: Text(t.miPin)),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _nuevoCajero,
         icon: const Icon(Icons.person_add_alt),
@@ -111,16 +149,17 @@ class _PantallaUsuariosState extends State<PantallaUsuarios> {
                 leading: Icon(u['rol'] == 'Dueno' ? Icons.star_outline : Icons.person_outline),
                 title: Text(u['nombre'] as String),
                 subtitle: Text([
-                  u['rol'] == 'Dueno' ? t.dueno : t.cajero,
+                  u['titular'] == true ? t.duenoTitular : u['rol'] == 'Dueno' ? t.dueno : t.cajero,
                   if (u['tienePin'] != true) t.sinPin,
                   if (u['activo'] != true) t.desactivado,
                 ].join(' · ')),
-                trailing: u['rol'] == 'Dueno'
+                // Al Dueño titular nadie lo desactiva; a otro Dueño sí. El PIN de un Dueño lo cambia él mismo.
+                trailing: u['titular'] == true
                     ? null
                     : PopupMenuButton<String>(
                         onSelected: (opcion) => opcion == 'pin' ? _reiniciarPin(u) : _activar(u, u['activo'] != true),
                         itemBuilder: (_) => [
-                          PopupMenuItem(value: 'pin', child: Text(t.reiniciarPin)),
+                          if (u['rol'] != 'Dueno') PopupMenuItem(value: 'pin', child: Text(t.reiniciarPin)),
                           PopupMenuItem(value: 'activo', child: Text(u['activo'] == true ? t.desactivar : t.activar)),
                         ],
                       ),

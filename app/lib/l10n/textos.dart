@@ -1319,6 +1319,84 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Aceptar'**
   String get aceptar;
+
+  /// No description provided for @olvideContrasena.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Olvidaste tu contraseña?'**
+  String get olvideContrasena;
+
+  /// No description provided for @tengoUnEnlace.
+  ///
+  /// In es, this message translates to:
+  /// **'Tengo un enlace o una invitación'**
+  String get tengoUnEnlace;
+
+  /// No description provided for @mandarEnlace.
+  ///
+  /// In es, this message translates to:
+  /// **'Mandar enlace'**
+  String get mandarEnlace;
+
+  /// No description provided for @enlaceMandado.
+  ///
+  /// In es, this message translates to:
+  /// **'Si ese correo tiene cuenta, te llegará un enlace.'**
+  String get enlaceMandado;
+
+  /// No description provided for @pegaElEnlace.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega el enlace'**
+  String get pegaElEnlace;
+
+  /// No description provided for @contrasenaNueva.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña (8 o más caracteres)'**
+  String get contrasenaNueva;
+
+  /// No description provided for @contrasenaCambiada.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraseña cambiada. Ya puedes entrar.'**
+  String get contrasenaCambiada;
+
+  /// No description provided for @invitarDueno.
+  ///
+  /// In es, this message translates to:
+  /// **'Invitar Dueño'**
+  String get invitarDueno;
+
+  /// No description provided for @correoOTelefono.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo o teléfono'**
+  String get correoOTelefono;
+
+  /// No description provided for @invitar.
+  ///
+  /// In es, this message translates to:
+  /// **'Invitar'**
+  String get invitar;
+
+  /// No description provided for @invitacionMandada.
+  ///
+  /// In es, this message translates to:
+  /// **'Le mandamos la invitación por correo.'**
+  String get invitacionMandada;
+
+  /// No description provided for @duenoTitular.
+  ///
+  /// In es, this message translates to:
+  /// **'Dueño titular'**
+  String get duenoTitular;
+
+  /// No description provided for @invitacionTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Te invito a administrar el Negocio conmigo. Abre este enlace en la app del POS: {enlace}'**
+  String invitacionTexto(String enlace);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

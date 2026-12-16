@@ -73,7 +73,7 @@ public class PermisosDelCajeroPruebas
         var ventaDelDueno = await e.Dueno.GetFromJsonAsync<VentaConCosto>($"{n}/ventas/numero/C1-0001");
 
         Assert.Null(productos!.Single().Costo);
-        Assert.Equal(9m, productos.Single().Existencias);
+        Assert.Equal(9m, productos!.Single().Existencias);
         Assert.Null(venta!.Lineas!.Single().Costo);
         Assert.Equal(1m, ventaDelDueno!.Lineas!.Single().Costo);
     }

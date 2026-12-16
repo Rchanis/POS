@@ -412,5 +412,25 @@
   "autorizacionDelDueno": "Autorización del Dueño",
   "pinDelDueno": "PIN de un Dueño",
   "autorizar": "Autorizar",
-  "aceptar": "Aceptar"
+  "aceptar": "Aceptar",
+  "olvideContrasena": "¿Olvidaste tu contraseña?",
+  "tengoUnEnlace": "Tengo un enlace o una invitación",
+  "mandarEnlace": "Mandar enlace",
+  "enlaceMandado": "Si ese correo tiene cuenta, te llegará un enlace.",
+  "pegaElEnlace": "Pega el enlace",
+  "contrasenaNueva": "Contraseña (8 o más caracteres)",
+  "contrasenaCambiada": "Contraseña cambiada. Ya puedes entrar.",
+  "invitarDueno": "Invitar Dueño",
+  "correoOTelefono": "Correo o teléfono",
+  "invitar": "Invitar",
+  "invitacionMandada": "Le mandamos la invitación por correo.",
+  "duenoTitular": "Dueño titular",
+  "invitacionTexto": "Te invito a administrar el Negocio conmigo. Abre este enlace en la app del POS: {enlace}",
+  "@invitacionTexto": {
+    "placeholders": {
+      "enlace": {
+        "type": "String"
+      }
+    }
+  }
 }

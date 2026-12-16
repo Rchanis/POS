@@ -21,6 +21,9 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         Categorias = new ColeccionPostgres<Categoria>(datos, "categorias");
         Movimientos = new ColeccionPostgres<MovimientoInventario>(datos, "movimientos");
         Entradas = new ColeccionPostgres<Entrada>(datos, "entradas");
+        Invitaciones = new ColeccionPostgres<Invitacion>(datos, "invitaciones");
+        Recuperaciones = new ColeccionPostgres<Recuperacion>(datos, "recuperaciones");
+        AccesosDeDueno = new ColeccionPostgres<AccesoDeDueno>(datos, "accesos_de_dueno");
         Operaciones = new ColeccionPostgres<OperacionRecibida>(datos, "operaciones");
     }
 
@@ -33,6 +36,9 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public IColeccion<Categoria> Categorias { get; }
     public IColeccion<MovimientoInventario> Movimientos { get; }
     public IColeccion<Entrada> Entradas { get; }
+    public IColeccion<Invitacion> Invitaciones { get; }
+    public IColeccion<Recuperacion> Recuperaciones { get; }
+    public IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)
@@ -71,7 +77,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
                 Configuracion = l.IsDBNull(4) ? new Configuracion() : Json.Leer<Configuracion>(l.GetString(4)),
             }, ("id", id));
 
-    private const string ColumnasUsuario = "id, negocio_id, nombre, correo, hash_contrasena, rol, hash_pin, activo";
+    private const string ColumnasUsuario = "id, negocio_id, nombre, correo, hash_contrasena, rol, hash_pin, activo, titular";
 
     private static Usuario LeerUsuario(NpgsqlDataReader l) =>
         new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.IsDBNull(3) ? null : l.GetString(3), l.IsDBNull(4) ? null : l.GetString(4),
@@ -79,22 +85,23 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         {
             HashPin = l.IsDBNull(6) ? null : l.GetString(6),
             Activo = l.GetBoolean(7),
+            Titular = l.GetBoolean(8),
         };
 
     private static (string, object?)[] ParametrosDe(Usuario u) =>
     [
         ("id", u.Id), ("negocio", u.NegocioId), ("nombre", u.Nombre), ("correo", u.Correo), ("hash", u.HashContrasena),
-        ("rol", u.Rol.ToString()), ("pin", u.HashPin), ("activo", u.Activo),
+        ("rol", u.Rol.ToString()), ("pin", u.HashPin), ("activo", u.Activo), ("titular", u.Titular),
     ];
 
     async Task IUsuarios.Crear(Usuario u) =>
         await Ejecutar(
-            $"INSERT INTO usuarios ({ColumnasUsuario}) VALUES (@id, @negocio, @nombre, @correo, @hash, @rol, @pin, @activo)",
+            $"INSERT INTO usuarios ({ColumnasUsuario}) VALUES (@id, @negocio, @nombre, @correo, @hash, @rol, @pin, @activo, @titular)",
             ParametrosDe(u));
 
     async Task IUsuarios.Actualizar(Usuario u) =>
         await Ejecutar(
-            "UPDATE usuarios SET nombre = @nombre, correo = @correo, hash_contrasena = @hash, rol = @rol, hash_pin = @pin, activo = @activo " +
+            "UPDATE usuarios SET nombre = @nombre, correo = @correo, hash_contrasena = @hash, rol = @rol, hash_pin = @pin, activo = @activo, titular = @titular " +
             "WHERE id = @id AND negocio_id = @negocio",
             ParametrosDe(u));
 

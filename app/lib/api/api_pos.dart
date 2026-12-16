@@ -88,7 +88,11 @@ class DispositivoApi {
 ///
 /// Toda llamada lanza [SinConexion] si no hay internet y [ErrorApi] si la API la rechaza.
 abstract interface class ApiPos {
-  Future<SesionApi> iniciarSesion(String correo, String contrasena);
+  /// [instalacion] identifica esta instalación de la app: si un Dueño entra desde una nueva, se le avisa por correo.
+  Future<SesionApi> iniciarSesion(String correo, String contrasena, {String? instalacion});
+
+  /// Rutas que no piden sesión (recuperar la contraseña, aceptar una invitación).
+  Future<Object?> sinSesion(String ruta, Object? cuerpo);
 
   /// Usa la sesión de las llamadas siguientes (o ninguna con null).
   void usarSesion(SesionApi? sesion);

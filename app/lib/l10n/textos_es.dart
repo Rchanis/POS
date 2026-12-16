@@ -712,4 +712,46 @@ class TextosEs extends Textos {
 
   @override
   String get aceptar => 'Aceptar';
+
+  @override
+  String get olvideContrasena => '¿Olvidaste tu contraseña?';
+
+  @override
+  String get tengoUnEnlace => 'Tengo un enlace o una invitación';
+
+  @override
+  String get mandarEnlace => 'Mandar enlace';
+
+  @override
+  String get enlaceMandado =>
+      'Si ese correo tiene cuenta, te llegará un enlace.';
+
+  @override
+  String get pegaElEnlace => 'Pega el enlace';
+
+  @override
+  String get contrasenaNueva => 'Contraseña (8 o más caracteres)';
+
+  @override
+  String get contrasenaCambiada => 'Contraseña cambiada. Ya puedes entrar.';
+
+  @override
+  String get invitarDueno => 'Invitar Dueño';
+
+  @override
+  String get correoOTelefono => 'Correo o teléfono';
+
+  @override
+  String get invitar => 'Invitar';
+
+  @override
+  String get invitacionMandada => 'Le mandamos la invitación por correo.';
+
+  @override
+  String get duenoTitular => 'Dueño titular';
+
+  @override
+  String invitacionTexto(String enlace) {
+    return 'Te invito a administrar el Negocio conmigo. Abre este enlace en la app del POS: $enlace';
+  }
 }

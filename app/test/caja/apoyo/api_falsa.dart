@@ -61,7 +61,10 @@ class ApiFalsa implements ApiPos {
   void usarDispositivo(DispositivoApi? dispositivo) {}
 
   @override
-  Future<SesionApi> iniciarSesion(String correo, String contrasena) => throw UnimplementedError();
+  Future<SesionApi> iniciarSesion(String correo, String contrasena, {String? instalacion}) => throw UnimplementedError();
+
+  @override
+  Future<Object?> sinSesion(String ruta, Object? cuerpo) => throw UnimplementedError(ruta);
 
   @override
   Future<Object?> get(String ruta) async {

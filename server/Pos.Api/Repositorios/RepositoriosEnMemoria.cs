@@ -21,6 +21,9 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
         Categorias = Coleccion<Categoria>();
         Movimientos = Coleccion<MovimientoInventario>();
         Entradas = Coleccion<Entrada>();
+        Invitaciones = Coleccion<Invitacion>();
+        Recuperaciones = Coleccion<Recuperacion>();
+        AccesosDeDueno = Coleccion<AccesoDeDueno>();
         Operaciones = Coleccion<OperacionRecibida>();
     }
 
@@ -35,6 +38,9 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     public IColeccion<Categoria> Categorias { get; }
     public IColeccion<MovimientoInventario> Movimientos { get; }
     public IColeccion<Entrada> Entradas { get; }
+    public IColeccion<Invitacion> Invitaciones { get; }
+    public IColeccion<Recuperacion> Recuperaciones { get; }
+    public IColeccion<AccesoDeDueno> AccesosDeDueno { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;

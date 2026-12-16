@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Pos.Api.Cuentas;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
 
@@ -27,7 +28,15 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
     {
         builder.UseSetting("Repositorios", _base);
         if (_conexion is not null) builder.UseSetting("ConnectionStrings:Pos", _conexion);
+        builder.ConfigureServices(servicios =>
+        {
+            servicios.AddSingleton<ICorreo>(Correo);
+            servicios.AddSingleton<IVerificadorGoogle>(new GoogleDePrueba());
+        });
     }
+
+    /// <summary>Los correos que mandó la API.</summary>
+    public CorreoDePrueba Correo { get; } = new();
 
     public IRepositorios Repositorios => Services.GetRequiredService<IRepositorios>();
 

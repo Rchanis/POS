@@ -19,9 +19,9 @@ public sealed record PedidoActivo(bool? Activo);
 public sealed record EntradaEnCaja(Guid Id, string Nombre, Rol Rol, string Token);
 
 /// <summary>Lo que el Dueño ve de cada Usuario: nunca el PIN ni su hash.</summary>
-public sealed record UsuarioVista(Guid Id, string Nombre, Rol Rol, bool TienePin, bool Activo)
+public sealed record UsuarioVista(Guid Id, string Nombre, Rol Rol, bool TienePin, bool Activo, bool Titular)
 {
-    public static UsuarioVista De(Usuario u) => new(u.Id, u.Nombre, u.Rol, u.HashPin is not null, u.Activo);
+    public static UsuarioVista De(Usuario u) => new(u.Id, u.Nombre, u.Rol, u.HashPin is not null, u.Activo, u.Titular);
 }
 
 /// <summary>Lo que baja a la Caja para que cada Usuario entre con su PIN sin conexión.</summary>
@@ -64,11 +64,14 @@ public static partial class RutasDeUsuarios
         });
 
         // Desactivar no borra: lo que hizo queda a su nombre. Sus sesiones dejan de valer.
+        // Al Dueño titular nadie lo desactiva, así que siempre queda al menos un Dueño activo.
         usuarios.MapPut("/{usuarioId:guid}/activo", async (Guid negocioId, Guid usuarioId, PedidoActivo pedido, IRepositorios repos) =>
         {
             if (pedido.Activo is not { } activo) return Errores.FaltanCampos(["activo"]);
-            if (await CajeroDelNegocio(repos, negocioId, usuarioId) is not { } cajero) return Errores.NoEncontrado("el Cajero");
-            await repos.Usuarios.Actualizar(cajero with { Activo = activo });
+            if (await repos.Usuarios.Obtener(usuarioId) is not { } usuario || usuario.NegocioId != negocioId)
+                return Errores.NoEncontrado("el Usuario");
+            if (usuario.Titular && !activo) return Errores.Invalido("dueno_titular", "Al Dueño titular no se le puede desactivar.");
+            await repos.Usuarios.Actualizar(usuario with { Activo = activo });
             return Results.NoContent();
         }).SoloDueno();
 

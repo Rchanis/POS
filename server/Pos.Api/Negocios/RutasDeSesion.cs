@@ -1,10 +1,11 @@
+using Pos.Api.Cuentas;
 using Pos.Api.Dominio;
 using Pos.Api.Http;
 using Pos.Api.Repositorios;
 
 namespace Pos.Api.Negocios;
 
-public sealed record PedidoSesion(string Correo, string Contrasena);
+public sealed record PedidoSesion(string Correo, string Contrasena, string? Instalacion = null);
 
 public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId, string Rol, string Nombre);
 
@@ -21,15 +22,13 @@ public static class RutasDeSesion
 {
     public static void Mapear(IEndpointRouteBuilder rutas)
     {
-        rutas.MapPost("/sesiones", async (PedidoSesion pedido, IRepositorios repos) =>
+        rutas.MapPost("/sesiones", async (PedidoSesion pedido, IRepositorios repos, ICorreo correo, TimeProvider reloj) =>
         {
             var usuario = await repos.Usuarios.BuscarPorCorreo(pedido.Correo ?? "");
             if (usuario is null || !usuario.Activo || !Contrasenas.Verificar(pedido.Contrasena ?? "", usuario.HashContrasena))
                 return Errores.Respuesta(StatusCodes.Status401Unauthorized, "credenciales_invalidas",
                     "El correo o la contraseña no son correctos.");
-            var sesion = new Sesion(Contrasenas.NuevoToken(), usuario.Id, usuario.NegocioId, usuario.Rol);
-            await repos.Sesiones.Crear(sesion);
-            return Results.Ok(new SesionAbierta(sesion.Token, usuario.NegocioId, usuario.Id, usuario.Rol.ToString(), usuario.Nombre));
+            return Results.Ok(await RutasDeCuentas.AbrirSesion(repos, correo, reloj, usuario, pedido.Instalacion));
         });
 
         rutas.GrupoDelNegocio().MapGet("", async (Guid negocioId, IRepositorios repos) =>

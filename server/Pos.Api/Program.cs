@@ -1,6 +1,7 @@
 using Pos.Api.Inventario;
 using Pos.Api.Caja;
 using Pos.Api.Catalogo;
+using Pos.Api.Cuentas;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
 using Pos.Api.Ventas;
@@ -20,6 +21,9 @@ builder.Services.AddSingleton<IRepositorios>(servicios =>
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<Subida>();
 builder.Services.AddScoped<Catalogo>();
+builder.Services.AddSingleton<IVerificadorGoogle, VerificadorGoogle>();
+if (builder.Configuration["Correo:Servidor"] is null) builder.Services.AddSingleton<ICorreo, CorreoEnRegistro>();
+else builder.Services.AddSingleton<ICorreo, CorreoSmtp>();
 builder.Services.ConfigureHttpJsonOptions(o => Json.Configurar(o.SerializerOptions));
 
 var app = builder.Build();
@@ -35,6 +39,7 @@ if (args is ["sembrar", var nombre, var dueno, var correo, var contrasena])
 
 RutasDeSesion.Mapear(app);
 RutasDeUsuarios.Mapear(app);
+RutasDeCuentas.Mapear(app);
 RutasDeProductos.Mapear(app);
 RutasDeDispositivos.Mapear(app);
 RutasDeDispositivos.MapearDisenos(app);
