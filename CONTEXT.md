@@ -118,6 +118,30 @@ _Avoid_: Historial, extracto
 Documento no fiscal de un Abono, con el Saldo anterior, el monto abonado y el Saldo nuevo.
 _Avoid_: Recibo, comprobante de abono
 
+**Turno**:
+Lo que va de la apertura de una Caja, con su Fondo inicial, hasta su Corte de caja; cada Caja tiene a lo más un Turno abierto y toda Venta pertenece a uno.
+_Avoid_: Sesión, jornada, caja abierta
+
+**Fondo inicial**:
+Efectivo con el que arranca un Turno, para dar vuelto.
+_Avoid_: Base, sencillo, fondo de caja
+
+**Entrada de efectivo**:
+Dinero que se mete a la gaveta durante un Turno sin ser Venta ni Abono, con su motivo.
+_Avoid_: Ingreso, depósito (y no confundir con la Entrada de mercadería)
+
+**Salida de efectivo**:
+Dinero que se saca de la gaveta durante un Turno, con su motivo (retiro del Dueño, pago a un repartidor).
+_Avoid_: Gasto, retiro, egreso
+
+**Corte de caja**:
+Cierre de un Turno en el que se cuenta el efectivo a ciegas, se compara con el esperado y queda guardado el faltante o sobrante; no se edita.
+_Avoid_: Cierre, arqueo, cuadre
+
+**Ticket de corte**:
+Documento impreso o compartido con el resumen de un Corte de caja.
+_Avoid_: Reporte Z, comprobante de cierre
+
 ### Inventario
 
 **Existencias**:
