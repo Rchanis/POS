@@ -24,6 +24,18 @@ public sealed record ReporteGanancia(
     DateOnly Desde, DateOnly Hasta, decimal VentasConCosto, decimal Costo, decimal GananciaDevuelta, decimal Ganancia, decimal? Margen,
     decimal MontoSinCosto, List<LineaSinCosto> SinCosto);
 
+public sealed record CorteEnReporte(
+    Guid TurnoId, Guid CajaId, string Caja, Guid UsuarioId, string Cajero, DateTimeOffset AbiertoEn, DateTimeOffset CerradoEn,
+    decimal Esperado, decimal Contado, decimal Diferencia, List<string> Notas);
+
+public sealed record FaltantesDeCajero(Guid UsuarioId, string Nombre, int Cortes, decimal Faltantes, decimal Sobrantes);
+
+public sealed record ReporteDeCortes(DateOnly Desde, DateOnly Hasta, List<CorteEnReporte> Cortes, List<FaltantesDeCajero> PorCajero);
+
+/// <summary>Una Anulación o una Devolución, con quién la pidió y quién la autorizó.</summary>
+public sealed record AnulacionODevolucion(
+    string Tipo, Guid VentaId, string VentaNumero, DateTimeOffset Fecha, decimal Monto, string PedidoPor, string AutorizadoPor, string? Motivo);
+
 /// <summary>El periodo (días de Guatemala, ambos incluidos) y los filtros de Caja y Cajero de un reporte.</summary>
 public sealed record FiltroDeReporte(DateOnly Desde, DateOnly Hasta, Guid? CajaId, Guid? UsuarioId)
 {
@@ -68,6 +80,24 @@ public static class RutasDeReportes
             return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Más vendidos"), HojaDeMasVendidos(lista)) : Results.Ok(lista);
         });
 
+        reportes.MapGet("/cortes", async (Guid negocioId, DateOnly? desde, DateOnly? hasta, Guid? cajaId, Guid? usuarioId, string? formato,
+            IRepositorios repos) =>
+        {
+            if (desde is null || hasta is null) return Errores.FaltanCampos(["desde", "hasta"]);
+            var filtro = new FiltroDeReporte(desde.Value, hasta.Value, cajaId, usuarioId);
+            var cortes = await Cortes(repos, negocioId, filtro);
+            return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Cortes de caja"), HojaDeCortes(cortes)) : Results.Ok(cortes);
+        });
+
+        reportes.MapGet("/anulaciones-devoluciones", async (Guid negocioId, DateOnly? desde, DateOnly? hasta, Guid? cajaId, Guid? usuarioId,
+            string? formato, IRepositorios repos) =>
+        {
+            if (desde is null || hasta is null) return Errores.FaltanCampos(["desde", "hasta"]);
+            var filtro = new FiltroDeReporte(desde.Value, hasta.Value, cajaId, usuarioId);
+            var lista = await AnulacionesYDevoluciones(repos, negocioId, filtro);
+            return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Anulaciones y Devoluciones"), HojaDeAnulaciones(lista)) : Results.Ok(lista);
+        });
+
         reportes.MapGet("/ganancia", async (Guid negocioId, DateOnly? desde, DateOnly? hasta, Guid? cajaId, Guid? usuarioId, string? formato,
             IRepositorios repos) =>
         {
@@ -77,6 +107,58 @@ public static class RutasDeReportes
             return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Ganancia"), HojaDeGanancia(ganancia)) : Results.Ok(ganancia);
         });
     }
+
+    /// <summary>Cortes del periodo (por la hora del corte), y lo que faltó y sobró por Cajero que hizo el corte.</summary>
+    public static async Task<ReporteDeCortes> Cortes(IRepositorios repos, Guid negocioId, FiltroDeReporte filtro)
+    {
+        var nombres = (await repos.Usuarios.Todos(negocioId)).ToDictionary(u => u.Id, u => u.Nombre);
+        var cajas = (await repos.Dispositivos.Todos(negocioId)).ToDictionary(d => d.Id, d => d.Nombre);
+        var cortes = (await repos.Turnos.Todos(negocioId))
+            .Where(t => t.Corte is { } c && filtro.Incluye(c.FechaHora) && (filtro.CajaId is null || t.CajaId == filtro.CajaId)
+                && (filtro.UsuarioId is null || c.UsuarioId == filtro.UsuarioId))
+            .OrderBy(t => t.Corte!.FechaHora)
+            .Select(t => new CorteEnReporte(t.Id, t.CajaId, cajas.GetValueOrDefault(t.CajaId, ""), t.Corte!.UsuarioId,
+                nombres.GetValueOrDefault(t.Corte.UsuarioId, ""), t.AbiertoEn, t.Corte.FechaHora, t.Corte.Esperado, t.Corte.Contado,
+                t.Corte.Diferencia, t.NotasDelCorte.Select(n => n.Texto).ToList()))
+            .ToList();
+        var porCajero = cortes.GroupBy(c => c.UsuarioId)
+            .Select(g => new FaltantesDeCajero(g.Key, g.First().Cajero, g.Count(),
+                -g.Where(c => c.Diferencia < 0).Sum(c => c.Diferencia), g.Where(c => c.Diferencia > 0).Sum(c => c.Diferencia)))
+            .OrderByDescending(c => c.Faltantes)
+            .ToList();
+        return new ReporteDeCortes(filtro.Desde, filtro.Hasta, cortes, porCajero);
+    }
+
+    /// <summary>Anulaciones y Devoluciones del periodo, cada una en su propia fecha.</summary>
+    public static async Task<List<AnulacionODevolucion>> AnulacionesYDevoluciones(IRepositorios repos, Guid negocioId, FiltroDeReporte filtro)
+    {
+        var nombres = (await repos.Usuarios.Todos(negocioId)).ToDictionary(u => u.Id, u => u.Nombre);
+        var ventas = (await repos.Ventas.Todos(negocioId)).Where(v => filtro.CajaId is null || v.CajaId == filtro.CajaId).ToList();
+        var anulaciones = ventas
+            .Where(v => v.Anulacion is { } a && filtro.Incluye(a.Fecha) && (filtro.UsuarioId is null || a.PedidoPor == filtro.UsuarioId))
+            .Select(v => new AnulacionODevolucion("anulacion", v.Id, v.Numero, v.Anulacion!.Fecha, v.Total, v.Anulacion.PedidoPorNombre,
+                v.Anulacion.AutorizadoPorNombre, v.Anulacion.Motivo));
+        var devoluciones = ventas.SelectMany(v => v.Devoluciones)
+            .Where(d => filtro.Incluye(d.Fecha) && (filtro.UsuarioId is null || d.PedidoPor == filtro.UsuarioId))
+            .Select(d => new AnulacionODevolucion("devolucion", d.VentaId, d.VentaNumero, d.Fecha, d.Monto, d.PedidoPorNombre,
+                nombres.GetValueOrDefault(d.AutorizadoPor, ""), null));
+        return anulaciones.Concat(devoluciones).OrderBy(x => x.Fecha).ThenBy(x => x.VentaNumero).ToList();
+    }
+
+    private static HojaExcel HojaDeCortes(ReporteDeCortes r) => new("Cortes de caja",
+    [
+        ["Caja", "Cajero", "Abierto", "Corte", "Esperado", "Contado", "Diferencia", "Notas"],
+        .. r.Cortes.Select(c => (IReadOnlyList<object?>)[c.Caja, c.Cajero, c.AbiertoEn, c.CerradoEn, c.Esperado, c.Contado, c.Diferencia, string.Join(" / ", c.Notas)]),
+        [],
+        ["Cajero", "Cortes", "Faltantes", "Sobrantes"],
+        .. r.PorCajero.Select(c => (IReadOnlyList<object?>)[c.Nombre, c.Cortes, c.Faltantes, c.Sobrantes]),
+    ]);
+
+    private static HojaExcel HojaDeAnulaciones(List<AnulacionODevolucion> lista) => new("Anulaciones y Devoluciones",
+    [
+        ["Tipo", "Venta", "Fecha", "Monto", "Pidió", "Autorizó", "Motivo"],
+        .. lista.Select(x => (IReadOnlyList<object?>)[x.Tipo == "anulacion" ? "Anulación" : "Devolución", x.VentaNumero, x.Fecha, x.Monto, x.PedidoPor, x.AutorizadoPor, x.Motivo]),
+    ]);
 
     /// <summary>El Costo guardado de la línea: Costo por la Unidad vendida × Cantidad. Null si la línea no tenía Costo.</summary>
     private static decimal? CostoDe(LineaVenta l) => l.Costo is { } c ? Math.Round(c * l.Cantidad, 2, MidpointRounding.AwayFromZero) : null;

@@ -5,7 +5,7 @@ public static class Operaciones
 {
     public static object Venta(Guid id, string numero, Guid turnoId, decimal total, string fechaHora = "2026-12-15T09:30:00-06:00",
         Guid? productoId = null, decimal cantidad = 1, decimal precio = 0, Guid? usuarioId = null,
-        Guid? presentacionId = null, string unidad = "pza", object? receptor = null, Guid? clienteId = null, object[]? pagos = null, string regimen = "General") => new
+        Guid? presentacionId = null, string unidad = "pza", object? receptor = null, Guid? clienteId = null, object[]? pagos = null, string regimen = "General", string[]? marcas = null) => new
     {
         id,
         tipo = "venta",
@@ -49,7 +49,7 @@ public static class Operaciones
             gravable = Math.Round(total / 1.12m, 2),
             iva = total - Math.Round(total / 1.12m, 2),
             estado = "vigente",
-            marcas = Array.Empty<string>(),
+            marcas = marcas ?? [],
             fel = new { estado = (string?)null },
         },
     };
@@ -75,7 +75,8 @@ public static class OperacionesDeTurno
         };
     }
 
-    public static object Corte(Guid turnoId, decimal esperado, decimal contado, decimal seQueda, Guid? id = null)
+    public static object Corte(Guid turnoId, decimal esperado, decimal contado, decimal seQueda, Guid? id = null, Guid? usuarioId = null,
+        string fechaHora = "2026-12-15T18:00:00-06:00")
     {
         var corteId = id ?? Guid.NewGuid();
         return new
@@ -84,7 +85,7 @@ public static class OperacionesDeTurno
             tipo = "corteCaja",
             datos = new
             {
-                id = corteId, turnoId, cajaId = Guid.Empty, fechaHora = "2026-12-15T18:00:00-06:00", usuarioId = Guid.NewGuid(),
+                id = corteId, turnoId, cajaId = Guid.Empty, fechaHora, usuarioId = usuarioId ?? Guid.NewGuid(),
                 fondoInicial = 100m, esperado, contado, diferencia = contado - esperado, seQueda,
             },
         };

@@ -203,6 +203,15 @@ class ReportesRemotos {
   Future<ReporteGanancia> ganancia(FiltroReporte filtro) async =>
       ReporteGanancia.deJson(await api.get('/reportes/ganancia?${filtro.consulta()}') as Map<String, Object?>);
 
+  Future<Map<String, Object?>> cortes(FiltroReporte filtro) async =>
+      await api.get('/reportes/cortes?${filtro.consulta()}') as Map<String, Object?>;
+
+  Future<List<Map<String, Object?>>> anulacionesYDevoluciones(FiltroReporte filtro) async =>
+      (await api.get('/reportes/anulaciones-devoluciones?${filtro.consulta()}') as List<Object?>).cast<Map<String, Object?>>();
+
+  /// Las notas al corte se agregan; el corte no cambia.
+  Future<void> notaAlCorte(String turnoId, String nota) => api.post('/turnos/$turnoId/notas', {'nota': nota});
+
   /// El reporte en Excel, para compartirlo como archivo.
   Future<List<int>> excel(String reporte, FiltroReporte filtro, {Map<String, String> mas = const {}}) =>
       api.descargar('/reportes/$reporte?${filtro.consulta(formato: 'xlsx', mas: mas)}');

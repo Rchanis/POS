@@ -1535,4 +1535,39 @@ class TextosEs extends Textos {
   String margenPorcentaje(String p) {
     return 'Margen $p%';
   }
+
+  @override
+  String get ventasSinComprobante => 'Ventas sin comprobante';
+
+  @override
+  String get comprobantePendiente => 'Comprobante pendiente';
+
+  @override
+  String get fotoNoDisponible => 'No se pudo mostrar la foto';
+
+  @override
+  String get cortesDeCaja => 'Cortes de caja';
+
+  @override
+  String get anulacionesYDevoluciones => 'Anulaciones y Devoluciones';
+
+  @override
+  String get masReportes => 'Más';
+
+  @override
+  String get notaAlCorte => 'Nota al corte';
+
+  @override
+  String get faltantes => 'Faltantes';
+
+  @override
+  String get sobrantes => 'Sobrantes';
+
+  @override
+  String get anulacion => 'Anulación';
+
+  @override
+  String pidioYAutorizo(String pidio, String autorizo) {
+    return 'pidió $pidio, autorizó $autorizo';
+  }
 }

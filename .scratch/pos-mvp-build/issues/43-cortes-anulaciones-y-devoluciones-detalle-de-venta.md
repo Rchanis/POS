@@ -4,7 +4,7 @@
 
 **Blocked by:** 28 (Estado de cuenta y pantalla Fiados), 32 (Ajustes, Mínimo y Existencias bajas), 36 (Ticket de corte y desglose por Cajero), 39 (Para facturar), 41 (Resumen de ventas)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Cortes de caja con esperado, contado, diferencia y nota, y total de faltantes y sobrantes por Cajero
 - [ ] Anulaciones y Devoluciones con quién pidió y quién autorizó

@@ -13,19 +13,26 @@ public sealed record PedidoLineaDevuelta(int Indice, decimal Cantidad, string? D
 public sealed record PedidoDevolucion(
     Guid? TurnoId, string? Metodo, Guid? AutorizadoPor, List<PedidoLineaDevuelta>? Lineas, bool ASaldoAFavor = false);
 
-public sealed record VentaResumen(Guid Id, string Numero, DateTimeOffset FechaHora, decimal Total, string Estado);
+public sealed record VentaResumen(Guid Id, string Numero, DateTimeOffset FechaHora, decimal Total, string Estado, bool SinComprobante = false);
 
 /// <summary>Las Ventas que subieron las Cajas, para el Dueño.</summary>
 public static class RutasDeVentas
 {
+    /// <summary>La Caja marca así la Venta cobrada sin el Comprobante de pago que el método pide.</summary>
+    public const string MarcaComprobantePendiente = "comprobante pendiente";
+
     public static void Mapear(IEndpointRouteBuilder rutas)
     {
         var ventas = rutas.GrupoDelNegocio().MapGroup("/ventas");
 
-        ventas.MapGet("", async (Guid negocioId, IRepositorios repos) =>
+        // Con desde y hasta, las del periodo; con sinComprobante, las que esperan su Comprobante de pago.
+        ventas.MapGet("", async (Guid negocioId, DateOnly? desde, DateOnly? hasta, bool? sinComprobante, IRepositorios repos) =>
             Results.Ok((await repos.Ventas.Todos(negocioId))
+                .Where(v => desde is null || RutasParaFacturar.DiaEnGuatemala(v.FechaHora) >= desde)
+                .Where(v => hasta is null || RutasParaFacturar.DiaEnGuatemala(v.FechaHora) <= hasta)
+                .Where(v => sinComprobante != true || v.Marcas.Contains(MarcaComprobantePendiente))
                 .OrderByDescending(v => v.FechaHora)
-                .Select(v => new VentaResumen(v.Id, v.Numero, v.FechaHora, v.Total, v.Estado))))
+                .Select(v => new VentaResumen(v.Id, v.Numero, v.FechaHora, v.Total, v.Estado, v.Marcas.Contains(MarcaComprobantePendiente)))))
             .SoloDueno();
 
         ventas.MapGet("/{ventaId:guid}", async (Guid negocioId, Guid ventaId, IRepositorios repos) =>

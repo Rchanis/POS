@@ -922,5 +922,26 @@
         "type": "String"
       }
     }
+  },
+  "ventasSinComprobante": "Ventas sin comprobante",
+  "comprobantePendiente": "Comprobante pendiente",
+  "fotoNoDisponible": "No se pudo mostrar la foto",
+  "cortesDeCaja": "Cortes de caja",
+  "anulacionesYDevoluciones": "Anulaciones y Devoluciones",
+  "masReportes": "Más",
+  "notaAlCorte": "Nota al corte",
+  "faltantes": "Faltantes",
+  "sobrantes": "Sobrantes",
+  "anulacion": "Anulación",
+  "pidioYAutorizo": "pidió {pidio}, autorizó {autorizo}",
+  "@pidioYAutorizo": {
+    "placeholders": {
+      "pidio": {
+        "type": "String"
+      },
+      "autorizo": {
+        "type": "String"
+      }
+    }
   }
 }

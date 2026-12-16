@@ -2681,6 +2681,72 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Margen {p}%'**
   String margenPorcentaje(String p);
+
+  /// No description provided for @ventasSinComprobante.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas sin comprobante'**
+  String get ventasSinComprobante;
+
+  /// No description provided for @comprobantePendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Comprobante pendiente'**
+  String get comprobantePendiente;
+
+  /// No description provided for @fotoNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo mostrar la foto'**
+  String get fotoNoDisponible;
+
+  /// No description provided for @cortesDeCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Cortes de caja'**
+  String get cortesDeCaja;
+
+  /// No description provided for @anulacionesYDevoluciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Anulaciones y Devoluciones'**
+  String get anulacionesYDevoluciones;
+
+  /// No description provided for @masReportes.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get masReportes;
+
+  /// No description provided for @notaAlCorte.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota al corte'**
+  String get notaAlCorte;
+
+  /// No description provided for @faltantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Faltantes'**
+  String get faltantes;
+
+  /// No description provided for @sobrantes.
+  ///
+  /// In es, this message translates to:
+  /// **'Sobrantes'**
+  String get sobrantes;
+
+  /// No description provided for @anulacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Anulación'**
+  String get anulacion;
+
+  /// No description provided for @pidioYAutorizo.
+  ///
+  /// In es, this message translates to:
+  /// **'pidió {pidio}, autorizó {autorizo}'**
+  String pidioYAutorizo(String pidio, String autorizo);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {
