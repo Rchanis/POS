@@ -62,13 +62,17 @@ class _PantallaCajaState extends State<PantallaCaja> {
     await _cargar();
   }
 
+  bool _turnoDesdeAyer = false;
+
   Future<void> _cargar() async {
     final productos = _busqueda.isEmpty ? await _motor.productos() : await _motor.buscar(_busqueda);
     final pendientes = await _motor.avisoSinSincronizar();
     final categorias = await _motor.categorias();
     final diseno = await _motor.diseno();
+    final desdeAyer = await _motor.turnoDesdeAyer();
     if (mounted) {
       setState(() {
+        _turnoDesdeAyer = desdeAyer;
         _productos = productos;
         _categorias = categorias;
         _diseno = diseno;
@@ -354,6 +358,20 @@ class _PantallaCajaState extends State<PantallaCaja> {
           MaterialBanner(
             content: Text(t.sinConexionAviso),
             actions: [TextButton(onPressed: _sincronizar, child: Text(t.reintentar))],
+          ),
+        if (_turnoDesdeAyer)
+          MaterialBanner(
+            content: Text(t.turnoDesdeAyer),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  await showDialog<Object>(context: context, builder: (_) => DialogoCorte(motor: _motor));
+                  await _cargar();
+                },
+                child: Text(t.hacerCorte),
+              ),
+              TextButton(onPressed: () => setState(() => _turnoDesdeAyer = false), child: Text(t.seguirVendiendo)),
+            ],
           ),
         if (_pendientesViejas != null)
           MaterialBanner(

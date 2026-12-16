@@ -5,6 +5,7 @@ import '../caja/venta.dart';
 import '../dominio/dinero.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'compartir_ticket.dart';
 
 /// "Cuadra", "Faltante Q12.50" o "Sobrante Q5.00".
 String textoResultadoCorte(Textos t, Corte corte) => switch (corte.resultado) {
@@ -128,6 +129,13 @@ class _DialogoCorteState extends State<DialogoCorte> {
           if (corte.ventasConComprobantePendiente.isNotEmpty)
             Text(t.comprobantesPendientes(corte.ventasConComprobantePendiente.join(', ')),
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          if (corte.porCajero.length > 1) ...[
+            const SizedBox(height: 8),
+            Text(t.porCajero, style: Theme.of(context).textTheme.titleSmall),
+            for (final c in corte.porCajero) Text('${c.nombre}: ${c.ventas} · ${formatoQuetzales(c.total)}'),
+          ],
+          const SizedBox(height: 12),
+          BotonesCompartirTicket.deCorte(motor: widget.motor, corte: corte),
         ]),
         actions: [FilledButton(onPressed: () => Navigator.pop(context, corte), child: Text(t.listo))],
       );

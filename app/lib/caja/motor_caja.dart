@@ -609,7 +609,29 @@ class MotorCaja {
         final ventas = [for (final v in await base.todos(_ventas)) if (v['turnoId'] == turno.id && v['estado'] != 'anulada') Venta(v)];
         final abonos = await _abonosDelTurno(turno);
         final pagos = [for (final v in ventas) ...v.pagos];
+        final todas = [for (final v in await base.todos(_ventas)) if (v['turnoId'] == turno.id) Venta(v)];
+        final anuladas = todas.where((v) => v.estado == 'anulada');
+        final movimientos = [for (final m in await base.todos(_movimientos)) if (m['turnoId'] == turno.id) m];
+        Dinero sumaDe(TipoMovimiento tipo) => movimientos
+            .where((m) => m['tipo'] == tipo.name)
+            .fold(Dinero.cero, (s, m) => s + Dinero.deQuetzales(m['monto'] as num));
+        final porCajero = <String, (String, int, Dinero)>{};
+        for (final v in ventas) {
+          final id = v.aJson()['usuarioId'] as String;
+          final (_, n, total) = porCajero[id] ?? ('', 0, Dinero.cero);
+          porCajero[id] = (v.aJson()['usuarioNombre'] as String? ?? '', n + 1, total + v.total);
+        }
         final corte = Corte({
+          'abiertoEn': turno.aJson()['abiertoEn'],
+          'entradas': sumaDe(TipoMovimiento.entrada).quetzales,
+          'salidas': sumaDe(TipoMovimiento.salida).quetzales,
+          'anuladas': {'cantidad': anuladas.length, 'total': anuladas.fold(Dinero.cero, (s, v) => s + v.total).quetzales},
+          'primerTicket': todas.isEmpty ? null : todas.first.numero,
+          'ultimoTicket': todas.isEmpty ? null : todas.last.numero,
+          'porCajero': [
+            for (final MapEntry(key: id, value: (nombre, n, total)) in porCajero.entries)
+              {'usuarioId': id, 'nombre': nombre, 'ventas': n, 'total': total.quetzales},
+          ],
           'porMetodo': _totalesPorMetodo([for (final p in pagos) if (p.metodo != Pago.metodoFiado) (p.metodo, p.monto)]),
           'abonosDeFiado': _totalesPorMetodo([for (final a in abonos) (a.metodo, a.monto)]),
           'devoluciones': _totalesPorMetodo([for (final d in await _devolucionesDelTurno(turno)) if (!d.dinero.esCero) (d.metodo, d.dinero)]),
@@ -1033,6 +1055,18 @@ class MotorCaja {
   Future<bool> devolucionTardia(Venta venta) async {
     final dias = (await configuracion())?.diasAvisoDevolucion ?? 30;
     return _ahora().difference(venta.fechaHora) > Duration(days: dias);
+  }
+
+  /// El Turno se abrió un día anterior (en Guatemala): la Caja propone hacer el corte, sin dejar de vender.
+  Future<bool> turnoDesdeAyer() async {
+    final turno = await turnoAbierto();
+    if (turno == null) return false;
+    DateTime dia(DateTime t) {
+      final g = t.toUtc().subtract(const Duration(hours: 6));
+      return DateTime.utc(g.year, g.month, g.day);
+    }
+
+    return dia(turno.abiertoEn).isBefore(dia(_ahora()));
   }
 
   /// Las Ventas del Turno abierto de esta Caja, de la más reciente a la más vieja.

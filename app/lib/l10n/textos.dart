@@ -2177,6 +2177,132 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Empezar'**
   String get empezar;
+
+  /// No description provided for @corteDeCajaDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Corte de caja {fecha}'**
+  String corteDeCajaDe(String fecha);
+
+  /// No description provided for @corteDeCajaMayusculas.
+  ///
+  /// In es, this message translates to:
+  /// **'CORTE DE CAJA'**
+  String get corteDeCajaMayusculas;
+
+  /// No description provided for @apertura.
+  ///
+  /// In es, this message translates to:
+  /// **'Apertura'**
+  String get apertura;
+
+  /// No description provided for @cierre.
+  ///
+  /// In es, this message translates to:
+  /// **'Cierre'**
+  String get cierre;
+
+  /// No description provided for @rangoDeTickets.
+  ///
+  /// In es, this message translates to:
+  /// **'Tickets {primero} a {ultimo}'**
+  String rangoDeTickets(String primero, String ultimo);
+
+  /// No description provided for @fondoInicialCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'Fondo inicial'**
+  String get fondoInicialCorto;
+
+  /// No description provided for @ventasPorMetodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas'**
+  String get ventasPorMetodo;
+
+  /// No description provided for @vendidoAlFiadoCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'Vendido al Fiado'**
+  String get vendidoAlFiadoCorto;
+
+  /// No description provided for @entradasDeEfectivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Entradas de efectivo'**
+  String get entradasDeEfectivo;
+
+  /// No description provided for @salidasDeEfectivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Salidas de efectivo'**
+  String get salidasDeEfectivo;
+
+  /// No description provided for @anuladasN.
+  ///
+  /// In es, this message translates to:
+  /// **'{n, plural, =1{1 anulada} other{{n} anuladas}}'**
+  String anuladasN(int n);
+
+  /// No description provided for @esperado.
+  ///
+  /// In es, this message translates to:
+  /// **'Esperado'**
+  String get esperado;
+
+  /// No description provided for @contado.
+  ///
+  /// In es, this message translates to:
+  /// **'Contado'**
+  String get contado;
+
+  /// No description provided for @diferencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Diferencia'**
+  String get diferencia;
+
+  /// No description provided for @seQueda.
+  ///
+  /// In es, this message translates to:
+  /// **'Se queda'**
+  String get seQueda;
+
+  /// No description provided for @porCajero.
+  ///
+  /// In es, this message translates to:
+  /// **'Por Cajero'**
+  String get porCajero;
+
+  /// No description provided for @turnoDesdeAyer.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno abierto desde ayer. ¿Hacer el corte?'**
+  String get turnoDesdeAyer;
+
+  /// No description provided for @hacerCorte.
+  ///
+  /// In es, this message translates to:
+  /// **'Hacer el corte'**
+  String get hacerCorte;
+
+  /// No description provided for @notaDelCorte.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota del corte'**
+  String get notaDelCorte;
+
+  /// No description provided for @agregarNota.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar nota'**
+  String get agregarNota;
+
+  /// No description provided for @seguirVendiendo.
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir vendiendo'**
+  String get seguirVendiendo;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

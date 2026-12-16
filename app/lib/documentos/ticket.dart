@@ -73,6 +73,48 @@ abstract final class Ticket {
     );
   }
 
+  /// El Ticket de corte: todo lo del Turno, sin Costo ni margen.
+  static Documento deCorte(Corte corte, ConfiguracionCaja config, Textos t) {
+    final datos = config.datosFiscales;
+    String fechaYHora(DateTime d) => '${formatoFecha(d)} ${formatoHora(d)}';
+    List<Renglon> totales(String titulo, List<TotalPorMetodo> lista) => [
+          if (lista.isNotEmpty) RenglonTexto(titulo, alineacion: Alineacion.izquierda, negrita: true),
+          for (final m in lista) RenglonColumnas('  ${m.metodo} (${m.operaciones})', formatoQuetzales(m.total)),
+        ];
+    final (anuladas, totalAnuladas) = corte.anuladas;
+    return Documento(
+      titulo: t.corteDeCajaDe(formatoFecha(corte.fechaHora)),
+      renglones: [
+        RenglonTexto(datos?.nombreComercial ?? config.nombreNegocio, negrita: true, grande: true),
+        const RenglonSeparador(),
+        RenglonTexto(t.corteDeCajaMayusculas, negrita: true),
+        RenglonTexto(config.nombreCaja),
+        if (corte.abiertoEn != null) RenglonColumnas(t.apertura, fechaYHora(corte.abiertoEn!)),
+        RenglonColumnas(t.cierre, fechaYHora(corte.fechaHora)),
+        if (corte.rangoDeTickets case (final primero, final ultimo)) RenglonTexto(t.rangoDeTickets(primero, ultimo)),
+        const RenglonSeparador(),
+        RenglonColumnas(t.fondoInicial, formatoQuetzales(corte.fondoInicial)),
+        ...totales(t.ventasPorMetodo, corte.porMetodo),
+        ...totales(t.abonosDeFiado, corte.abonosDeFiado),
+        if (!corte.vendidoAlFiado.esCero) RenglonColumnas(t.vendidoAlFiadoCorto, formatoQuetzales(corte.vendidoAlFiado)),
+        if (!corte.entradas.esCero) RenglonColumnas(t.entradasDeEfectivo, formatoQuetzales(corte.entradas)),
+        if (!corte.salidas.esCero) RenglonColumnas(t.salidasDeEfectivo, '-${formatoQuetzales(corte.salidas)}'),
+        if (anuladas > 0) RenglonColumnas(t.anuladasN(anuladas), formatoQuetzales(totalAnuladas)),
+        ...totales(t.devoluciones, corte.devoluciones),
+        const RenglonSeparador(),
+        RenglonColumnas(t.esperado, formatoQuetzales(corte.esperado), negrita: true),
+        RenglonColumnas(t.contado, formatoQuetzales(corte.contado), negrita: true),
+        RenglonColumnas(t.diferencia, formatoQuetzales(corte.diferencia), negrita: true),
+        RenglonColumnas(t.seQueda, formatoQuetzales(corte.seQueda)),
+        if (corte.porCajero.isNotEmpty) ...[
+          const RenglonSeparador(),
+          RenglonTexto(t.porCajero, alineacion: Alineacion.izquierda, negrita: true),
+          for (final c in corte.porCajero) RenglonColumnas('  ${c.nombre} (${c.ventas})', formatoQuetzales(c.total)),
+        ],
+      ],
+    );
+  }
+
   /// El Ticket de una Venta.
   static Documento deVenta(Venta venta, ConfiguracionCaja config, Textos t) {
     final json = venta.aJson();

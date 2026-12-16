@@ -1244,4 +1244,79 @@ class TextosEs extends Textos {
 
   @override
   String get empezar => 'Empezar';
+
+  @override
+  String corteDeCajaDe(String fecha) {
+    return 'Corte de caja $fecha';
+  }
+
+  @override
+  String get corteDeCajaMayusculas => 'CORTE DE CAJA';
+
+  @override
+  String get apertura => 'Apertura';
+
+  @override
+  String get cierre => 'Cierre';
+
+  @override
+  String rangoDeTickets(String primero, String ultimo) {
+    return 'Tickets $primero a $ultimo';
+  }
+
+  @override
+  String get fondoInicialCorto => 'Fondo inicial';
+
+  @override
+  String get ventasPorMetodo => 'Ventas';
+
+  @override
+  String get vendidoAlFiadoCorto => 'Vendido al Fiado';
+
+  @override
+  String get entradasDeEfectivo => 'Entradas de efectivo';
+
+  @override
+  String get salidasDeEfectivo => 'Salidas de efectivo';
+
+  @override
+  String anuladasN(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n anuladas',
+      one: '1 anulada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get esperado => 'Esperado';
+
+  @override
+  String get contado => 'Contado';
+
+  @override
+  String get diferencia => 'Diferencia';
+
+  @override
+  String get seQueda => 'Se queda';
+
+  @override
+  String get porCajero => 'Por Cajero';
+
+  @override
+  String get turnoDesdeAyer => 'Turno abierto desde ayer. ¿Hacer el corte?';
+
+  @override
+  String get hacerCorte => 'Hacer el corte';
+
+  @override
+  String get notaDelCorte => 'Nota del corte';
+
+  @override
+  String get agregarNota => 'Agregar nota';
+
+  @override
+  String get seguirVendiendo => 'Seguir vendiendo';
 }

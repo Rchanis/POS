@@ -24,6 +24,9 @@ public sealed record Turno : IDocumento
 
     /// <summary>El Corte de caja; mientras sea null el Turno sigue abierto. No se edita.</summary>
     public CorteCaja? Corte { get; init; }
+
+    /// <summary>Notas del Dueño sobre el corte; se agregan, el corte no cambia.</summary>
+    public List<NotaDelCorte> NotasDelCorte { get; init; } = [];
 }
 
 /// <summary>Entrada o Salida de efectivo de la gaveta, con su motivo.</summary>
@@ -64,7 +67,23 @@ public sealed record CorteCaja
     public List<TotalDeMetodo> Devoluciones { get; init; } = [];
 
     public List<string> VentasConComprobantePendiente { get; init; } = [];
+
+    public DateTimeOffset? AbiertoEn { get; init; }
+    public decimal Entradas { get; init; }
+    public decimal Salidas { get; init; }
+    public VentasAnuladas? Anuladas { get; init; }
+    public string? PrimerTicket { get; init; }
+    public string? UltimoTicket { get; init; }
+
+    /// <summary>Desglose por Cajero dentro del corte.</summary>
+    public List<TotalDeCajero> PorCajero { get; init; } = [];
 }
+
+public sealed record VentasAnuladas(int Cantidad, decimal Total);
+
+public sealed record TotalDeCajero(Guid UsuarioId, string Nombre, int Ventas, decimal Total);
+
+public sealed record NotaDelCorte(string Texto, Guid UsuarioId, DateTimeOffset Fecha);
 
 public sealed record TotalDeMetodo(string Metodo, decimal Total, int Operaciones);
 

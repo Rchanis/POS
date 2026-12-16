@@ -4,6 +4,8 @@ using Pos.Api.Repositorios;
 
 namespace Pos.Api.Ventas;
 
+public sealed record PedidoNota(string? Nota);
+
 public sealed record PedidoAnulacion(string? Motivo, Guid? AutorizadoPor);
 
 public sealed record PedidoLineaDevuelta(int Indice, decimal Cantidad, string? Destino);
@@ -142,6 +144,18 @@ public static class RutasDeVentas
                 "devolucion", devolucion.Id, sesion.UsuarioId, pidio?.Nombre ?? "", ahora);
             return Results.Ok(devolucion);
         });
+
+        // El Dueño agrega notas al corte; el corte en sí sigue sin poder editarse.
+        rutas.GrupoDelNegocio().MapPost("/turnos/{turnoId:guid}/notas", async (Guid negocioId, Guid turnoId, PedidoNota pedido, HttpContext http,
+            IRepositorios repos, TimeProvider reloj) =>
+        {
+            if (string.IsNullOrWhiteSpace(pedido.Nota)) return Errores.FaltanCampos(["nota"]);
+            if (await repos.Turnos.Obtener(negocioId, turnoId) is not { } turno) return Errores.NoEncontrado("el Turno");
+            if (turno.Corte is null) return Errores.Respuesta(StatusCodes.Status409Conflict, "sin_corte", "El Turno todavía no tiene corte.");
+            var nota = new NotaDelCorte(pedido.Nota.Trim(), http.SesionActual().UsuarioId, reloj.GetUtcNow());
+            await repos.Turnos.Guardar(negocioId, turno with { NotasDelCorte = [.. turno.NotasDelCorte, nota] });
+            return Results.NoContent();
+        }).SoloDueno();
 
         rutas.GrupoDelNegocio().MapGet("/turnos", async (Guid negocioId, IRepositorios repos) =>
             Results.Ok((await repos.Turnos.Todos(negocioId)).OrderByDescending(t => t.AbiertoEn)))

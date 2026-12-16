@@ -732,5 +732,50 @@
   "conteoProgramado": "Conteo programado.",
   "conteoAtrasado": "Conteo atrasado",
   "conteoParaHoy": "Toca un Conteo de inventario",
-  "empezar": "Empezar"
+  "empezar": "Empezar",
+  "corteDeCajaDe": "Corte de caja {fecha}",
+  "@corteDeCajaDe": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "corteDeCajaMayusculas": "CORTE DE CAJA",
+  "apertura": "Apertura",
+  "cierre": "Cierre",
+  "rangoDeTickets": "Tickets {primero} a {ultimo}",
+  "@rangoDeTickets": {
+    "placeholders": {
+      "primero": {
+        "type": "String"
+      },
+      "ultimo": {
+        "type": "String"
+      }
+    }
+  },
+  "fondoInicialCorto": "Fondo inicial",
+  "ventasPorMetodo": "Ventas",
+  "vendidoAlFiadoCorto": "Vendido al Fiado",
+  "entradasDeEfectivo": "Entradas de efectivo",
+  "salidasDeEfectivo": "Salidas de efectivo",
+  "anuladasN": "{n, plural, =1{1 anulada} other{{n} anuladas}}",
+  "@anuladasN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "esperado": "Esperado",
+  "contado": "Contado",
+  "diferencia": "Diferencia",
+  "seQueda": "Se queda",
+  "porCajero": "Por Cajero",
+  "turnoDesdeAyer": "Turno abierto desde ayer. ¿Hacer el corte?",
+  "hacerCorte": "Hacer el corte",
+  "notaDelCorte": "Nota del corte",
+  "agregarNota": "Agregar nota",
+  "seguirVendiendo": "Seguir vendiendo"
 }
