@@ -1,7 +1,7 @@
 # Respaldo y seguridad de los datos
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by:
 
 ## Question
