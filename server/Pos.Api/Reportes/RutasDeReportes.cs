@@ -13,6 +13,17 @@ public sealed record ResumenDeVentas(
     DateOnly Desde, DateOnly Hasta, decimal Ventas, decimal Devoluciones, decimal VentasNetas, int NumeroDeVentas,
     List<TotalPorMetodo> PorMetodo, decimal CobradoDeFiados, List<CajaSinSincronizar> SinSincronizar);
 
+public sealed record ProductoVendido(
+    Guid? ProductoId, string Nombre, decimal Monto, decimal? Ganancia, decimal CantidadBase, string UnidadBase,
+    decimal? CantidadAlmacen, string? UnidadAlmacen);
+
+public sealed record LineaSinCosto(Guid VentaId, string VentaNumero, DateTimeOffset FechaHora, string Descripcion, decimal Total);
+
+/// <summary>Ganancia = lo vendido con Costo − su Costo guardado − lo que se perdió en Devoluciones del periodo.</summary>
+public sealed record ReporteGanancia(
+    DateOnly Desde, DateOnly Hasta, decimal VentasConCosto, decimal Costo, decimal GananciaDevuelta, decimal Ganancia, decimal? Margen,
+    decimal MontoSinCosto, List<LineaSinCosto> SinCosto);
+
 /// <summary>El periodo (días de Guatemala, ambos incluidos) y los filtros de Caja y Cajero de un reporte.</summary>
 public sealed record FiltroDeReporte(DateOnly Desde, DateOnly Hasta, Guid? CajaId, Guid? UsuarioId)
 {
@@ -47,7 +58,102 @@ public static class RutasDeReportes
             var resumen = await Resumen(repos, negocioId, filtro, reloj.GetUtcNow());
             return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Resumen de ventas"), HojaDeResumen(resumen)) : Results.Ok(resumen);
         });
+
+        reportes.MapGet("/mas-vendidos", async (Guid negocioId, DateOnly? desde, DateOnly? hasta, Guid? cajaId, Guid? usuarioId, string? orden,
+            string? formato, IRepositorios repos) =>
+        {
+            if (desde is null || hasta is null) return Errores.FaltanCampos(["desde", "hasta"]);
+            var filtro = new FiltroDeReporte(desde.Value, hasta.Value, cajaId, usuarioId);
+            var lista = await MasVendidos(repos, negocioId, filtro, orden == "ganancia");
+            return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Más vendidos"), HojaDeMasVendidos(lista)) : Results.Ok(lista);
+        });
+
+        reportes.MapGet("/ganancia", async (Guid negocioId, DateOnly? desde, DateOnly? hasta, Guid? cajaId, Guid? usuarioId, string? formato,
+            IRepositorios repos) =>
+        {
+            if (desde is null || hasta is null) return Errores.FaltanCampos(["desde", "hasta"]);
+            var filtro = new FiltroDeReporte(desde.Value, hasta.Value, cajaId, usuarioId);
+            var ganancia = await Ganancia(repos, negocioId, filtro);
+            return formato == "xlsx" ? Excel.Archivo(filtro.Nombre("Ganancia"), HojaDeGanancia(ganancia)) : Results.Ok(ganancia);
+        });
     }
+
+    /// <summary>El Costo guardado de la línea: Costo por la Unidad vendida × Cantidad. Null si la línea no tenía Costo.</summary>
+    private static decimal? CostoDe(LineaVenta l) => l.Costo is { } c ? Math.Round(c * l.Cantidad, 2, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary>
+    /// Productos más vendidos, por monto o por Ganancia. Las Presentaciones suman a su Producto en Unidad base; la Cantidad
+    /// también va en Unidad de almacén si el Producto la tiene.
+    /// </summary>
+    public static async Task<List<ProductoVendido>> MasVendidos(IRepositorios repos, Guid negocioId, FiltroDeReporte filtro, bool porGanancia)
+    {
+        var productos = (await repos.Productos.Todos(negocioId)).ToDictionary(p => p.Id);
+        var lista = filtro.Ventas(await repos.Ventas.Todos(negocioId))
+            .SelectMany(v => v.Lineas)
+            .GroupBy(l => l.ProductoId is { } id && productos.ContainsKey(id) ? id.ToString() : l.Descripcion)
+            .Select(g =>
+            {
+                var primera = g.First();
+                var producto = primera.ProductoId is { } id ? productos.GetValueOrDefault(id) : null;
+                var cantidadBase = g.Sum(l => producto is null ? l.Cantidad : l.Cantidad * Existencias.EquivalenciaDeLinea(producto, l));
+                var conCosto = g.Where(l => l.Costo is not null).ToList();
+                var almacen = producto?.UnidadAlmacen;
+                return new ProductoVendido(
+                    producto?.Id, producto?.Nombre ?? primera.Descripcion, g.Sum(l => l.Total),
+                    conCosto.Count == 0 ? null : conCosto.Sum(l => l.Total - CostoDe(l)!.Value),
+                    cantidadBase, producto?.UnidadBase.Codigo ?? primera.Unidad,
+                    almacen is { Equivalencia: > 0 } ? Math.Round(cantidadBase / almacen.Equivalencia, 3) : null, almacen?.Plural);
+            });
+        return (porGanancia
+                ? lista.OrderByDescending(p => p.Ganancia.HasValue).ThenByDescending(p => p.Ganancia).ThenByDescending(p => p.Monto)
+                : lista.OrderByDescending(p => p.Monto))
+            .ToList();
+    }
+
+    public static async Task<ReporteGanancia> Ganancia(IRepositorios repos, Guid negocioId, FiltroDeReporte filtro)
+    {
+        var todas = await repos.Ventas.Todos(negocioId);
+        var ventas = filtro.Ventas(todas).ToList();
+        var lineas = ventas.SelectMany(v => v.Lineas.Select(l => (Venta: v, Linea: l))).ToList();
+        var conCosto = lineas.Where(x => x.Linea.Costo is not null).ToList();
+        var sinCosto = lineas.Where(x => x.Linea.Costo is null)
+            .Select(x => new LineaSinCosto(x.Venta.Id, x.Venta.Numero, x.Venta.FechaHora, x.Linea.Descripcion, x.Linea.Total))
+            .ToList();
+        var vendido = conCosto.Sum(x => x.Linea.Total);
+        var costo = conCosto.Sum(x => CostoDe(x.Linea)!.Value);
+        // Lo devuelto en el periodo deja de ser Ganancia: su monto menos su Costo guardado proporcional.
+        var devuelta = todas
+            .Where(v => v.Estado != "anulada" && (filtro.CajaId is null || v.CajaId == filtro.CajaId))
+            .SelectMany(v => v.Devoluciones
+                .Where(d => filtro.Incluye(d.Fecha) && (filtro.UsuarioId is null || d.PedidoPor == filtro.UsuarioId))
+                .SelectMany(d => d.Lineas.Select(l => (Linea: v.Lineas[l.Indice], Devuelta: l))))
+            .Where(x => x.Linea.Costo is not null)
+            .Sum(x => x.Devuelta.Monto - Math.Round(x.Linea.Costo!.Value * x.Devuelta.Cantidad, 2, MidpointRounding.AwayFromZero));
+        var ganancia = vendido - costo - devuelta;
+        return new ReporteGanancia(filtro.Desde, filtro.Hasta, vendido, costo, devuelta, ganancia,
+            vendido == 0 ? null : Math.Round(ganancia / vendido * 100, 1), sinCosto.Sum(l => l.Total), sinCosto);
+    }
+
+    private static HojaExcel HojaDeMasVendidos(List<ProductoVendido> lista) => new("Más vendidos",
+    [
+        ["Producto", "Monto", "Ganancia", "Cantidad", "Unidad", "Cantidad en almacén", "Unidad de almacén"],
+        .. lista.Select(p => (IReadOnlyList<object?>)[p.Nombre, p.Monto, p.Ganancia, p.CantidadBase, p.UnidadBase, p.CantidadAlmacen, p.UnidadAlmacen]),
+    ]);
+
+    private static HojaExcel HojaDeGanancia(ReporteGanancia g) => new("Ganancia",
+    [
+        ["Ganancia", $"{g.Desde:yyyy-MM-dd} a {g.Hasta:yyyy-MM-dd}"],
+        [],
+        ["Ventas con Costo", g.VentasConCosto],
+        ["Costo", g.Costo],
+        ["Devoluciones", g.GananciaDevuelta],
+        ["Ganancia", g.Ganancia],
+        ["Margen %", g.Margen],
+        [],
+        ["Sin Costo", g.MontoSinCosto],
+        ["Venta", "Fecha", "Descripción", "Total"],
+        .. g.SinCosto.Select(l => (IReadOnlyList<object?>)[l.VentaNumero, l.FechaHora, l.Descripcion, l.Total]),
+    ]);
 
     public static async Task<ResumenDeVentas> Resumen(IRepositorios repos, Guid negocioId, FiltroDeReporte filtro, DateTimeOffset ahora)
     {

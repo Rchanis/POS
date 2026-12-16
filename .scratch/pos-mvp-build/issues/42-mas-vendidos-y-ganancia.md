@@ -4,7 +4,7 @@
 
 **Blocked by:** 18 (Existencias y Entradas con Costo promedio), 41 (Resumen de ventas)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Más vendidos por monto o por Ganancia, con Cantidad en Unidad base y en Unidad de almacén, sumando las Presentaciones a su Producto
 - [ ] Ganancia resta el Costo guardado y muestra aparte las líneas sin Costo

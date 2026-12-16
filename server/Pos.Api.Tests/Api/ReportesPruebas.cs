@@ -135,6 +135,68 @@ public class ReportesPruebas
         Assert.Equal(HttpStatusCode.Forbidden, (await luis.GetAsync($"{e.N}/reportes/resumen?desde=2026-12-15&hasta=2026-12-15")).StatusCode);
     }
 
+    /// <summary>Tubo a Q8 el metro (Entrada de piezas de 6 m a Q48), con Unidad de almacén "pieza"; Cemento sin Costo.</summary>
+    private static async Task<Escenario> ConCostos(string @base)
+    {
+        var e = await Armar(@base);
+        var tubo = await e.Api.GuardarProductoCompleto(e.Dueno, e.Negocio, null, new
+        {
+            nombre = "Tubo PVC", unidadBase = "m", precio = 12m,
+            presentaciones = new[] { new { nombre = "Pieza de 6 m", unidad = "pza", equivalencia = 6m, precio = 70m } },
+            unidadAlmacen = new { nombre = "pieza", plural = "piezas", equivalencia = 6m },
+        });
+        var cemento = await e.Api.CrearProducto(e.Dueno, e.Negocio.Sembrado, "Cemento", "pza", 50m);
+        await e.Dueno.PostAsJsonAsync($"{e.N}/entradas", new { lineas = new[] { new { productoId = tubo.Id, unidad = "pza", cantidad = 10m, costo = 48m } } });
+        await e.Caja.Subir(e.Negocio,
+            Operaciones.Venta(Guid.NewGuid(), "C1-0001", e.Turno, 36m, "2026-12-15T09:00:00-06:00", productoId: tubo.Id, cantidad: 3, precio: 12m, unidad: "m"),
+            Operaciones.Venta(Guid.NewGuid(), "C1-0002", e.Turno, 70m, "2026-12-15T10:00:00-06:00", productoId: tubo.Id, cantidad: 1, precio: 70m,
+                presentacionId: tubo.Presentaciones.Single().Id, unidad: "pza"),
+            Operaciones.Venta(Guid.NewGuid(), "C1-0003", e.Turno, 100m, "2026-12-15T11:00:00-06:00", productoId: cemento.Id, cantidad: 2, precio: 50m));
+        return e;
+    }
+
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task Mas_vendidos_suma_las_presentaciones_a_su_producto_en_unidad_base_y_de_almacen(string @base)
+    {
+        var e = await ConCostos(@base);
+        await using var _ = e.Api;
+
+        var porMonto = await e.Dueno.GetFromJsonAsync<List<ProductoVendido>>($"{e.N}/reportes/mas-vendidos?desde=2026-12-15&hasta=2026-12-15&orden=monto");
+        var porGanancia = await e.Dueno.GetFromJsonAsync<List<ProductoVendido>>($"{e.N}/reportes/mas-vendidos?desde=2026-12-15&hasta=2026-12-15&orden=ganancia");
+
+        Assert.Equal(["Tubo PVC", "Cemento"], porMonto!.Select(p => p.Nombre));
+        var tubo = porMonto![0];
+        Assert.Equal((106m, 34m, 9m, "m", 1.5m, "piezas"), (tubo.Monto, tubo.Ganancia, tubo.CantidadBase, tubo.UnidadBase, tubo.CantidadAlmacen, tubo.UnidadAlmacen));
+        Assert.Null(porMonto[1].Ganancia);
+        Assert.Equal(["Tubo PVC", "Cemento"], porGanancia!.Select(p => p.Nombre));
+    }
+
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task La_ganancia_resta_el_costo_guardado_y_muestra_aparte_las_lineas_sin_costo(string @base)
+    {
+        var e = await ConCostos(@base);
+        await using var _ = e.Api;
+
+        var ganancia = await e.Dueno.GetFromJsonAsync<ReporteGanancia>($"{e.N}/reportes/ganancia?desde=2026-12-15&hasta=2026-12-15");
+
+        Assert.Equal((106m, 72m, 34m), (ganancia!.VentasConCosto, ganancia.Costo, ganancia.Ganancia));
+        var sinCosto = ganancia.SinCosto.Single();
+        Assert.Equal(("C1-0003", "Refresco", 100m), (sinCosto.VentaNumero, sinCosto.Descripcion, sinCosto.Total));
+    }
+
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task Mas_vendidos_y_ganancia_se_descargan_en_excel(string @base)
+    {
+        var e = await ConCostos(@base);
+        await using var _ = e.Api;
+
+        var masVendidos = await e.Dueno.GetAsync($"{e.N}/reportes/mas-vendidos?desde=2026-12-15&hasta=2026-12-15&formato=xlsx");
+        var ganancia = await e.Dueno.GetAsync($"{e.N}/reportes/ganancia?desde=2026-12-15&hasta=2026-12-15&formato=xlsx");
+
+        Assert.Contains("Tubo PVC", await TextoDeLaHoja(masVendidos));
+        Assert.Contains("Sin Costo", await TextoDeLaHoja(ganancia));
+    }
+
     public static async Task<string> TextoDeLaHoja(HttpResponseMessage respuesta)
     {
         using var zip = new ZipArchive(new MemoryStream(await respuesta.Content.ReadAsByteArrayAsync()));
@@ -150,3 +212,10 @@ public sealed record CajaSinSincronizar(Guid CajaId, string Caja, DateTimeOffset
 public sealed record ResumenDeVentas(
     decimal Ventas, decimal Devoluciones, decimal VentasNetas, int NumeroDeVentas, List<TotalPorMetodo> PorMetodo, decimal CobradoDeFiados,
     List<CajaSinSincronizar> SinSincronizar);
+
+public sealed record ProductoVendido(
+    string Nombre, decimal Monto, decimal? Ganancia, decimal CantidadBase, string UnidadBase, decimal? CantidadAlmacen, string? UnidadAlmacen);
+
+public sealed record LineaSinCosto(string VentaNumero, string Descripcion, decimal Total);
+
+public sealed record ReporteGanancia(decimal VentasConCosto, decimal Costo, decimal Ganancia, List<LineaSinCosto> SinCosto);

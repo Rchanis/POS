@@ -2639,6 +2639,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Cobrado de Fiados'**
   String get cobradoDeFiados;
+
+  /// No description provided for @masVendidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Más vendidos'**
+  String get masVendidos;
+
+  /// No description provided for @ganancia.
+  ///
+  /// In es, this message translates to:
+  /// **'Ganancia'**
+  String get ganancia;
+
+  /// No description provided for @porMonto.
+  ///
+  /// In es, this message translates to:
+  /// **'Por monto'**
+  String get porMonto;
+
+  /// No description provided for @porGanancia.
+  ///
+  /// In es, this message translates to:
+  /// **'Por Ganancia'**
+  String get porGanancia;
+
+  /// No description provided for @ventasConCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas con Costo'**
+  String get ventasConCosto;
+
+  /// No description provided for @lineasSinCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'Líneas sin Costo'**
+  String get lineasSinCosto;
+
+  /// No description provided for @margenPorcentaje.
+  ///
+  /// In es, this message translates to:
+  /// **'Margen {p}%'**
+  String margenPorcentaje(String p);
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

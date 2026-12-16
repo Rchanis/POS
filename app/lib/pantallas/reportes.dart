@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_pos.dart';
 import '../catalogo/catalogo_remoto.dart';
+import '../dominio/dinero.dart';
 import '../documentos/compartir.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
@@ -70,11 +71,11 @@ class _PantallaReportesState extends State<PantallaReportes> {
     final t = Textos.of(context);
     final filtro = _filtro;
     return DefaultTabController(
-      length: 1,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(t.reportes),
-          bottom: TabBar(isScrollable: true, tabs: [Tab(text: t.resumenDeVentas)]),
+          bottom: TabBar(isScrollable: true, tabs: [Tab(text: t.resumenDeVentas), Tab(text: t.masVendidos), Tab(text: t.ganancia)]),
         ),
         body: Column(children: [
           SingleChildScrollView(
@@ -134,6 +135,8 @@ class _PantallaReportesState extends State<PantallaReportes> {
           Expanded(
             child: TabBarView(children: [
               VistaResumen(key: ValueKey(filtro.consulta()), reportes: ReportesRemotos(widget.api), filtro: filtro, negocio: widget.negocio),
+              VistaMasVendidos(key: ValueKey('mv${filtro.consulta()}'), reportes: ReportesRemotos(widget.api), filtro: filtro),
+              VistaGanancia(key: ValueKey('g${filtro.consulta()}'), reportes: ReportesRemotos(widget.api), filtro: filtro),
             ]),
           ),
         ]),
@@ -230,6 +233,127 @@ class _VistaResumenState extends State<VistaResumen> {
             nombre: '${t.resumenDeVentas} ${widget.filtro.textoPeriodo}'.replaceAll('/', '-'),
             excel: () => widget.reportes.excel('resumen', widget.filtro),
             texto: () => r.comoTexto(widget.negocio),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+String _cantidad(double c) => c == c.roundToDouble() ? c.toStringAsFixed(0) : c.toStringAsFixed(2);
+
+/// Productos más vendidos, por monto o por Ganancia, con Cantidad en Unidad base y en Unidad de almacén.
+class VistaMasVendidos extends StatefulWidget {
+  const VistaMasVendidos({super.key, required this.reportes, required this.filtro});
+
+  final ReportesRemotos reportes;
+  final FiltroReporte filtro;
+
+  @override
+  State<VistaMasVendidos> createState() => _VistaMasVendidosState();
+}
+
+class _VistaMasVendidosState extends State<VistaMasVendidos> {
+  bool _porGanancia = false;
+  late Future<List<ProductoVendido>> _lista = _cargar();
+
+  Future<List<ProductoVendido>> _cargar() => widget.reportes.masVendidos(widget.filtro, porGanancia: _porGanancia);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return ListView(padding: const EdgeInsets.all(8), children: [
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, label: Text(t.porMonto)),
+          ButtonSegment(value: true, label: Text(t.porGanancia)),
+        ],
+        selected: {_porGanancia},
+        onSelectionChanged: (s) => setState(() {
+          _porGanancia = s.single;
+          _lista = _cargar();
+        }),
+      ),
+      FutureBuilder(
+        future: _lista,
+        builder: (context, snap) {
+          if (snap.hasError) return Padding(padding: const EdgeInsets.all(16), child: Text(mensajeDeError(t, snap.error!)));
+          final lista = snap.data;
+          if (lista == null) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+          return Column(children: [
+            for (final (i, p) in lista.indexed)
+              ListTile(
+                leading: CircleAvatar(child: Text('${i + 1}')),
+                title: Text(p.nombre),
+                subtitle: Text([
+                  '${_cantidad(p.cantidadBase)} ${p.unidadBase}',
+                  if (p.cantidadAlmacen case final c?) '${_cantidad(c)} ${p.unidadAlmacen}',
+                ].join(' · ')),
+                trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Text(formatoQuetzales(p.monto)),
+                  Text(p.ganancia == null ? t.sinCosto : '${t.ganancia} ${formatoQuetzales(p.ganancia!)}',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+          ]);
+        },
+      ),
+      const SizedBox(height: 12),
+      BotonesExportar(
+        nombre: '${t.masVendidos} ${widget.filtro.textoPeriodo}'.replaceAll('/', '-'),
+        excel: () => widget.reportes.excel('mas-vendidos', widget.filtro, mas: {'orden': _porGanancia ? 'ganancia' : 'monto'}),
+      ),
+    ]);
+  }
+}
+
+/// Ganancia del periodo, con las líneas sin Costo aparte.
+class VistaGanancia extends StatefulWidget {
+  const VistaGanancia({super.key, required this.reportes, required this.filtro});
+
+  final ReportesRemotos reportes;
+  final FiltroReporte filtro;
+
+  @override
+  State<VistaGanancia> createState() => _VistaGananciaState();
+}
+
+class _VistaGananciaState extends State<VistaGanancia> {
+  late final Future<ReporteGanancia> _ganancia = widget.reportes.ganancia(widget.filtro);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final tema = Theme.of(context);
+    return FutureBuilder(
+      future: _ganancia,
+      builder: (context, snap) {
+        if (snap.hasError) return Center(child: Text(mensajeDeError(t, snap.error!)));
+        final g = snap.data;
+        if (g == null) return const Center(child: CircularProgressIndicator());
+        return ListView(padding: const EdgeInsets.all(8), children: [
+          ListTile(dense: true, title: Text(t.ventasConCosto), trailing: Text(formatoQuetzales(g.ventasConCosto))),
+          ListTile(dense: true, title: Text(t.costo), trailing: Text(formatoQuetzales(Dinero.cero - g.costo))),
+          if (!g.devuelta.esCero)
+            ListTile(dense: true, title: Text(t.devoluciones), trailing: Text(formatoQuetzales(Dinero.cero - g.devuelta))),
+          ListTile(
+            title: Text(t.ganancia, style: tema.textTheme.titleMedium),
+            subtitle: g.margen == null ? null : Text(t.margenPorcentaje(g.margen!.toStringAsFixed(1))),
+            trailing: Text(formatoQuetzales(g.ganancia), style: tema.textTheme.titleLarge),
+          ),
+          if (g.sinCosto.isNotEmpty) ...[
+            const Divider(),
+            ListTile(
+              title: Text(t.lineasSinCosto, style: tema.textTheme.titleSmall),
+              trailing: Text(formatoQuetzales(g.montoSinCosto)),
+            ),
+            for (final l in g.sinCosto)
+              ListTile(dense: true, title: Text('${l.ventaNumero} · ${l.descripcion}'), trailing: Text(formatoQuetzales(l.total))),
+          ],
+          const SizedBox(height: 12),
+          BotonesExportar(
+            nombre: '${t.ganancia} ${widget.filtro.textoPeriodo}'.replaceAll('/', '-'),
+            excel: () => widget.reportes.excel('ganancia', widget.filtro),
           ),
         ]);
       },

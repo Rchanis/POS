@@ -908,5 +908,19 @@
   },
   "ventasNetas": "Ventas netas",
   "numeroDeVentas": "Número de Ventas",
-  "cobradoDeFiados": "Cobrado de Fiados"
+  "cobradoDeFiados": "Cobrado de Fiados",
+  "masVendidos": "Más vendidos",
+  "ganancia": "Ganancia",
+  "porMonto": "Por monto",
+  "porGanancia": "Por Ganancia",
+  "ventasConCosto": "Ventas con Costo",
+  "lineasSinCosto": "Líneas sin Costo",
+  "margenPorcentaje": "Margen {p}%",
+  "@margenPorcentaje": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  }
 }

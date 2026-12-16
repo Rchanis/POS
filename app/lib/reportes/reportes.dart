@@ -133,6 +133,59 @@ class ResumenVentas {
   }
 }
 
+/// Un Producto en "Más vendidos": sus Presentaciones ya suman en Unidad base.
+class ProductoVendido {
+  ProductoVendido.deJson(Map<String, Object?> j)
+      : nombre = j['nombre'] as String,
+        monto = Dinero.deQuetzales(j['monto'] as num),
+        ganancia = j['ganancia'] == null ? null : Dinero.deQuetzales(j['ganancia'] as num),
+        cantidadBase = (j['cantidadBase'] as num).toDouble(),
+        unidadBase = j['unidadBase'] as String,
+        cantidadAlmacen = (j['cantidadAlmacen'] as num?)?.toDouble(),
+        unidadAlmacen = j['unidadAlmacen'] as String?;
+
+  final String nombre;
+  final Dinero monto;
+
+  /// Null si ninguna de sus líneas tenía Costo.
+  final Dinero? ganancia;
+  final double cantidadBase;
+  final String unidadBase;
+  final double? cantidadAlmacen;
+  final String? unidadAlmacen;
+}
+
+class LineaSinCosto {
+  LineaSinCosto.deJson(Map<String, Object?> j)
+      : ventaNumero = j['ventaNumero'] as String,
+        descripcion = j['descripcion'] as String,
+        total = Dinero.deQuetzales(j['total'] as num);
+
+  final String ventaNumero;
+  final String descripcion;
+  final Dinero total;
+}
+
+/// Ganancia del periodo: lo vendido con Costo menos su Costo guardado y lo devuelto; las líneas sin Costo van aparte.
+class ReporteGanancia {
+  ReporteGanancia.deJson(Map<String, Object?> j)
+      : ventasConCosto = Dinero.deQuetzales(j['ventasConCosto'] as num),
+        costo = Dinero.deQuetzales(j['costo'] as num),
+        devuelta = Dinero.deQuetzales(j['gananciaDevuelta'] as num? ?? 0),
+        ganancia = Dinero.deQuetzales(j['ganancia'] as num),
+        margen = (j['margen'] as num?)?.toDouble(),
+        montoSinCosto = Dinero.deQuetzales(j['montoSinCosto'] as num? ?? 0),
+        sinCosto = [for (final l in (j['sinCosto'] as List<Object?>).cast<Map<String, Object?>>()) LineaSinCosto.deJson(l)];
+
+  final Dinero ventasConCosto;
+  final Dinero costo;
+  final Dinero devuelta;
+  final Dinero ganancia;
+  final double? margen;
+  final Dinero montoSinCosto;
+  final List<LineaSinCosto> sinCosto;
+}
+
 /// Los reportes del Dueño en la API. Piden conexión.
 class ReportesRemotos {
   const ReportesRemotos(this.api);
@@ -141,6 +194,14 @@ class ReportesRemotos {
 
   Future<ResumenVentas> resumen(FiltroReporte filtro) async =>
       ResumenVentas.deJson(await api.get('/reportes/resumen?${filtro.consulta()}') as Map<String, Object?>);
+
+  Future<List<ProductoVendido>> masVendidos(FiltroReporte filtro, {required bool porGanancia}) async => [
+        for (final p in await api.get('/reportes/mas-vendidos?${filtro.consulta(mas: {'orden': porGanancia ? 'ganancia' : 'monto'})}') as List<Object?>)
+          ProductoVendido.deJson(p as Map<String, Object?>),
+      ];
+
+  Future<ReporteGanancia> ganancia(FiltroReporte filtro) async =>
+      ReporteGanancia.deJson(await api.get('/reportes/ganancia?${filtro.consulta()}') as Map<String, Object?>);
 
   /// El reporte en Excel, para compartirlo como archivo.
   Future<List<int>> excel(String reporte, FiltroReporte filtro, {Map<String, String> mas = const {}}) =>

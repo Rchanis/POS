@@ -1512,4 +1512,27 @@ class TextosEs extends Textos {
 
   @override
   String get cobradoDeFiados => 'Cobrado de Fiados';
+
+  @override
+  String get masVendidos => 'Más vendidos';
+
+  @override
+  String get ganancia => 'Ganancia';
+
+  @override
+  String get porMonto => 'Por monto';
+
+  @override
+  String get porGanancia => 'Por Ganancia';
+
+  @override
+  String get ventasConCosto => 'Ventas con Costo';
+
+  @override
+  String get lineasSinCosto => 'Líneas sin Costo';
+
+  @override
+  String margenPorcentaje(String p) {
+    return 'Margen $p%';
+  }
 }
