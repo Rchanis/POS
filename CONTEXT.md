@@ -22,6 +22,10 @@ _Avoid_: Admin, administrador
 Usuario que registra Ventas, sin acceso a costos; anula, devuelve o cambia precios solo con Autorización del Dueño.
 _Avoid_: Vendedor, operador
 
+**Dueño titular**:
+El Dueño que firmó el alta del Negocio; solo soporte puede cambiarlo, y los demás Dueños no pueden desactivarlo.
+_Avoid_: Dueño principal, administrador de la cuenta
+
 **Autorización del Dueño**:
 Permiso que un Dueño da en el momento, con su PIN en la misma Caja, para que un Cajero haga una acción reservada al Dueño; queda registrado quién la pidió y quién la autorizó.
 _Avoid_: Aprobación, override, permiso de supervisor
@@ -93,6 +97,18 @@ _Avoid_: Unidades, piezas (cuando no lo son)
 **Caja**:
 Cada dispositivo registrado donde un Negocio vende, con su propia serie de números de Ticket (Caja 1, Caja 2); un dispositivo donde el Dueño solo administra no es Caja.
 _Avoid_: Dispositivo, terminal, punto de venta
+
+**Dar de baja**:
+Quitarle a un dispositivo (Caja o de solo administrar) el acceso al Negocio, por pérdida, robo o cambio; al volver a conectarse sube sus Ventas pendientes y borra sus datos.
+_Avoid_: Bloquear, borrar dispositivo, desvincular
+
+**Reemplazar Caja**:
+Registrar un dispositivo nuevo en lugar de una Caja dada de baja: hereda su nombre y Diseño de caja y empieza una serie nueva de Tickets.
+_Avoid_: Migrar Caja, mover Caja
+
+**Solo consulta**:
+Estado de un Negocio que dejó de pagar después de los días de gracia: no vende ni abre Turno, pero el Dueño ve y exporta su información.
+_Avoid_: Suspendido, bloqueado, modo lectura
 
 **Diseño de caja**:
 La forma en que una Caja muestra los Productos para vender: Botones con foto o Lista con buscador; la elige el Dueño para cada Caja.
@@ -177,6 +193,10 @@ _Avoid_: Gasto, retiro, egreso
 **Corte de caja**:
 Cierre de un Turno en el que se cuenta el efectivo a ciegas, se compara con el esperado y queda guardado el faltante o sobrante; no se edita.
 _Avoid_: Cierre, arqueo, cuadre
+
+**Corte forzado**:
+Corte de caja que hace el Dueño para cerrar el Turno abierto de una Caja perdida o dada de baja, contando el efectivo que quedó en la gaveta.
+_Avoid_: Cierre forzado, corte manual
 
 **Ticket de corte**:
 Documento impreso o compartido con el resumen de un Corte de caja.
