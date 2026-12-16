@@ -43,11 +43,9 @@ La especificación del MVP de un punto de venta SaaS genérico para negocios peq
 
 ## Not yet specified
 
-- **Reportes**: qué necesita ver el Dueño (ventas del día, más vendidos, margen, existencias bajas, Saldos de Fiado, cortes de caja y sus diferencias por Cajero o por día, Ventas anuladas y Devoluciones) y desde dónde.
-- **Carga inicial del catálogo**: una ferretería puede tener miles de Productos. ¿Importar desde Excel, plantillas por giro, alta rápida escaneando códigos?
-- **Planes y precios**: precio en quetzales, cuántos Usuarios incluye cada plan, qué límites tiene. Depende del costo de la plataforma.
-- **Respaldo y seguridad de los datos**: qué pasa si se pierde el celular, exportar la información, recuperar la cuenta.
-- **Alta de un Negocio nuevo**: los primeros pasos guiados para que el Dueño empiece a vender el mismo día.
+- **Planes y precios**: precio en quetzales, cuántos Usuarios incluye cada plan, qué límites tiene. Depende del costo de la plataforma. Es una decisión de negocio que no bloquea la especificación del MVP.
+
+Pasaron a tickets el 16/12/2026: Reportes (14), Carga inicial del catálogo (15), Alta de un Negocio nuevo (16) y Respaldo y seguridad de los datos (17).
 
 ## Out of scope
 
