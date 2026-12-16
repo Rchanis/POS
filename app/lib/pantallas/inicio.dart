@@ -5,6 +5,7 @@ import '../catalogo/catalogo_remoto.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
 import 'productos.dart';
+import 'ventas.dart';
 
 /// Inicio del Usuario: el nombre de su Negocio y lo que puede hacer en este dispositivo.
 class PantallaInicio extends StatelessWidget {
@@ -94,6 +95,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.productos),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaProductos(catalogo: CatalogoRemoto(aplicacion.api)),
+              )),
+            ),
+          if (esDueno)
+            ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: Text(t.ventas),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaVentas(api: aplicacion.api),
               )),
             ),
         ],

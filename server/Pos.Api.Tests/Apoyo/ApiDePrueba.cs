@@ -78,6 +78,36 @@ public static class AtajosDeLaApi
     }
 }
 
+public static class AtajosDeLaCaja
+{
+    /// <summary>Un Negocio sembrado con su Dueño y una Caja registrada.</summary>
+    public static async Task<(NegocioConCaja Negocio, HttpClient Dueno, HttpClient Caja)> NegocioConCaja(this ApiDePrueba api)
+    {
+        var sembrado = await api.SembrarNegocio();
+        var dueno = await api.ClienteDelDueno(sembrado);
+        var caja = await api.RegistrarDispositivo(dueno, sembrado, "Caja");
+        return (new NegocioConCaja(sembrado, caja), dueno, api.ClienteDeLaCaja(caja));
+    }
+
+    public static async Task<RespuestaSubida> Subir(this HttpClient caja, NegocioConCaja negocio, params object[] operaciones)
+    {
+        var respuesta = await caja.PostAsJsonAsync($"/negocios/{negocio.NegocioId}/caja/subida", new { operaciones });
+        respuesta.EnsureSuccessStatusCode();
+        return (await respuesta.Content.ReadFromJsonAsync<RespuestaSubida>())!;
+    }
+}
+
+public sealed record NegocioConCaja(NegocioSembrado Sembrado, DispositivoRespuesta Caja)
+{
+    public Guid NegocioId => Sembrado.NegocioId;
+}
+
+public sealed record Rechazo(Guid Id, string Motivo);
+
+public sealed record Aviso(string Codigo, string Mensaje);
+
+public sealed record RespuestaSubida(List<Guid> Aceptadas, List<Rechazo> Rechazadas, List<Aviso> Avisos);
+
 public sealed record ProductoCreado(Guid Id, string Nombre, decimal? Precio);
 
 public sealed record DispositivoRespuesta(Guid Id, string Tipo, string Nombre, string? Serie, string? Token);

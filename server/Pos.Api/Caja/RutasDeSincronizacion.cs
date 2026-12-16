@@ -28,5 +28,8 @@ public static class RutasDeSincronizacion
                 DispositivoVista.De(http.DispositivoActual()),
                 productos.Documentos));
         });
+
+        caja.MapPost("/subida", async (Guid negocioId, PedidoSubida pedido, HttpContext http, Subida subida) =>
+            Results.Ok(await subida.Procesar(negocioId, http.DispositivoActual(), pedido.Operaciones ?? [])));
     }
 }

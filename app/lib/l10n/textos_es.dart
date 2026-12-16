@@ -189,4 +189,13 @@ class TextosEs extends Textos {
 
   @override
   String get listo => 'Listo';
+
+  @override
+  String get ventas => 'Ventas';
+
+  @override
+  String get sinVentas => 'Todavía no han subido Ventas.';
+
+  @override
+  String get anulada => 'Anulada';
 }

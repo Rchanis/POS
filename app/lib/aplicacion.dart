@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'api/api_pos.dart';
@@ -17,6 +19,10 @@ class Aplicacion extends ChangeNotifier {
   String? _nombreNegocio;
   DispositivoApi? _dispositivo;
   MotorCaja? _motor;
+  Timer? _reloj;
+
+  /// Cada cuánto la Caja intenta sincronizar sola, para subir lo pendiente cuando vuelve la conexión.
+  static const cadaCuantoSincronizar = Duration(minutes: 1);
 
   SesionApi? get sesion => _sesion;
   String? get nombreNegocio => _nombreNegocio;
@@ -56,6 +62,7 @@ class Aplicacion extends ChangeNotifier {
     _sesion = null;
     _nombreNegocio = null;
     _motor = null;
+    _reloj?.cancel();
     api.usarSesion(null);
     await base.borrar('app', 'sesion');
     notifyListeners();
@@ -92,11 +99,19 @@ class Aplicacion extends ChangeNotifier {
     final dispositivo = _dispositivo;
     final sesion = _sesion;
     if (dispositivo == null || !dispositivo.esCaja || sesion == null) return;
-    _motor = MotorCaja(
+    final motor = _motor = MotorCaja(
       api: api,
       base: base,
       dispositivo: dispositivo,
       usuario: UsuarioCaja(id: sesion.usuarioId, nombre: sesion.nombre, rol: sesion.rol),
     );
+    _reloj?.cancel();
+    _reloj = Timer.periodic(cadaCuantoSincronizar, (_) => motor.sincronizar());
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
   }
 }

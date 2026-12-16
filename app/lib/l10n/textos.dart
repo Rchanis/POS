@@ -413,6 +413,24 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Listo'**
   String get listo;
+
+  /// No description provided for @ventas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ventas'**
+  String get ventas;
+
+  /// No description provided for @sinVentas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no han subido Ventas.'**
+  String get sinVentas;
+
+  /// No description provided for @anulada.
+  ///
+  /// In es, this message translates to:
+  /// **'Anulada'**
+  String get anulada;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

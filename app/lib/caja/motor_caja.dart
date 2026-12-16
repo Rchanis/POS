@@ -113,13 +113,73 @@ class MotorCaja {
     return resultado;
   }
 
-  /// Baja los cambios del servidor. Sin conexión no falla: devuelve `conectado: false`.
+  /// Sube la cola y baja los cambios del servidor. Sin conexión no falla: devuelve `conectado: false`.
   Future<ResultadoSincronizacion> sincronizar() async {
     try {
+      await _subir();
       await _bajar();
+      await base.guardar(_caja, 'ultimaSincronizacion', {'en': _ahora().toUtc().toIso8601String()});
       return const ResultadoSincronizacion(conectado: true);
     } on SinConexion {
       return const ResultadoSincronizacion(conectado: false);
+    }
+  }
+
+  /// Cuántas operaciones esperan subir.
+  Future<int> pendientesDeSubir() async => (await base.todos(_cola)).length;
+
+  /// Espera a que termine la subida en segundo plano que dispararon las últimas operaciones.
+  Future<void> esperarSubida() async {
+    while (_subiendo != null) {
+      await _subiendo;
+    }
+  }
+
+  Future<void>? _subiendo;
+
+  /// Después de encolar algo, lo sube sin esperar. Sin conexión queda en la cola para la siguiente vez.
+  void _subirEnSegundoPlano() {
+    if (_subiendo != null) {
+      _otraVuelta = true;
+      return;
+    }
+    _subiendo = () async {
+      do {
+        _otraVuelta = false;
+        try {
+          await _subir();
+        } on SinConexion {
+          break;
+        } on ErrorApi {
+          break;
+        }
+      } while (_otraVuelta);
+    }()
+        .whenComplete(() => _subiendo = null);
+  }
+
+  bool _otraVuelta = false;
+  static const _tamanoDeLote = 50;
+
+  /// Sube la cola en lotes, en orden. Lo aceptado sale de la cola; lo rechazado se aparta con su motivo.
+  Future<void> _subir() async {
+    while (true) {
+      final lote = (await base.todos(_cola)).take(_tamanoDeLote).toList();
+      if (lote.isEmpty) return;
+      final respuesta = await api.postCaja('/subida', {'operaciones': lote}) as Map<String, Object?>;
+      final aceptadas = (respuesta['aceptadas'] as List<Object?>).cast<String>();
+      final rechazadas = (respuesta['rechazadas'] as List<Object?>? ?? const []).cast<Map<String, Object?>>();
+      await base.escribir([
+        for (final id in aceptadas) Borrar(_cola, id),
+        for (final r in rechazadas) ...[
+          Borrar(_cola, r['id'] as String),
+          Guardar('rechazadas', r['id'] as String, {
+            'operacion': lote.firstWhere((o) => o['id'] == r['id'], orElse: () => const {}),
+            'motivo': r['motivo'],
+          }),
+        ],
+      ]);
+      if (aceptadas.isEmpty && rechazadas.isEmpty) return;
     }
   }
 
@@ -176,6 +236,7 @@ class MotorCaja {
           Guardar(_caja, 'turno', turno.aJson()),
           ..._encolar('aperturaTurno', turno.id, turno.aJson()),
         ]);
+        _subirEnSegundoPlano();
         return turno;
       });
 
@@ -252,6 +313,7 @@ class MotorCaja {
           ..._encolar('venta', venta.id, venta.aJson()),
         ]);
         ventaEnCurso.lineas.clear();
+        _subirEnSegundoPlano();
         return venta;
       });
 

@@ -15,12 +15,18 @@ public sealed class RepositoriosEnMemoria : IRepositorios, INegocios, IUsuarios,
     {
         Productos = Coleccion<Producto>();
         Dispositivos = Coleccion<Dispositivo>();
+        Ventas = Coleccion<Venta>();
+        Turnos = Coleccion<Turno>();
+        Operaciones = Coleccion<OperacionRecibida>();
     }
 
     private ColeccionEnMemoria<T> Coleccion<T>() where T : class, IDocumento => new(() => Interlocked.Increment(ref _marca));
 
     public IColeccion<Producto> Productos { get; }
     public IColeccion<Dispositivo> Dispositivos { get; }
+    public IColeccion<Venta> Ventas { get; }
+    public IColeccion<Turno> Turnos { get; }
+    public IColeccion<OperacionRecibida> Operaciones { get; }
 
     public INegocios Negocios => this;
     public IUsuarios Usuarios => this;

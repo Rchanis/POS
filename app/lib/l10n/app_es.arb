@@ -105,5 +105,8 @@
       }
     }
   },
-  "listo": "Listo"
+  "listo": "Listo",
+  "ventas": "Ventas",
+  "sinVentas": "Todavía no han subido Ventas.",
+  "anulada": "Anulada"
 }

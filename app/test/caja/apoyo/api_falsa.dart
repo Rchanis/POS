@@ -99,7 +99,7 @@ class ApiFalsa implements ApiPos {
         fallarAlResponderSubida = false;
         throw const SinConexion();
       }
-      return {'aceptadas': aceptadas, 'avisos': <Object?>[]};
+      return {'aceptadas': aceptadas, 'rechazadas': <Object?>[], 'avisos': <Object?>[]};
     }
     throw UnimplementedError(ruta);
   }

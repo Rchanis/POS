@@ -2,6 +2,7 @@ using Pos.Api.Caja;
 using Pos.Api.Catalogo;
 using Pos.Api.Negocios;
 using Pos.Api.Repositorios;
+using Pos.Api.Ventas;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,8 @@ builder.Services.AddSingleton<IRepositorios>(servicios =>
             ?? throw new InvalidOperationException("Falta ConnectionStrings:Pos"));
 });
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<Subida>();
 builder.Services.ConfigureHttpJsonOptions(o => Json.Configurar(o.SerializerOptions));
 
 var app = builder.Build();
@@ -32,6 +35,7 @@ RutasDeSesion.Mapear(app);
 RutasDeProductos.Mapear(app);
 RutasDeDispositivos.Mapear(app);
 RutasDeSincronizacion.Mapear(app);
+RutasDeVentas.Mapear(app);
 
 app.Run();
 

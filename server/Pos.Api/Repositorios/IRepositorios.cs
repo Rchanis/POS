@@ -13,6 +13,9 @@ public interface IRepositorios
     ISesiones Sesiones { get; }
     IColeccion<Producto> Productos { get; }
     IColeccion<Dispositivo> Dispositivos { get; }
+    IColeccion<Venta> Ventas { get; }
+    IColeccion<Turno> Turnos { get; }
+    IColeccion<OperacionRecibida> Operaciones { get; }
 }
 
 public interface INegocios
