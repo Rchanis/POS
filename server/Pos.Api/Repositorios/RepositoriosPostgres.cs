@@ -29,6 +29,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
         Avisos = new ColeccionPostgres<AvisoGuardado>(datos, "avisos");
         Conteos = new ColeccionPostgres<Conteo>(datos, "conteos");
         Programaciones = new ColeccionPostgres<ProgramacionDeConteo>(datos, "programaciones");
+        Notificaciones = new ColeccionPostgres<Notificaciones.DispositivoDeNotificacion>(datos, "notificaciones");
         Operaciones = new ColeccionPostgres<OperacionRecibida>(datos, "operaciones");
     }
 
@@ -49,6 +50,7 @@ public sealed class RepositoriosPostgres : IRepositorios, INegocios, IUsuarios, 
     public IColeccion<AvisoGuardado> Avisos { get; }
     public IColeccion<Conteo> Conteos { get; }
     public IColeccion<ProgramacionDeConteo> Programaciones { get; }
+    public IColeccion<Notificaciones.DispositivoDeNotificacion> Notificaciones { get; }
 
     /// <summary>Abre la base y aplica el esquema que falte.</summary>
     public static RepositoriosPostgres Abrir(string conexion)

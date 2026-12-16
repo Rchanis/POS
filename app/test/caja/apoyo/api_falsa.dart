@@ -30,6 +30,9 @@ class ApiFalsa implements ApiPos {
   bool limiteFiadoBloquea = false;
   bool guiaPendiente = false;
 
+  /// Los dispositivos que se registraron para el Resumen diario.
+  final registrosPush = <Map<String, Object?>>[];
+
   /// La última bajada que pidió la Caja, con su marca y lo que le quedaba sin subir.
   Uri? ultimaBajada;
   List<Map<String, Object?>> clientes = [];
@@ -141,6 +144,10 @@ class ApiFalsa implements ApiPos {
           if (facturadas[m.group(1)] case final pendiente?) {'id': 'p-1', 'tipo': pendiente, 'fecha': '2026-12-16T18:00:00Z'},
         ],
       };
+    }
+    if (ruta == '/notificaciones/registro') {
+      registrosPush.add(cuerpo as Map<String, Object?>);
+      return null;
     }
     if (ruta == '/clientes') {
       final pedido = cuerpo as Map<String, Object?>;

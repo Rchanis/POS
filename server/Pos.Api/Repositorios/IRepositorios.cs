@@ -28,6 +28,7 @@ public interface IRepositorios
     IColeccion<AvisoGuardado> Avisos { get; }
     IColeccion<Conteo> Conteos { get; }
     IColeccion<ProgramacionDeConteo> Programaciones { get; }
+    IColeccion<Notificaciones.DispositivoDeNotificacion> Notificaciones { get; }
 }
 
 public interface INegocios

@@ -28,12 +28,15 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
     {
         builder.UseSetting("Repositorios", _base);
         builder.UseSetting("Soporte:Clave", ClaveDeSoporte);
+        // El envío del Resumen diario lo dispara cada prueba, no un temporizador.
+        builder.UseSetting("ResumenDiario:Automatico", "false");
         if (_conexion is not null) builder.UseSetting("ConnectionStrings:Pos", _conexion);
         builder.ConfigureServices(servicios =>
         {
             servicios.AddSingleton<ICorreo>(Correo);
             servicios.AddSingleton<IVerificadorGoogle>(new GoogleDePrueba());
             servicios.AddSingleton<TimeProvider>(Reloj);
+            servicios.AddSingleton<Pos.Api.Notificaciones.INotificaciones>(Notificaciones);
         });
     }
 
@@ -44,6 +47,9 @@ public sealed class ApiDePrueba : WebApplicationFactory<Program>
 
     /// <summary>Los correos que mandó la API.</summary>
     public CorreoDePrueba Correo { get; } = new();
+
+    /// <summary>Las notificaciones push que mandó la API.</summary>
+    public NotificacionesDePrueba Notificaciones { get; } = new();
 
     public IRepositorios Repositorios => Services.GetRequiredService<IRepositorios>();
 

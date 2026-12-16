@@ -66,6 +66,9 @@ public static class Existencias
     }
 
     /// <summary>La Equivalencia de lo vendido en una línea: la de su Presentación, o la de su unidad.</summary>
+    /// <summary>Existencias bajas: negativas, o en o debajo del Mínimo.</summary>
+    public static bool EsBaja(Producto p) => p.LlevaExistencias && (p.Existencias < 0 || (p.Minimo is { } minimo && p.Existencias <= minimo));
+
     public static decimal EquivalenciaDeLinea(Producto producto, LineaVenta linea) =>
         linea.PresentacionId is { } id && producto.Presentaciones.FirstOrDefault(p => p.Id == id) is { } presentacion
             ? presentacion.Equivalencia

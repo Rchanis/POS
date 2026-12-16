@@ -1570,4 +1570,26 @@ class TextosEs extends Textos {
   String pidioYAutorizo(String pidio, String autorizo) {
     return 'pidió $pidio, autorizó $autorizo';
   }
+
+  @override
+  String get resumenDiario => 'Resumen diario';
+
+  @override
+  String get recibirResumenDiario => 'Recibir el Resumen diario';
+
+  @override
+  String get resumenDiarioAyuda =>
+      'Una notificación al final del día en los dispositivos donde entras como Dueño.';
+
+  @override
+  String get horaDelResumen => 'Hora';
+
+  @override
+  String get resumenDeHoy => 'Hoy, hasta ahora';
+
+  @override
+  String get diferenciaDeCortes => 'Diferencia de cortes';
+
+  @override
+  String get turnosAbiertos => 'Turnos abiertos';
 }

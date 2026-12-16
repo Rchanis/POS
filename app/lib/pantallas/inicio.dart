@@ -19,6 +19,7 @@ import 'metodos_pago.dart';
 import 'para_facturar.dart';
 import 'productos.dart';
 import 'reportes.dart';
+import 'resumen_diario.dart';
 import 'usuarios.dart';
 import 'ventas.dart';
 
@@ -210,6 +211,14 @@ class PantallaInicio extends StatelessWidget {
               title: Text(t.reportes),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaReportes(api: aplicacion.api, negocio: aplicacion.nombreNegocio ?? ''),
+              )),
+            ),
+          if (esDueno && aplicacion.sesion != null)
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: Text(t.resumenDiario),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => PantallaResumenDiario(api: aplicacion.api),
               )),
             ),
           if (esDueno && aplicacion.sesion != null)

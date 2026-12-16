@@ -152,7 +152,7 @@ public static class RutasDeInventario
         // En o bajo su Mínimo, y los negativos. Los que no llevan Existencias no alertan.
         negocio.MapGet("/productos/existencias-bajas", async (Guid negocioId, IRepositorios repos) =>
             Results.Ok((await repos.Productos.Todos(negocioId))
-                .Where(p => p.LlevaExistencias && (p.Existencias < 0 || (p.Minimo is { } minimo && p.Existencias <= minimo)))
+                .Where(Existencias.EsBaja)
                 .OrderBy(p => p.Existencias - (p.Minimo ?? 0))
                 .Select(p => new ProductoBajo(p.Id, p.Nombre, p.UnidadBase.Codigo, p.Existencias, p.Minimo))))
             .SoloDueno();

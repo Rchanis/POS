@@ -943,5 +943,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "resumenDiario": "Resumen diario",
+  "recibirResumenDiario": "Recibir el Resumen diario",
+  "resumenDiarioAyuda": "Una notificación al final del día en los dispositivos donde entras como Dueño.",
+  "horaDelResumen": "Hora",
+  "resumenDeHoy": "Hoy, hasta ahora",
+  "diferenciaDeCortes": "Diferencia de cortes",
+  "turnosAbiertos": "Turnos abiertos"
 }

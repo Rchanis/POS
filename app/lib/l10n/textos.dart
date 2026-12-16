@@ -2747,6 +2747,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'pidió {pidio}, autorizó {autorizo}'**
   String pidioYAutorizo(String pidio, String autorizo);
+
+  /// No description provided for @resumenDiario.
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen diario'**
+  String get resumenDiario;
+
+  /// No description provided for @recibirResumenDiario.
+  ///
+  /// In es, this message translates to:
+  /// **'Recibir el Resumen diario'**
+  String get recibirResumenDiario;
+
+  /// No description provided for @resumenDiarioAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Una notificación al final del día en los dispositivos donde entras como Dueño.'**
+  String get resumenDiarioAyuda;
+
+  /// No description provided for @horaDelResumen.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora'**
+  String get horaDelResumen;
+
+  /// No description provided for @resumenDeHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy, hasta ahora'**
+  String get resumenDeHoy;
+
+  /// No description provided for @diferenciaDeCortes.
+  ///
+  /// In es, this message translates to:
+  /// **'Diferencia de cortes'**
+  String get diferenciaDeCortes;
+
+  /// No description provided for @turnosAbiertos.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos abiertos'**
+  String get turnosAbiertos;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

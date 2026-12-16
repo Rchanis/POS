@@ -8,12 +8,16 @@ import 'caja/fotos.dart';
 import 'caja/motor_caja.dart';
 import 'guia/guia_de_inicio.dart';
 import 'local/base_local.dart';
+import 'notificaciones.dart';
 
 /// Estado de la app por encima de las pantallas: la sesión, el dispositivo registrado y el motor de la Caja.
 ///
 /// La sesión y el dispositivo se guardan en la base local para no pedirlos cada vez que se abre la app.
 class Aplicacion extends ChangeNotifier {
-  Aplicacion({required this.api, required this.base, this.fotos});
+  Aplicacion({required this.api, required this.base, this.fotos, this.push = const SinPush()});
+
+  /// De dónde sale el token para el Resumen diario.
+  final FuenteDePush push;
 
   final ApiPos api;
   final BaseLocal base;
@@ -57,6 +61,8 @@ class Aplicacion extends ChangeNotifier {
     _armarMotor();
     notifyListeners();
     await recargarGuia();
+    // El token push puede cambiar: se vuelve a registrar cada vez que abre la app un Dueño.
+    if (_sesion?.esDueno ?? false) unawaited(registrarParaResumenDiario(api, push).catchError((_) {}));
   }
 
   /// Pregunta a la API dónde va la Guía de inicio. Sin conexión se queda con lo último que supo.
@@ -110,6 +116,7 @@ class Aplicacion extends ChangeNotifier {
     _armarMotor();
     await recargarGuia();
     notifyListeners();
+    if (sesion.esDueno) unawaited(registrarParaResumenDiario(api, push).catchError((_) {}));
   }
 
   /// Vuelve a leer el nombre del Negocio, por ejemplo después de cambiarlo en la Guía de inicio.

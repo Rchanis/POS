@@ -52,9 +52,17 @@ public sealed record Configuracion
     /// <summary>Plazo para emitir la FEL fuera del POS; "Para facturar" destaca lo que lo pasa.</summary>
     public int DiasPlazoFel { get; init; } = 10;
 
+    /// <summary>El Resumen diario por notificación: a qué hora de Guatemala llega y si está encendido.</summary>
+    public AjustesDeResumenDiario ResumenDiario { get; init; } = new();
+
+    /// <summary>El último día (de Guatemala) en que se mandó el Resumen diario, para no mandarlo dos veces.</summary>
+    public DateOnly? ResumenDiarioEnviado { get; init; }
+
     /// <summary>La Guía de inicio del Dueño. Null en los Negocios de antes de la guía: cuentan como ya terminados.</summary>
     public GuiaDeInicio? Guia { get; init; }
 }
+
+public sealed record AjustesDeResumenDiario(bool Encendido = true, string Hora = "21:00");
 
 /// <summary>Lo que la Guía de inicio guarda; lo demás (PIN, dispositivo, Turno, Productos...) se deduce de los datos.</summary>
 public sealed record GuiaDeInicio

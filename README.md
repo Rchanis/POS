@@ -46,6 +46,7 @@ Sin esto el servidor funciona igual; solo faltan los correos reales y Entrar con
 | `Google:ClientIds` | Client ID de OAuth de la app (separados por coma) para verificar "Entrar con Google". Sin esto, `/sesiones/google` responde 501. |
 | `App:Url` | Inicio de los enlaces de los correos (por defecto `pos://app`). |
 | `Soporte:Clave` | Clave del panel interno de soporte (`/soporte/panel`); va en el encabezado `X-Clave-Soporte`. Sin ella el panel queda cerrado. |
+| `Fcm:ProyectoId`, `Fcm:Credenciales` | Firebase Cloud Messaging para el Resumen diario: el id del proyecto y el JSON de una cuenta de servicio con permiso de Firebase Messaging. Sin `Fcm:ProyectoId` la notificación queda en el registro del servidor. La app necesita además su configuración de Firebase (`google-services.json` / `GoogleService-Info.plist`) y una `FuenteDePush` que dé el token (ver `app/lib/notificaciones.dart`). |
 
 Se pasan como variables de entorno (`Correo__Servidor=…`) o en `appsettings.json`.
 

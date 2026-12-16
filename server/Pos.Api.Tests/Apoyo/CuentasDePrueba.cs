@@ -35,3 +35,15 @@ public sealed class GoogleDePrueba : IVerificadorGoogle
     public Task<string?> CorreoVerificado(string idToken) =>
         Task.FromResult(idToken.StartsWith("google:", StringComparison.Ordinal) ? idToken["google:".Length..] : null);
 }
+
+/// <summary>Las notificaciones push que mandó la API, por token de dispositivo.</summary>
+public sealed class NotificacionesDePrueba : Pos.Api.Notificaciones.INotificaciones
+{
+    public ConcurrentQueue<(string Token, string Titulo, string Texto)> Enviadas { get; } = new();
+
+    public Task Enviar(string token, string titulo, string texto)
+    {
+        Enviadas.Enqueue((token, titulo, texto));
+        return Task.CompletedTask;
+    }
+}
