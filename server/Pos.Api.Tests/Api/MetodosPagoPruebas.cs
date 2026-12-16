@@ -15,7 +15,7 @@ public class MetodosPagoPruebas
 
         var bajada = await caja.GetFromJsonAsync<BajadaConMetodos>($"/negocios/{negocio.NegocioId}/caja/bajada?marca=0");
 
-        Assert.Equal([("Efectivo", true, false), ("Tarjeta", true, false), ("Transferencia", true, false)],
+        Assert.Equal([("Efectivo", true, false), ("Tarjeta", true, false), ("Transferencia", true, false), ("Fiado", true, false)],
             bajada!.Negocio.MetodosPago.Select(m => (m.Nombre, m.Encendido, m.PideComprobante)));
     }
 

@@ -1511,6 +1511,42 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Consumidor Final'**
   String get consumidorFinal;
+
+  /// No description provided for @clientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Clientes'**
+  String get clientes;
+
+  /// No description provided for @puedeFiar.
+  ///
+  /// In es, this message translates to:
+  /// **'Puede fiar'**
+  String get puedeFiar;
+
+  /// No description provided for @saldoNuevo.
+  ///
+  /// In es, this message translates to:
+  /// **'SALDO NUEVO'**
+  String get saldoNuevo;
+
+  /// No description provided for @saldoAl.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo{cuando}: {monto}'**
+  String saldoAl(String cuando, String monto);
+
+  /// No description provided for @saldoAFavorAl.
+  ///
+  /// In es, this message translates to:
+  /// **'Saldo a favor{cuando}: {monto}'**
+  String saldoAFavorAl(String cuando, String monto);
+
+  /// No description provided for @fiadoSinCliente.
+  ///
+  /// In es, this message translates to:
+  /// **'Para fiar, elige un Cliente con \"Puede fiar\".'**
+  String get fiadoSinCliente;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

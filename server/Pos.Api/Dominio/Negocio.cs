@@ -11,6 +11,7 @@ public sealed record Negocio(Guid Id, string Nombre, Regimen Regimen = Regimen.G
 public sealed record Configuracion
 {
     public const string Efectivo = "Efectivo";
+    public const string Fiado = "Fiado";
 
     /// <summary>Un Negocio nuevo arranca con Efectivo, Tarjeta y Transferencia encendidos y sin Comprobante.</summary>
     public List<MetodoPago> MetodosPago { get; init; } =
@@ -18,6 +19,7 @@ public sealed record Configuracion
         new(Efectivo, true, false),
         new("Tarjeta", true, false),
         new("Transferencia", true, false),
+        new(Fiado, true, false),
     ];
 
     /// <summary>Si está encendido, el Cajero hace el Alta rápida con Autorización del Dueño. Viene apagado.</summary>

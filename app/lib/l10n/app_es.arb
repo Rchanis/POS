@@ -458,5 +458,31 @@
   "noEsOtro": "No, es otro",
   "usar": "Usar",
   "telefono": "Teléfono",
-  "consumidorFinal": "Consumidor Final"
+  "consumidorFinal": "Consumidor Final",
+  "clientes": "Clientes",
+  "puedeFiar": "Puede fiar",
+  "saldoNuevo": "SALDO NUEVO",
+  "saldoAl": "Saldo{cuando}: {monto}",
+  "@saldoAl": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      },
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "saldoAFavorAl": "Saldo a favor{cuando}: {monto}",
+  "@saldoAFavorAl": {
+    "placeholders": {
+      "cuando": {
+        "type": "String"
+      },
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "fiadoSinCliente": "Para fiar, elige un Cliente con \"Puede fiar\"."
 }

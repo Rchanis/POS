@@ -5,6 +5,7 @@ import '../catalogo/catalogo_remoto.dart';
 import '../catalogo/inventario_remoto.dart';
 import '../l10n/textos.dart';
 import 'caja.dart';
+import 'clientes.dart';
 import 'datos_fiscales.dart';
 import 'diseno_de_caja.dart';
 import 'entrada.dart';
@@ -123,6 +124,12 @@ class PantallaInicio extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PantallaDisenoDeCaja(catalogo: CatalogoRemoto(aplicacion.api)),
               )),
+            ),
+          if (esDueno)
+            ListTile(
+              leading: const Icon(Icons.contacts_outlined),
+              title: Text(t.clientes),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaClientes(api: aplicacion.api))),
             ),
           if (esDueno)
             ListTile(

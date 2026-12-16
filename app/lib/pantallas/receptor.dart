@@ -2,12 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/motor_caja.dart';
 import '../caja/venta.dart';
+import '../formato.dart';
 import '../l10n/textos.dart';
 import 'productos.dart';
 
 /// "Consumidor Final", o "NIT 1234567-K · Ferretería X".
 String textoReceptor(Textos t, Receptor receptor) =>
     receptor.esConsumidorFinal ? t.consumidorFinal : '${receptor.tipo} ${receptor.documento} · ${receptor.nombre}';
+
+/// "Saldo al 15/12 6:40 AM: Q150.00" (o "Saldo a favor").
+String textoSaldo(Textos t, ClienteCaja cliente) {
+  final cuando = cliente.saldoAl == null ? '' : ' al ${formatoDiaYHora(cliente.saldoAl!)}';
+  return cliente.saldo.esNegativo
+      ? t.saldoAFavorAl(cuando, formatoQuetzales(-cliente.saldo))
+      : t.saldoAl(cuando, formatoQuetzales(cliente.saldo));
+}
 
 /// Elegir a quién se le vende: un Cliente registrado (sin conexión), un NIT o CUI con nombre, o Consumidor Final.
 class DialogoReceptor extends StatefulWidget {
@@ -67,7 +76,7 @@ class _DialogoReceptorState extends State<DialogoReceptor> {
             for (final c in _clientes)
               ListTile(
                 title: Text(c.nombre),
-                subtitle: Text([c.telefono, if (c.nitCui != null) c.nitCui!].join(' · ')),
+                subtitle: Text([c.telefono, if (c.nitCui != null) c.nitCui!, if (c.puedeFiar) textoSaldo(t, c)].join(' · ')),
                 onTap: () => _usar(c.receptor, cliente: c),
               ),
             TextButton.icon(onPressed: _registrar, icon: const Icon(Icons.person_add_alt), label: Text(t.nuevoCliente)),

@@ -53,6 +53,7 @@ internal static class Esquema
         UPDATE usuarios SET titular = TRUE WHERE id IN (SELECT DISTINCT ON (negocio_id) id FROM usuarios WHERE rol = 'Dueno' ORDER BY negocio_id, id);
         """ + Coleccion("invitaciones") + Coleccion("recuperaciones") + Coleccion("accesos_de_dueno"),
         Coleccion("clientes"),
+        Coleccion("cuentas"),
     ];
 
     /// <summary>Tabla de una colección de documentos (ver ColeccionPostgres).</summary>

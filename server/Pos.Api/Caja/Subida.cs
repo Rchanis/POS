@@ -133,6 +133,7 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
             }
             productos[productoId] = producto;
         }
+        await AplicarFiado(negocioId, venta, avisos);
         await repos.Ventas.Guardar(negocioId, venta with { Lineas = lineas });
         foreach (var movimiento in movimientos) await repos.Movimientos.Guardar(negocioId, movimiento);
         foreach (var producto in productos.Values)
@@ -141,6 +142,24 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Cat
             if (producto.LlevaExistencias && producto.Existencias < 0)
                 avisos.Add(new Aviso("existencias_negativas", $"{producto.Nombre} quedó con Existencias negativas ({producto.Existencias:0.###})."));
         }
+    }
+
+    /// <summary>La parte fiada sube el Saldo del Cliente. Vale aunque el Dueño le haya quitado el Fiado: solo avisa.</summary>
+    private async Task AplicarFiado(Guid negocioId, Venta venta, List<Aviso> avisos)
+    {
+        var fiado = venta.Pagos.Where(p => p.Metodo == Configuracion.Fiado).Sum(p => p.Monto);
+        if (fiado == 0) return;
+        if (venta.ClienteId is not { } clienteId || await repos.Clientes.Obtener(negocioId, clienteId) is not { } cliente)
+            throw new OperacionInvalida("Una Venta al Fiado necesita un Cliente registrado.");
+        if (!cliente.PuedeFiar)
+            avisos.Add(new Aviso("fiado_sin_permiso", $"Se le fió a {cliente.Nombre}, que no tiene \"Puede fiar\"."));
+        cliente = cliente with { Saldo = cliente.Saldo + fiado, SaldoAl = reloj.GetUtcNow() };
+        await repos.Clientes.Guardar(negocioId, cliente);
+        await repos.Cuentas.Guardar(negocioId, new MovimientoDeCuenta
+        {
+            Id = Guid.NewGuid(), ClienteId = clienteId, Tipo = "fiado", Monto = fiado, SaldoDespues = cliente.Saldo,
+            ReferenciaId = venta.Id, Numero = venta.Numero, FechaHora = venta.FechaHora,
+        });
     }
 
     /// <summary>Alta rápida hecha en la Caja (también sin conexión): nombre, precio y Unidad base; el id lo puso la Caja.</summary>

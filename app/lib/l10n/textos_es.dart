@@ -814,4 +814,27 @@ class TextosEs extends Textos {
 
   @override
   String get consumidorFinal => 'Consumidor Final';
+
+  @override
+  String get clientes => 'Clientes';
+
+  @override
+  String get puedeFiar => 'Puede fiar';
+
+  @override
+  String get saldoNuevo => 'SALDO NUEVO';
+
+  @override
+  String saldoAl(String cuando, String monto) {
+    return 'Saldo$cuando: $monto';
+  }
+
+  @override
+  String saldoAFavorAl(String cuando, String monto) {
+    return 'Saldo a favor$cuando: $monto';
+  }
+
+  @override
+  String get fiadoSinCliente =>
+      'Para fiar, elige un Cliente con \"Puede fiar\".';
 }

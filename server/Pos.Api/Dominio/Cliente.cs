@@ -18,4 +18,28 @@ public sealed record Cliente : IDocumento
     public bool PuedeFiar { get; init; }
 
     public bool Activo { get; init; } = true;
+
+    /// <summary>Lo que debe. Negativo es Saldo a favor.</summary>
+    public decimal Saldo { get; init; }
+
+    /// <summary>Cuándo se calculó el Saldo, para que la Caja sin conexión muestre "Saldo al 15/12 6:40 AM".</summary>
+    public DateTimeOffset? SaldoAl { get; init; }
+}
+
+/// <summary>Un movimiento de la cuenta de un Cliente (Fiado, Abono…), con el Saldo después.</summary>
+public sealed record MovimientoDeCuenta : IDocumento
+{
+    public required Guid Id { get; init; }
+    public required Guid ClienteId { get; init; }
+
+    /// <summary>"fiado", "abono"…</summary>
+    public required string Tipo { get; init; }
+
+    /// <summary>Positivo sube el Saldo; negativo lo baja.</summary>
+    public required decimal Monto { get; init; }
+
+    public required decimal SaldoDespues { get; init; }
+    public Guid? ReferenciaId { get; init; }
+    public string? Numero { get; init; }
+    public required DateTimeOffset FechaHora { get; init; }
 }

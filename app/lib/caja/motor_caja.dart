@@ -778,6 +778,12 @@ class MotorCaja {
         final vuelto = pagado - total;
 
         final siguiente = (await base.leer(_caja, 'serie'))?['siguiente'] as int? ?? 1;
+        // Lo fiado sube el Saldo que la Caja conoce; el Ticket muestra lo fiado y el Saldo nuevo.
+        final fiado = pagos.where((p) => p.metodo == Pago.metodoFiado).fold(Dinero.cero, (s, p) => s + p.monto);
+        final cliente = ventaEnCurso.cliente;
+        final cuenta = fiado.esCero || cliente == null
+            ? null
+            : {'saldoAnterior': cliente.saldo.quetzales, 'fiado': fiado.quetzales, 'saldoNuevo': (cliente.saldo + fiado).quetzales};
         final lineasJson = [for (final l in lineas) _lineaJson(l, config.regimen)];
         final venta = Venta({
           'id': _uuid.v4(),
@@ -792,6 +798,7 @@ class MotorCaja {
           'usuarioNombre': _quien.nombre,
           'receptor': ventaEnCurso.receptor.aJson(),
           'clienteId': ventaEnCurso.cliente?.id,
+          'cuenta': ?cuenta,
           'lineas': lineasJson,
           'pagos': [for (final p in _aplicarVuelto(pagos, vuelto)) p.aJson()],
           'vuelto': vuelto.quetzales,
@@ -807,6 +814,12 @@ class MotorCaja {
         await base.escribir([
           Guardar(_ventas, venta.id, venta.aJson()),
           Guardar(_caja, 'serie', {'siguiente': siguiente + 1}),
+          if (cuenta != null && cliente != null)
+            Guardar(_clientes, cliente.id, {
+              ...cliente.aJson(),
+              'saldo': cuenta['saldoNuevo'],
+              'saldoAl': _ahora().toIso8601String(),
+            }),
           ..._encolar('venta', venta.id, venta.aJson()),
         ]);
         _empezarOtraVenta();
@@ -824,6 +837,11 @@ class MotorCaja {
       if (metodo == null) throw PagoInvalido('El método ${pago.metodo} no está encendido.');
       if (pago.monto.esNegativo) throw const PagoInvalido('Un pago no puede ser negativo.');
       if (metodo.pideComprobante && (pago.comprobante?.estaVacio ?? true)) throw FaltaComprobante(pago.metodo);
+    }
+    if (pagos.any((p) => p.metodo == Pago.metodoFiado && !p.monto.esCero)) {
+      final cliente = ventaEnCurso.cliente;
+      if (cliente == null) throw const FiadoSinCliente();
+      if (!cliente.puedeFiar) throw const ClienteNoPuedeFiar();
     }
     final sinVuelto = pagos.where((p) => !p.esEfectivo).fold(Dinero.cero, (s, p) => s + p.monto);
     if (sinVuelto > total) throw const PagoInvalido('Lo que no es efectivo no puede pasar del total: el vuelto sale del efectivo.');

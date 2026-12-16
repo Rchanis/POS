@@ -215,7 +215,16 @@ class Receptor {
 
 /// Un Cliente como lo tiene la Caja.
 class ClienteCaja {
-  const ClienteCaja({required this.id, required this.nombre, required this.telefono, this.nitCui, this.nota, this.puedeFiar = false});
+  const ClienteCaja({
+    required this.id,
+    required this.nombre,
+    required this.telefono,
+    this.nitCui,
+    this.nota,
+    this.puedeFiar = false,
+    this.saldo = Dinero.cero,
+    this.saldoAl,
+  });
 
   factory ClienteCaja.deJson(Map<String, Object?> j) => ClienteCaja(
         id: j['id'] as String,
@@ -224,6 +233,8 @@ class ClienteCaja {
         nitCui: j['nitCui'] as String?,
         nota: j['nota'] as String?,
         puedeFiar: j['puedeFiar'] as bool? ?? false,
+        saldo: Dinero.deQuetzales(j['saldo'] as num? ?? 0),
+        saldoAl: j['saldoAl'] == null ? null : DateTime.parse(j['saldoAl'] as String),
       );
 
   final String id;
@@ -233,6 +244,12 @@ class ClienteCaja {
   final String? nota;
   final bool puedeFiar;
 
+  /// Lo que debe (negativo es Saldo a favor), según lo último que se supo del servidor o de esta Caja.
+  final Dinero saldo;
+
+  /// Cuándo se supo ese Saldo: sin conexión se muestra "Saldo al 15/12 6:40 AM".
+  final DateTime? saldoAl;
+
   /// Su NIT o CUI como receptor: el CUI tiene 13 dígitos; lo demás se toma como NIT.
   Receptor get receptor {
     final documento = nitCui;
@@ -240,8 +257,25 @@ class ClienteCaja {
     return RegExp(r'^\d{13}$').hasMatch(documento) ? Receptor.cui(documento, nombre) : Receptor.nit(documento, nombre);
   }
 
-  Map<String, Object?> aJson() =>
-      {'id': id, 'nombre': nombre, 'telefono': telefono, 'nitCui': nitCui, 'nota': nota, 'puedeFiar': puedeFiar};
+  Map<String, Object?> aJson() => {
+        'id': id,
+        'nombre': nombre,
+        'telefono': telefono,
+        'nitCui': nitCui,
+        'nota': nota,
+        'puedeFiar': puedeFiar,
+        'saldo': saldo.quetzales,
+        'saldoAl': saldoAl?.toIso8601String(),
+      };
+}
+
+class FiadoSinCliente implements Exception {
+  const FiadoSinCliente();
+}
+
+/// Solo el Dueño activa "Puede fiar" en un Cliente.
+class ClienteNoPuedeFiar implements Exception {
+  const ClienteNoPuedeFiar();
 }
 
 /// Al registrar un Cliente: ya existe otro con ese teléfono. ¿Es el mismo?
@@ -266,6 +300,7 @@ class Pago {
       );
 
   static const metodoEfectivo = 'Efectivo';
+  static const metodoFiado = 'Fiado';
 
   final String metodo;
   final Dinero monto;

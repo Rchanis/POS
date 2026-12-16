@@ -48,6 +48,8 @@ abstract final class Ticket {
           RenglonColumnas(t.ivaIncluido, formatoQuetzales(dinero(json['iva']))),
         ],
         for (final p in venta.pagos) RenglonColumnas(p.metodo, formatoQuetzales(p.recibido ?? p.monto)),
+        if (json['cuenta'] case {'saldoNuevo': final num saldoNuevo})
+          RenglonColumnas(t.saldoNuevo, formatoQuetzales(Dinero.deQuetzales(saldoNuevo)), negrita: true),
         if (!venta.vuelto.esCero) RenglonColumnas(t.vuelto, formatoQuetzales(venta.vuelto)),
         const RenglonSeparador(),
         if (datos?.fraseIsr != null) RenglonTexto(datos!.fraseIsr!),

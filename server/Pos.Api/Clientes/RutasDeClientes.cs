@@ -8,6 +8,8 @@ namespace Pos.Api.Clientes;
 /// Datos de un Cliente. Con <c>CrearAunqueSeRepita</c> se crea aunque otro Cliente tenga ese teléfono
 /// (después de preguntar "¿Es el mismo?" y contestar que no).
 /// </summary>
+public sealed record PedidoPuedeFiar(bool? PuedeFiar);
+
 public sealed record PedidoCliente(string? Nombre, string? Telefono, string? NitCui, string? Nota, bool CrearAunqueSeRepita = false);
 
 /// <summary>Clientes: los registra el Cajero o el Dueño, con conexión, y bajan a la Caja.</summary>
@@ -37,6 +39,15 @@ public static class RutasDeClientes
             await repos.Clientes.Guardar(negocioId, cliente);
             return Results.Created($"/negocios/{negocioId}/clientes/{cliente.Id}", cliente);
         });
+
+        // Solo el Dueño decide a quién se le fía.
+        clientes.MapPut("/{clienteId:guid}/puede-fiar", async (Guid negocioId, Guid clienteId, PedidoPuedeFiar pedido, IRepositorios repos) =>
+        {
+            if (pedido.PuedeFiar is not { } puede) return Errores.FaltanCampos(["puedeFiar"]);
+            if (await repos.Clientes.Obtener(negocioId, clienteId) is not { } cliente) return Errores.NoEncontrado("el Cliente");
+            await repos.Clientes.Guardar(negocioId, cliente with { PuedeFiar = puede });
+            return Results.NoContent();
+        }).SoloDueno();
 
         clientes.MapPut("/{clienteId:guid}", async (Guid negocioId, Guid clienteId, PedidoCliente pedido, IRepositorios repos) =>
         {

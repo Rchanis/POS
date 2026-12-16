@@ -499,6 +499,10 @@ class _DialogoCobroState extends State<DialogoCobro> {
       setState(() => _error = t.faltaComprobante(e.metodo));
     } on PagoInvalido catch (e) {
       setState(() => _error = e.motivo);
+    } on FiadoSinCliente {
+      setState(() => _error = t.fiadoSinCliente);
+    } on ClienteNoPuedeFiar {
+      setState(() => _error = t.fiadoSinCliente);
     }
   }
 
@@ -529,6 +533,7 @@ class _DialogoCobroState extends State<DialogoCobro> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.person_outline),
               title: Text(textoReceptor(t, widget.motor.ventaEnCurso.receptor)),
+              subtitle: widget.motor.ventaEnCurso.cliente == null ? null : Text(textoSaldo(t, widget.motor.ventaEnCurso.cliente!)),
               trailing: TextButton(
                 onPressed: () async {
                   await showDialog<void>(context: context, builder: (_) => DialogoReceptor(motor: widget.motor));
