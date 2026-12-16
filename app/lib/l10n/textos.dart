@@ -1397,6 +1397,48 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Te invito a administrar el Negocio conmigo. Abre este enlace en la app del POS: {enlace}'**
   String invitacionTexto(String enlace);
+
+  /// No description provided for @altaRapida.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta rápida'**
+  String get altaRapida;
+
+  /// No description provided for @porCompletar.
+  ///
+  /// In es, this message translates to:
+  /// **'Por completar'**
+  String get porCompletar;
+
+  /// No description provided for @nadaPorCompletar.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay nada por completar.'**
+  String get nadaPorCompletar;
+
+  /// No description provided for @sinCosto.
+  ///
+  /// In es, this message translates to:
+  /// **'sin Costo'**
+  String get sinCosto;
+
+  /// No description provided for @sinExistencias.
+  ///
+  /// In es, this message translates to:
+  /// **'sin Existencias'**
+  String get sinExistencias;
+
+  /// No description provided for @altaRapidaAlVender.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta rápida al vender'**
+  String get altaRapidaAlVender;
+
+  /// No description provided for @altaRapidaAlVenderExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'El Cajero puede dar de alta un código desconocido con tu Autorización.'**
+  String get altaRapidaAlVenderExplicacion;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

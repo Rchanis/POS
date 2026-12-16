@@ -432,5 +432,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "altaRapida": "Alta rápida",
+  "porCompletar": "Por completar",
+  "nadaPorCompletar": "No hay nada por completar.",
+  "sinCosto": "sin Costo",
+  "sinExistencias": "sin Existencias",
+  "altaRapidaAlVender": "Alta rápida al vender",
+  "altaRapidaAlVenderExplicacion": "El Cajero puede dar de alta un código desconocido con tu Autorización."
 }

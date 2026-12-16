@@ -9,10 +9,14 @@ public sealed record PedidoSesion(string Correo, string Contrasena, string? Inst
 
 public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId, string Rol, string Nombre);
 
-public sealed record NegocioVista(Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago)
+public sealed record NegocioVista(
+    Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago, bool AltaRapidaAlVender)
 {
-    public static NegocioVista De(Negocio n) => new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago);
+    public static NegocioVista De(Negocio n) =>
+        new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago, n.Configuracion.AltaRapidaAlVender);
 }
+
+public sealed record PedidoAjustes(bool? AltaRapidaAlVender);
 
 public sealed record PedidoDatosFiscales(
     string? Nit, string? RazonSocial, string? NombreComercial, string? Establecimiento, string? Direccion,
@@ -36,6 +40,19 @@ public static class RutasDeSesion
             var negocio = await repos.Negocios.Obtener(negocioId);
             return negocio is null ? Errores.NoEncontrado("el Negocio") : Results.Ok(NegocioVista.De(negocio));
         });
+
+        rutas.GrupoDelNegocio().MapPut("/ajustes", async (Guid negocioId, PedidoAjustes pedido, IRepositorios repos) =>
+        {
+            var negocio = (await repos.Negocios.Obtener(negocioId))!;
+            await repos.Negocios.Actualizar(negocio with
+            {
+                Configuracion = negocio.Configuracion with
+                {
+                    AltaRapidaAlVender = pedido.AltaRapidaAlVender ?? negocio.Configuracion.AltaRapidaAlVender,
+                },
+            });
+            return Results.NoContent();
+        }).SoloDueno();
 
         rutas.GrupoDelNegocio().MapPut("/metodos-pago", async (Guid negocioId, List<MetodoPago> metodos, IRepositorios repos) =>
         {

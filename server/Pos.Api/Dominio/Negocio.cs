@@ -19,6 +19,9 @@ public sealed record Configuracion
         new("Tarjeta", true, false),
         new("Transferencia", true, false),
     ];
+
+    /// <summary>Si está encendido, el Cajero hace el Alta rápida con Autorización del Dueño. Viene apagado.</summary>
+    public bool AltaRapidaAlVender { get; init; }
 }
 
 /// <summary>Un método de pago: si está encendido y si pide Comprobante de pago.</summary>

@@ -89,6 +89,8 @@ public sealed class Catalogo(IRepositorios repos)
             Costo = actual?.Costo,
             UltimoCosto = actual?.UltimoCosto,
             LlevaExistencias = pedido.LlevaExistencias ?? actual?.LlevaExistencias ?? true,
+            // Editarlo en el editor lo da por completo.
+            AltaRapida = false,
         }, null);
     }
 

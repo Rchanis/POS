@@ -1,21 +1,12 @@
-import 'package:file_picker/file_picker.dart';
-import 'package:material_ui/material_ui.dart';
-
-import '../caja/diseno_caja.dart';
-import '../caja/motor_caja.dart';
-import '../caja/venta.dart';
-import '../catalogo/producto.dart';
-import '../dominio/dinero.dart';
-import '../dominio/medidas.dart';
-import '../formato.dart';
-import '../l10n/textos.dart';
+import 'autorizacion.dart';
+import 'buscar_venta.dart';
 import 'catalogo_caja.dart';
 import 'compartir_ticket.dart';
 import 'disposicion_caja.dart';
-import 'autorizacion.dart';
-import 'buscar_venta.dart';
 import 'entrar_con_pin.dart';
 import 'hoja_forma_de_venta.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'turno.dart';
 import 'ventas_del_turno.dart';
 
@@ -96,13 +87,32 @@ class _PantallaCajaState extends State<PantallaCaja> {
   Future<void> _escanear(String codigo) async {
     try {
       await _agregar(() => _motor.escanear(codigo));
-    } on CodigoNoRegistrado {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Textos.of(context).codigoNoRegistrado)));
-      }
+    } on CodigoNoRegistrado catch (e) {
+      if (!mounted) return;
+      final t = Textos.of(context);
+      final puede = _motor.usuario?.esDueno == true || ((await _motor.configuracion())?.altaRapidaAlVender ?? false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(t.codigoNoRegistrado),
+        action: puede ? SnackBarAction(label: t.altaRapida, onPressed: () => _altaRapida(e.codigo)) : null,
+      ));
     } on PrecioAlVenderEscaneado catch (e) {
       await _tocarProducto(e.producto);
     }
+  }
+
+  /// Alta rápida: nombre, precio y Unidad base; el Cajero, con Autorización del Dueño. Funciona sin conexión.
+  Future<void> _altaRapida(String codigo) async {
+    final t = Textos.of(context);
+    final datos = await showDialog<(String, Dinero, Unidad)>(context: context, builder: (_) => DialogoAltaRapida(codigo: codigo));
+    if (datos == null || !mounted) return;
+    Autorizacion? autorizacion;
+    if (_motor.usuario?.esDueno != true) {
+      autorizacion = await pedirAutorizacion(context, _motor, accion: t.altaRapida);
+      if (autorizacion == null) return;
+    }
+    await _agregar(() => _motor.altaRapida(codigo: codigo, nombre: datos.$1, precio: datos.$2, unidad: datos.$3, autorizacion: autorizacion));
+    await _cargar();
   }
 
   Future<void> _tocarProductoConPrecio(Producto producto) async {
@@ -638,6 +648,56 @@ class _DialogoPrecioAlVenderState extends State<DialogoPrecioAlVender> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
         FilledButton(onPressed: _aceptar, child: Text(t.agregar)),
+      ],
+    );
+  }
+}
+
+/// Nombre, precio y Unidad base de un Producto nuevo, desde un código no registrado.
+class DialogoAltaRapida extends StatefulWidget {
+  const DialogoAltaRapida({super.key, required this.codigo});
+
+  final String codigo;
+
+  @override
+  State<DialogoAltaRapida> createState() => _DialogoAltaRapidaState();
+}
+
+class _DialogoAltaRapidaState extends State<DialogoAltaRapida> {
+  final _nombre = TextEditingController();
+  final _precio = TextEditingController();
+  Unidad _unidad = Unidades.predefinidas.first;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    final precio = Dinero.leer(_precio.text);
+    return AlertDialog(
+      title: Text(t.altaRapida),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(widget.codigo),
+        TextField(controller: _nombre, autofocus: true, decoration: InputDecoration(labelText: t.nombre), onChanged: (_) => setState(() {})),
+        TextField(
+          controller: _precio,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: t.precioPorUnidadNuevo(_unidad.nombre), prefixText: 'Q'),
+          onChanged: (_) => setState(() {}),
+        ),
+        DropdownButton<Unidad>(
+          value: _unidad,
+          isExpanded: true,
+          items: [for (final u in Unidades.predefinidas) DropdownMenuItem(value: u, child: Text(u.nombre))],
+          onChanged: (u) => setState(() => _unidad = u!),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(t.cancelar)),
+        FilledButton(
+          onPressed: _nombre.text.trim().isEmpty || precio == null || precio.esCero
+              ? null
+              : () => Navigator.pop(context, (_nombre.text.trim(), precio, _unidad)),
+          child: Text(t.agregar),
+        ),
       ],
     );
   }

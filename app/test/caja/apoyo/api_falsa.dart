@@ -26,6 +26,7 @@ class ApiFalsa implements ApiPos {
   /// Los Usuarios con PIN que bajan a la Caja, con su PIN en claro solo aquí, para verificar el primer inicio.
   List<Map<String, Object?>> usuarios = [];
   int entradas = 0;
+  bool altaRapidaAlVender = false;
   final pinesCambiados = <String, String>{};
 
   /// Si se pone, la siguiente subida guarda las operaciones pero falla antes de responder (subida a medias).
@@ -93,7 +94,7 @@ class ApiFalsa implements ApiPos {
       final cambios = _productos.values.where((p) => p.marca > desde).toList()..sort((a, b) => a.marca - b.marca);
       return {
         'marca': cambios.isEmpty ? desde : cambios.last.marca,
-        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen, 'datosFiscales': datosFiscales, 'metodosPago': metodosPago},
+        'negocio': {'id': dispositivo.negocioId, 'nombre': nombreNegocio, 'regimen': regimen, 'datosFiscales': datosFiscales, 'metodosPago': metodosPago, 'altaRapidaAlVender': altaRapidaAlVender},
         'dispositivo': {
           'id': dispositivo.id,
           'tipo': dispositivo.tipo,

@@ -42,7 +42,15 @@ class _PantallaProductosState extends State<PantallaProductos> {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.productos)),
+      appBar: AppBar(title: Text(t.productos), actions: [
+        TextButton(
+          onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PantallaPorCompletar(catalogo: widget.catalogo)));
+            _recargar();
+          },
+          child: Text(t.porCompletar),
+        ),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _abrirFormulario,
         icon: const Icon(Icons.add),
@@ -78,6 +86,54 @@ class _PantallaProductosState extends State<PantallaProductos> {
                       )
                     : null,
                 onTap: () => _abrirFormulario(p),
+              ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// "Por completar": Altas rápidas y Productos sin Costo o sin Existencias, para terminarlos después.
+class PantallaPorCompletar extends StatefulWidget {
+  const PantallaPorCompletar({super.key, required this.catalogo});
+
+  final CatalogoRemoto catalogo;
+
+  @override
+  State<PantallaPorCompletar> createState() => _PantallaPorCompletarState();
+}
+
+class _PantallaPorCompletarState extends State<PantallaPorCompletar> {
+  late Future<List<Producto>> _productos = widget.catalogo.porCompletar();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Textos.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(t.porCompletar)),
+      body: FutureBuilder(
+        future: _productos,
+        builder: (context, estado) {
+          if (estado.hasError) return Center(child: Text(mensajeDeError(t, estado.error!)));
+          final productos = estado.data;
+          if (productos == null) return const Center(child: CircularProgressIndicator());
+          if (productos.isEmpty) return Center(child: Text(t.nadaPorCompletar));
+          return ListView(children: [
+            for (final p in productos)
+              ListTile(
+                title: Text(p.nombre),
+                subtitle: Text([
+                  if (p.altaRapida) t.altaRapida,
+                  if (p.llevaExistencias && p.costo == null) t.sinCosto,
+                  if (p.llevaExistencias && p.existencias.milesimas == 0) t.sinExistencias,
+                ].join(' · ')),
+                onTap: () async {
+                  final guardado = await Navigator.of(context).push<bool>(MaterialPageRoute(
+                    builder: (_) => EditorProducto(catalogo: widget.catalogo, producto: p),
+                  ));
+                  if (guardado == true) setState(() => _productos = widget.catalogo.porCompletar());
+                },
               ),
           ]);
         },

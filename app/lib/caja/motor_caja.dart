@@ -86,6 +86,7 @@ class ConfiguracionCaja {
     required this.regimen,
     this.datosFiscales,
     this.metodosPago = const [MetodoPago(nombre: Pago.metodoEfectivo, encendido: true, pideComprobante: false)],
+    this.altaRapidaAlVender = false,
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -97,7 +98,11 @@ class ConfiguracionCaja {
         metodosPago: [
           for (final m in (j['metodosPago'] as List<Object?>? ?? const []).cast<Map<String, Object?>>()) MetodoPago.deJson(m),
         ],
+        altaRapidaAlVender: j['altaRapidaAlVender'] as bool? ?? false,
       );
+
+  /// El Cajero puede hacer Alta rápida con Autorización del Dueño.
+  final bool altaRapidaAlVender;
 
   /// Los métodos de pago del Negocio (encendidos y apagados).
   final List<MetodoPago> metodosPago;
@@ -120,6 +125,7 @@ class ConfiguracionCaja {
         'regimen': regimen.codigo,
         'datosFiscales': datosFiscales?.aJson(),
         'metodosPago': [for (final m in metodosPago) m.aJson()],
+        'altaRapidaAlVender': altaRapidaAlVender,
       };
 }
 
@@ -295,6 +301,7 @@ class MotorCaja {
           for (final m in (negocio['metodosPago'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
             MetodoPago.deJson(m),
         ],
+        altaRapidaAlVender: negocio['altaRapidaAlVender'] as bool? ?? false,
       ).aJson()),
       Guardar(_caja, 'usuarios', {'usuarios': bajada['usuarios'] ?? const []}),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
@@ -432,6 +439,47 @@ class MotorCaja {
         }
         return _contarFallo(clave);
       });
+
+  /// Alta rápida desde "código no registrado": nombre, precio y Unidad base, también sin conexión. El Producto queda
+  /// en la Caja, sube por la cola antes que la Venta que lo usa, y se agrega 1 a la Venta en curso.
+  /// La hace el Dueño; el Cajero solo con el ajuste "Alta rápida al vender" y Autorización del Dueño.
+  Future<void> altaRapida({
+    required String? codigo,
+    required String nombre,
+    required Dinero precio,
+    required Unidad unidad,
+    Autorizacion? autorizacion,
+  }) async {
+    final quien = _quien;
+    if (!quien.esDueno) {
+      final permitido = (await configuracion())?.altaRapidaAlVender ?? false;
+      if (!permitido || autorizacion == null) throw const AltaRapidaNoPermitida();
+    }
+    if (nombre.trim().isEmpty) throw const FaltanDatos();
+    if (precio.esCero || precio.esNegativo) throw const MontoInvalido();
+    if (await turnoAbierto() == null) throw const SinTurnoAbierto();
+    final producto = Producto(
+      id: _uuid.v4(),
+      nombre: nombre.trim(),
+      unidadBase: unidad,
+      precio: precio,
+      codigo: codigo == null || codigo.trim().isEmpty ? null : codigo.trim(),
+    );
+    await _enOrden(() => base.escribir([
+          Guardar(_productos, producto.id, producto.aJson()),
+          ..._encolar('altaRapida', _uuid.v4(), {
+            'productoId': producto.id,
+            'nombre': producto.nombre,
+            'precio': precio.quetzales,
+            'unidadBase': unidad.codigo,
+            'codigo': producto.codigo,
+            'usuarioId': quien.id,
+            'autorizadoPor': quien.esDueno ? null : autorizacion!.duenoId,
+          }),
+        ]));
+    _subirEnSegundoPlano();
+    await agregarForma(producto.formasDeVenta.single, Cantidad.entera(1));
+  }
 
   /// Cambia el precio por unidad de una línea, con Autorización del Dueño.
   void cambiarPrecio(int indice, Dinero precio, Autorizacion autorizacion) {

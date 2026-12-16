@@ -16,6 +16,9 @@ class CatalogoRemoto {
   Future<Producto> guardar(String? id, Map<String, Object?> datos) async => Producto.deJson(
       (id == null ? await api.post('/productos', datos) : await api.put('/productos/$id', datos)) as Map<String, Object?>);
 
+  Future<List<Producto>> porCompletar() async =>
+      [for (final p in await api.get('/productos/por-completar') as List<Object?>) Producto.deJson(p as Map<String, Object?>)];
+
   /// Las Unidades de medida propias del Negocio.
   Future<List<Unidad>> unidadesPropias() async =>
       [for (final u in await api.get('/unidades') as List<Object?>) Unidad.deJson(u as Map<String, Object?>)];

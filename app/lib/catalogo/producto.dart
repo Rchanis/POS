@@ -93,6 +93,7 @@ class Producto {
     this.existencias = Cantidad.cero,
     this.costo,
     this.llevaExistencias = true,
+    this.altaRapida = false,
   });
 
   factory Producto.deJson(Map<String, Object?> j) => Producto(
@@ -116,7 +117,11 @@ class Producto {
         existencias: Cantidad.deNumero(j['existencias'] as num? ?? 0),
         costo: (j['costo'] as num?)?.toDouble(),
         llevaExistencias: j['llevaExistencias'] as bool? ?? true,
+        altaRapida: j['altaRapida'] as bool? ?? false,
       );
+
+  /// Creado con Alta rápida; sale en "Por completar" hasta que el Dueño lo edita.
+  final bool altaRapida;
 
   final String id;
   final String nombre;
@@ -201,5 +206,6 @@ class Producto {
         'existencias': existencias.valor,
         'costo': costo,
         'llevaExistencias': llevaExistencias,
+        'altaRapida': altaRapida,
       };
 }

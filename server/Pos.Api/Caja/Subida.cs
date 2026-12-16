@@ -16,6 +16,9 @@ public sealed record Aviso(string Codigo, string Mensaje);
 /// <summary>Una operación de la cola que no se puede aplicar; se rechaza con su motivo.</summary>
 public sealed class OperacionInvalida(string motivo) : Exception(motivo);
 
+public sealed record OperacionAltaRapida(
+    Guid ProductoId, string? Nombre, decimal? Precio, string? UnidadBase, string? Codigo, Guid UsuarioId, Guid? AutorizadoPor);
+
 public sealed record RespuestaSubida(List<Guid> Aceptadas, List<Rechazo> Rechazadas, List<Aviso> Avisos);
 
 /// <summary>
@@ -23,7 +26,7 @@ public sealed record RespuestaSubida(List<Guid> Aceptadas, List<Rechazo> Rechaza
 /// sin volver a aplicarla. Lo que la Caja hizo sin conexión vale aunque deje Existencias negativas o Saldos sobre el
 /// Límite; el servidor solo avisa.
 /// </summary>
-public sealed class Subida(IRepositorios repos, TimeProvider reloj)
+public sealed class Subida(IRepositorios repos, TimeProvider reloj, Catalogo.Catalogo catalogo)
 {
     private delegate Task Aplicar(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos);
 
@@ -72,6 +75,7 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj)
         "aperturaTurno" => AbrirTurno,
         "movimientoEfectivo" => RegistrarMovimiento,
         "corteCaja" => Cortar,
+        "altaRapida" => AltaRapida,
         _ => null,
     };
 
@@ -137,6 +141,23 @@ public sealed class Subida(IRepositorios repos, TimeProvider reloj)
             if (producto.LlevaExistencias && producto.Existencias < 0)
                 avisos.Add(new Aviso("existencias_negativas", $"{producto.Nombre} quedó con Existencias negativas ({producto.Existencias:0.###})."));
         }
+    }
+
+    /// <summary>Alta rápida hecha en la Caja (también sin conexión): nombre, precio y Unidad base; el id lo puso la Caja.</summary>
+    private async Task AltaRapida(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)
+    {
+        var alta = Leer<OperacionAltaRapida>(datos);
+        if (string.IsNullOrWhiteSpace(alta.Nombre) || alta.Precio is not > 0)
+            throw new OperacionInvalida("El Alta rápida necesita nombre y precio.");
+        var unidades = await catalogo.Unidades(negocioId);
+        if (alta.UnidadBase is null || !unidades.TryGetValue(alta.UnidadBase, out var unidad))
+            throw new OperacionInvalida($"Unidad desconocida: {alta.UnidadBase}");
+        if (await repos.Productos.Obtener(negocioId, alta.ProductoId) is not null) return;
+        await repos.Productos.Guardar(negocioId, new Producto
+        {
+            Id = alta.ProductoId, Nombre = alta.Nombre.Trim(), UnidadBase = unidad, Precio = alta.Precio,
+            Codigo = string.IsNullOrWhiteSpace(alta.Codigo) ? null : alta.Codigo.Trim(), AltaRapida = true,
+        });
     }
 
     private async Task AbrirTurno(Guid negocioId, Dispositivo dispositivo, JsonElement datos, List<Aviso> avisos)

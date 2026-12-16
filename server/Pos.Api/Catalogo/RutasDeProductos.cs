@@ -22,6 +22,12 @@ public static class RutasDeProductos
             return Results.Ok(http.SesionActual().Rol == Rol.Dueno ? todos : todos.Select(p => p with { Costo = null, UltimoCosto = null }));
         });
 
+        // Lo que falta terminar: Altas rápidas y Productos sin Costo o sin Existencias registradas.
+        productos.MapGet("/por-completar", async (Guid negocioId, IRepositorios repos) =>
+            Results.Ok((await repos.Productos.Todos(negocioId))
+                .Where(p => p.AltaRapida || (p.LlevaExistencias && (p.Costo is null || p.Existencias == 0)))
+                .OrderBy(p => p.Nombre))).SoloDueno();
+
         productos.MapPost("", async (Guid negocioId, PedidoProducto pedido, Catalogo catalogo, IRepositorios repos) =>
         {
             var (producto, error) = await catalogo.Armar(negocioId, null, pedido);

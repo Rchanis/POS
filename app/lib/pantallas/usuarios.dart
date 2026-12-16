@@ -18,6 +18,15 @@ class PantallaUsuarios extends StatefulWidget {
 
 class _PantallaUsuariosState extends State<PantallaUsuarios> {
   late Future<List<Map<String, Object?>>> _usuarios = _cargar();
+  bool? _altaRapidaAlVender;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api.get('').then((n) {
+      if (mounted) setState(() => _altaRapidaAlVender = (n as Map<String, Object?>)['altaRapidaAlVender'] as bool? ?? false);
+    }, onError: (_) {});
+  }
 
   Future<List<Map<String, Object?>>> _cargar() async =>
       (await widget.api.get('/usuarios') as List<Object?>).cast<Map<String, Object?>>();
@@ -144,6 +153,16 @@ class _PantallaUsuariosState extends State<PantallaUsuarios> {
           final usuarios = estado.data;
           if (usuarios == null) return const Center(child: CircularProgressIndicator());
           return ListView(children: [
+            if (_altaRapidaAlVender != null)
+              SwitchListTile(
+                value: _altaRapidaAlVender!,
+                title: Text(t.altaRapidaAlVender),
+                subtitle: Text(t.altaRapidaAlVenderExplicacion),
+                onChanged: (v) => _intentar(() async {
+                  await widget.api.put('/ajustes', {'altaRapidaAlVender': v});
+                  setState(() => _altaRapidaAlVender = v);
+                }),
+              ),
             for (final u in usuarios)
               ListTile(
                 leading: Icon(u['rol'] == 'Dueno' ? Icons.star_outline : Icons.person_outline),

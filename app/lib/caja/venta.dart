@@ -72,6 +72,15 @@ class Autorizacion {
   final String nombre;
 }
 
+/// El Alta rápida la hace el Dueño; el Cajero solo con el ajuste encendido y Autorización del Dueño.
+class AltaRapidaNoPermitida implements Exception {
+  const AltaRapidaNoPermitida();
+}
+
+class FaltanDatos implements Exception {
+  const FaltanDatos();
+}
+
 class VentaVacia implements Exception {
   const VentaVacia();
 }

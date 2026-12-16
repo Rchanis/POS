@@ -754,4 +754,26 @@ class TextosEs extends Textos {
   String invitacionTexto(String enlace) {
     return 'Te invito a administrar el Negocio conmigo. Abre este enlace en la app del POS: $enlace';
   }
+
+  @override
+  String get altaRapida => 'Alta rápida';
+
+  @override
+  String get porCompletar => 'Por completar';
+
+  @override
+  String get nadaPorCompletar => 'No hay nada por completar.';
+
+  @override
+  String get sinCosto => 'sin Costo';
+
+  @override
+  String get sinExistencias => 'sin Existencias';
+
+  @override
+  String get altaRapidaAlVender => 'Alta rápida al vender';
+
+  @override
+  String get altaRapidaAlVenderExplicacion =>
+      'El Cajero puede dar de alta un código desconocido con tu Autorización.';
 }
