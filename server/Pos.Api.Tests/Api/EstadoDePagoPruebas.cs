@@ -75,7 +75,7 @@ public class EstadoDePagoPruebas
     }
 
     [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
-    public async Task Avisa_por_correo_a_los_60_y_85_dias_y_a_los_90_borra_los_datos(string @base)
+    public async Task Avisa_por_correo_a_los_60_y_85_dias_de_Solo_consulta_y_a_los_90_borra_los_datos(string @base)
     {
         await using var api = new ApiDePrueba(@base);
         var (negocio, dueno, caja, _) = await PagadoHasta15(api);
@@ -83,19 +83,26 @@ public class EstadoDePagoPruebas
         await CrearProducto(dueno, negocio);
         var revision = api.Services.GetRequiredService<RevisionDeEstadoDePago>();
         var correo = negocio.Sembrado.Correo;
+        int Avisos() => api.Correo.Para(correo).Count(c => c.Asunto.Contains("pago"));
 
-        Hoy(api, "2027-02-13"); // 60 días
+        // Vence el 15 de diciembre; tras 10 días de gracia, Solo consulta empieza a contar el 25.
+        Hoy(api, "2027-02-22"); // 59 días de Solo consulta
+        await revision.Revisar();
+        var a59 = Avisos();
+        Hoy(api, "2027-02-23"); // 60 días
         await revision.Revisar();
         await revision.Revisar();
-        var a60 = api.Correo.Para(correo).Count(c => c.Asunto.Contains("pago"));
-        Hoy(api, "2027-03-10"); // 85 días
+        var a60 = Avisos();
+        Hoy(api, "2027-03-20"); // 85 días
         await revision.Revisar();
-        var a85 = api.Correo.Para(correo).Count(c => c.Asunto.Contains("pago"));
-        var productosAntes = (await api.Repositorios.Productos.Todos(negocio.NegocioId)).Count;
-        Hoy(api, "2027-03-15"); // 90 días
+        var a85 = Avisos();
+        Hoy(api, "2027-03-24"); // 89 días
+        await revision.Revisar();
+        var productosA89 = (await api.Repositorios.Productos.Todos(negocio.NegocioId)).Count;
+        Hoy(api, "2027-03-25"); // 90 días
         await revision.Revisar();
 
-        Assert.Equal((1, 2, 1), (a60, a85, productosAntes));
+        Assert.Equal((0, 1, 2, 1), (a59, a60, a85, productosA89));
         Assert.Empty(await api.Repositorios.Productos.Todos(negocio.NegocioId));
         Assert.Equal("Borrado", (await Negocio(dueno, negocio)).EstadoDePago);
     }

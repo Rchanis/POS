@@ -13,7 +13,7 @@ public enum EstadoDePago
     Borrado,
 }
 
-/// <summary>Los días de cada etapa, desde que vence el pago. Son parámetros ("EstadoDePago:DiasGracia"…).</summary>
+/// <summary>La gracia cuenta desde que vence el pago; los avisos y el borrado, desde que empieza Solo consulta. Son parámetros ("EstadoDePago:DiasGracia"…).</summary>
 public sealed record DiasDePago(int Gracia, int PrimerAviso, int SegundoAviso, int Borrado)
 {
     public static DiasDePago De(IConfiguration c) => new(
@@ -33,13 +33,16 @@ public sealed class EstadosDePago(IConfiguration configuracion, TimeProvider rel
     /// <summary>Cuántos días lleva vencido el pago (0 o menos: al día). Sin fecha de pago, el Negocio está al día.</summary>
     public int DiasVencido(Negocio negocio) => negocio.Soporte.PagadoHasta is { } hasta ? Hoy.DayNumber - hasta.DayNumber : 0;
 
+    /// <summary>Cuántos días lleva en Solo consulta (cuentan después de la gracia); 0 si todavía no llega.</summary>
+    public int DiasEnSoloConsulta(Negocio negocio) => Math.Max(0, DiasVencido(negocio) - Dias.Gracia);
+
     public EstadoDePago De(Negocio negocio)
     {
         if (negocio.Soporte.DatosBorradosEn is not null && DiasVencido(negocio) > 0) return EstadoDePago.Borrado;
         var dias = DiasVencido(negocio);
         if (dias <= 0) return EstadoDePago.Normal;
         if (dias <= Dias.Gracia) return EstadoDePago.Gracia;
-        return dias >= Dias.Borrado ? EstadoDePago.Borrado : EstadoDePago.SoloConsulta;
+        return DiasEnSoloConsulta(negocio) >= Dias.Borrado ? EstadoDePago.Borrado : EstadoDePago.SoloConsulta;
     }
 
     /// <summary>El Negocio como lo ve la app, con su estado de pago.</summary>
@@ -56,7 +59,7 @@ public sealed class EstadosDePago(IConfiguration configuracion, TimeProvider rel
 }
 
 /// <summary>
-/// Revisa cada hora los Negocios con el pago vencido: avisa por correo al titular a los 60 y 85 días y a los 90 borra sus
+/// Revisa cada hora los Negocios en Solo consulta: avisa por correo al titular a los 60 y 85 días y a los 90 borra sus
 /// datos (quedan el Negocio y sus Usuarios, para que pueda volver a pagar y empezar de nuevo).
 /// </summary>
 public sealed class RevisionDeEstadoDePago(IRepositorios repos, EstadosDePago estados, ICorreo correo, IConfiguration configuracion,
@@ -67,14 +70,14 @@ public sealed class RevisionDeEstadoDePago(IRepositorios repos, EstadosDePago es
         var dias = estados.Dias;
         foreach (var negocio in await repos.Negocios.Todos())
         {
-            var vencido = estados.DiasVencido(negocio);
+            var vencido = estados.DiasEnSoloConsulta(negocio);
             if (vencido <= 0) continue;
             var soporte = negocio.Soporte;
             if (vencido >= dias.Borrado && soporte.DatosBorradosEn is null)
             {
                 await BorrarDatos(negocio.Id);
                 await repos.Negocios.Actualizar(negocio with { Soporte = soporte with { DatosBorradosEn = reloj.GetUtcNow() } });
-                registro.LogWarning("Se borraron los datos del Negocio {Negocio}: {Dias} días sin pago", negocio.Id, vencido);
+                registro.LogWarning("Se borraron los datos del Negocio {Negocio}: {Dias} días en Solo consulta", negocio.Id, vencido);
                 continue;
             }
             foreach (var aviso in new[] { dias.PrimerAviso, dias.SegundoAviso })
@@ -83,7 +86,7 @@ public sealed class RevisionDeEstadoDePago(IRepositorios repos, EstadosDePago es
                 var titular = (await repos.Usuarios.Todos(negocio.Id)).FirstOrDefault(u => u.Titular && u.Correo is not null);
                 if (titular is not null)
                     await correo.Enviar(titular.Correo!, $"Tu pago del POS de {negocio.Nombre} está vencido",
-                        $"Tu pago venció hace {vencido} días y el POS está en Solo consulta. Si no se paga, a los {dias.Borrado} días " +
+                        $"El POS lleva {vencido} días en Solo consulta porque el pago venció. Si no se paga, a los {dias.Borrado} días " +
                         "se borran los datos. Antes de eso puedes exportar toda la información desde la app.");
                 soporte = soporte with { AvisosDePago = [.. soporte.AvisosDePago, aviso] };
                 await repos.Negocios.Actualizar(negocio with { Soporte = soporte });
