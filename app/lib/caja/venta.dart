@@ -286,6 +286,11 @@ class ClienteNoPuedeFiar implements Exception {
   const ClienteNoPuedeFiar();
 }
 
+/// La Anulación necesita un motivo.
+class FaltaMotivoDeAnulacion implements Exception {
+  const FaltaMotivoDeAnulacion();
+}
+
 /// Con conexión no se acepta un Abono mayor que el [saldo] que tiene el servidor.
 class AbonoMayorQueSaldo implements Exception {
   const AbonoMayorQueSaldo(this.saldo);

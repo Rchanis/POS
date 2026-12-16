@@ -31,6 +31,9 @@ public sealed record Venta : IDocumento
     /// <summary>"vigente" o "anulada".</summary>
     public string Estado { get; init; } = "vigente";
 
+    /// <summary>Quién pidió la Anulación, quién la autorizó y por qué. La Venta no se borra.</summary>
+    public Anulacion? Anulacion { get; init; }
+
     /// <summary>"autorizada sobre el límite", "comprobante pendiente", "subida desde un dispositivo dado de baja"…</summary>
     public List<string> Marcas { get; init; } = [];
 
@@ -39,6 +42,9 @@ public sealed record Venta : IDocumento
 
     public DateTimeOffset RecibidaEn { get; init; }
 }
+
+public sealed record Anulacion(
+    string Motivo, Guid PedidoPor, string PedidoPorNombre, Guid AutorizadoPor, string AutorizadoPorNombre, DateTimeOffset Fecha);
 
 /// <summary>A quién se le vende: Consumidor Final (CF), NIT o CUI.</summary>
 public sealed record Receptor(string Tipo, string? Documento, string? Nombre);

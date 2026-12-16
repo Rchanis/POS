@@ -48,6 +48,8 @@ class ApiFalsa implements ApiPos {
 
   /// Las operaciones que llegaron al servidor, por UUID, en orden de llegada.
   final recibidas = <String, Map<String, Object?>>{};
+  final anulaciones = <Map<String, Object?>>[];
+  final turnosCortados = <String>{};
   int subidas = 0;
 
   /// Agrega o cambia un Producto en el servidor, como lo haría el Dueño.
@@ -78,6 +80,15 @@ class ApiFalsa implements ApiPos {
   @override
   Future<Object?> post(String ruta, Object? cuerpo) async {
     _revisarConexion();
+    if (RegExp(r'^/ventas/([^/]+)/anular$').firstMatch(ruta) case final m?) {
+      final subida = recibidas[m.group(1)];
+      if (subida == null) throw const ErrorApi(404, 'no_encontrado', 'No se encontró la Venta.');
+      if (turnosCortados.contains((subida['datos'] as Map<String, Object?>)['turnoId'])) {
+        throw const ErrorApi(409, 'turno_cerrado', 'El Turno de la Venta ya tiene su Corte de caja.');
+      }
+      anulaciones.add({'ventaId': m.group(1), ...cuerpo as Map<String, Object?>});
+      return {...subida['datos'] as Map<String, Object?>, 'estado': 'anulada'};
+    }
     if (ruta == '/clientes') {
       final pedido = cuerpo as Map<String, Object?>;
       final telefono = (pedido['telefono'] as String).replaceAll(RegExp(r'\D'), '');

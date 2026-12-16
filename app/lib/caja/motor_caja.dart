@@ -964,6 +964,24 @@ class MotorCaja {
     if (sinVuelto > total) throw const PagoInvalido('Lo que no es efectivo no puede pasar del total: el vuelto sale del efectivo.');
   }
 
+  // ---------------------------------------------------------------- Anulación
+
+  /// Anula la Venta entera con motivo y Autorización del Dueño. Pide conexión: primero sube la cola, para que la
+  /// Venta ya esté en el servidor. El servidor revisa que su Turno siga abierto y regresa todo a Existencias.
+  Future<Venta> anular(Venta venta, String motivo, Autorizacion autorizacion) async {
+    if (motivo.trim().isEmpty) throw const FaltaMotivoDeAnulacion();
+    if (!(await sincronizar()).conectado) throw const SinConexion();
+    final respuesta = await api.post('/ventas/${venta.id}/anular', {
+      'motivo': motivo.trim(),
+      'autorizadoPor': autorizacion.duenoId,
+    }) as Map<String, Object?>;
+    final anulada = Venta({...venta.aJson(), 'estado': 'anulada', 'anulacion': respuesta['anulacion']});
+    await _enOrden(() async {
+      if (await base.leer(_ventas, venta.id) != null) await base.escribir([Guardar(_ventas, venta.id, anulada.aJson())]);
+    });
+    return anulada;
+  }
+
   /// Las Ventas del Turno abierto de esta Caja, de la más reciente a la más vieja.
   Future<List<Venta>> ventasDelTurno() async {
     final turno = await turnoAbierto();

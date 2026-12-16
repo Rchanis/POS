@@ -975,4 +975,24 @@ class TextosEs extends Textos {
   String saldoDespues(String monto) {
     return 'Saldo $monto';
   }
+
+  @override
+  String get anularVenta => 'Anular Venta';
+
+  @override
+  String get anularPideConexion => 'Para anular hace falta conexión.';
+
+  @override
+  String get ventaSinSubir =>
+      'La Venta todavía no ha subido al servidor. Intenta cuando haya conexión.';
+
+  @override
+  String get anularTodoRegresa =>
+      'Se anula la Venta entera y todo regresa a Existencias.';
+
+  @override
+  String get numeroOCliente => 'C1-0001 o nombre del Cliente';
+
+  @override
+  String get sinResultados => 'Sin resultados.';
 }

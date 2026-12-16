@@ -588,5 +588,11 @@
         "type": "String"
       }
     }
-  }
+  },
+  "anularVenta": "Anular Venta",
+  "anularPideConexion": "Para anular hace falta conexión.",
+  "ventaSinSubir": "La Venta todavía no ha subido al servidor. Intenta cuando haya conexión.",
+  "anularTodoRegresa": "Se anula la Venta entera y todo regresa a Existencias.",
+  "numeroOCliente": "C1-0001 o nombre del Cliente",
+  "sinResultados": "Sin resultados."
 }

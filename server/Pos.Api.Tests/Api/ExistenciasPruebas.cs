@@ -186,7 +186,7 @@ public class ExistenciasPruebas
         Assert.Equal([-6m, 60m], historial!.Select(m => m.Cantidad));
         Assert.Equal([54m, 60m], historial!.Select(m => m.ExistenciasDespues));
         Assert.All(historial!, m => Assert.Equal("Don Beto", m.UsuarioNombre));
-        Assert.Equal("Distribuidora Tubos", historial[1].DeQuien);
+        Assert.Equal("Distribuidora Tubos", historial![1].DeQuien);
         Assert.Equal(8m, historial[1].Costo);
     }
 

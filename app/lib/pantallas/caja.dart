@@ -302,7 +302,7 @@ class _PantallaCajaState extends State<PantallaCaja> {
               return;
             }
             if (opcion == 'buscarVenta') {
-              await showDialog<void>(context: context, builder: (_) => DialogoBuscarVenta(api: _motor.api));
+              await showDialog<void>(context: context, builder: (_) => DialogoBuscarVenta(motor: _motor));
               return;
             }
             if (opcion == 'abono') {

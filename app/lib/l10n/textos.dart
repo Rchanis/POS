@@ -1751,6 +1751,42 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Saldo {monto}'**
   String saldoDespues(String monto);
+
+  /// No description provided for @anularVenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Anular Venta'**
+  String get anularVenta;
+
+  /// No description provided for @anularPideConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'Para anular hace falta conexión.'**
+  String get anularPideConexion;
+
+  /// No description provided for @ventaSinSubir.
+  ///
+  /// In es, this message translates to:
+  /// **'La Venta todavía no ha subido al servidor. Intenta cuando haya conexión.'**
+  String get ventaSinSubir;
+
+  /// No description provided for @anularTodoRegresa.
+  ///
+  /// In es, this message translates to:
+  /// **'Se anula la Venta entera y todo regresa a Existencias.'**
+  String get anularTodoRegresa;
+
+  /// No description provided for @numeroOCliente.
+  ///
+  /// In es, this message translates to:
+  /// **'C1-0001 o nombre del Cliente'**
+  String get numeroOCliente;
+
+  /// No description provided for @sinResultados.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin resultados.'**
+  String get sinResultados;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {
