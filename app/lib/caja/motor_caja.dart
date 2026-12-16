@@ -7,7 +7,10 @@ import '../dominio/medidas.dart';
 import '../dominio/precio.dart';
 import '../local/base_local.dart';
 import 'texto.dart';
+import 'turno.dart';
 import 'venta.dart';
+
+export 'turno.dart';
 
 /// El Usuario que está usando la Caja.
 class UsuarioCaja {
@@ -54,19 +57,6 @@ class ConfiguracionCaja {
       {'nombreNegocio': nombreNegocio, 'nombreCaja': nombreCaja, 'serie': serie, 'regimen': regimen.codigo};
 }
 
-/// El Turno de la Caja: de la apertura con su Fondo inicial hasta su Corte de caja.
-class Turno {
-  const Turno(this._json);
-
-  final Map<String, Object?> _json;
-
-  String get id => _json['id'] as String;
-  Dinero get fondoInicial => Dinero.deQuetzales(_json['fondoInicial'] as num);
-  DateTime get abiertoEn => DateTime.parse(_json['abiertoEn'] as String);
-
-  Map<String, Object?> aJson() => _json;
-}
-
 /// Cómo terminó un intento de sincronizar.
 class ResultadoSincronizacion {
   const ResultadoSincronizacion({required this.conectado});
@@ -102,6 +92,8 @@ class MotorCaja {
   static const _caja = 'caja';
   static const _ventas = 'ventas';
   static const _cola = 'cola';
+  static const _movimientos = 'movimientos';
+  static const _cortes = 'cortes';
   static const _uuid = Uuid();
 
   /// Las operaciones que cambian la base se hacen de a una, para que la numeración no se cruce.
@@ -246,12 +238,14 @@ class MotorCaja {
   /// Abre el Turno con su Fondo inicial (puede ser Q0). La apertura sube por la cola.
   Future<Turno> abrirTurno(Dinero fondoInicial) => _enOrden(() async {
         if (await turnoAbierto() != null) throw const TurnoYaAbierto();
+        final propuesto = await fondoPropuesto();
         final turno = Turno({
           'id': _uuid.v4(),
           'cajaId': dispositivo.id,
           'abiertoEn': _fechaHora(),
           'abiertoPor': usuario.id,
           'fondoInicial': fondoInicial.quetzales,
+          'diferenciaFondo': propuesto == null || propuesto == fondoInicial ? null : (fondoInicial - propuesto).quetzales,
         });
         await base.escribir([
           Guardar(_caja, 'turno', turno.aJson()),
@@ -260,6 +254,78 @@ class MotorCaja {
         _subirEnSegundoPlano();
         return turno;
       });
+
+  /// Lo que se quedó en la Caja en el último corte, para proponerlo como Fondo inicial.
+  Future<Dinero?> fondoPropuesto() async {
+    final json = await base.leer(_caja, 'fondoPropuesto');
+    return json == null ? null : Dinero.deQuetzales(json['monto'] as num);
+  }
+
+  /// Entrada o Salida de efectivo de la gaveta, con su motivo, dentro del Turno abierto.
+  Future<void> registrarMovimientoEfectivo(TipoMovimiento tipo, Dinero monto, String motivo) => _enOrden(() async {
+        final turno = await turnoAbierto();
+        if (turno == null) throw const SinTurnoAbierto();
+        if (motivo.trim().isEmpty) throw const FaltaMotivo();
+        if (monto.esCero || monto.esNegativo) throw const MontoInvalido();
+        final id = _uuid.v4();
+        final movimiento = {
+          'id': id,
+          'turnoId': turno.id,
+          'tipo': tipo.name,
+          'monto': monto.quetzales,
+          'motivo': motivo.trim(),
+          'fechaHora': _fechaHora(),
+          'usuarioId': usuario.id,
+        };
+        await base.escribir([Guardar(_movimientos, id, movimiento), ..._encolar('movimientoEfectivo', id, movimiento)]);
+        _subirEnSegundoPlano();
+      });
+
+  /// Corte de caja a ciegas: se escribe solo el total [contado] y cuánto [seQueda] en la gaveta.
+  /// Guarda el esperado, la diferencia (que no bloquea) y cierra el Turno.
+  Future<Corte> cortar({required Dinero contado, required Dinero seQueda}) => _enOrden(() async {
+        final turno = await turnoAbierto();
+        if (turno == null) throw const SinTurnoAbierto();
+        if (contado.esNegativo || seQueda.esNegativo || seQueda > contado) throw const MontoInvalido();
+        final esperado = await _esperadoEnEfectivo(turno);
+        final corte = Corte({
+          'id': _uuid.v4(),
+          'turnoId': turno.id,
+          'cajaId': dispositivo.id,
+          'fechaHora': _fechaHora(),
+          'usuarioId': usuario.id,
+          'fondoInicial': turno.fondoInicial.quetzales,
+          'esperado': esperado.quetzales,
+          'contado': contado.quetzales,
+          'diferencia': (contado - esperado).quetzales,
+          'seQueda': seQueda.quetzales,
+        });
+        await base.escribir([
+          Guardar(_cortes, corte.id, corte.aJson()),
+          Borrar(_caja, 'turno'),
+          Guardar(_caja, 'fondoPropuesto', {'monto': seQueda.quetzales}),
+          ..._encolar('corteCaja', corte.id, corte.aJson()),
+        ]);
+        _subirEnSegundoPlano();
+        return corte;
+      });
+
+  /// Fondo inicial + efectivo de Ventas (neto del vuelto) + Entradas − Salidas. Las Ventas anuladas no cuentan.
+  Future<Dinero> _esperadoEnEfectivo(Turno turno) async {
+    var esperado = turno.fondoInicial;
+    for (final v in await base.todos(_ventas)) {
+      if (v['turnoId'] != turno.id || v['estado'] == 'anulada') continue;
+      for (final p in Venta(v).pagos) {
+        if (p.metodo == Pago.metodoEfectivo) esperado += p.monto;
+      }
+    }
+    for (final m in await base.todos(_movimientos)) {
+      if (m['turnoId'] != turno.id) continue;
+      final monto = Dinero.deQuetzales(m['monto'] as num);
+      esperado = m['tipo'] == TipoMovimiento.entrada.name ? esperado + monto : esperado - monto;
+    }
+    return esperado;
+  }
 
   // ---------------------------------------------------------------- Venta en curso
 

@@ -116,5 +116,35 @@
         "type": "int"
       }
     }
-  }
+  },
+  "entradaDeEfectivo": "Entrada de efectivo",
+  "salidaDeEfectivo": "Salida de efectivo",
+  "monto": "Monto",
+  "motivo": "Motivo",
+  "faltaMotivo": "Escribe el motivo.",
+  "corteDeCaja": "Corte de caja",
+  "corteInstrucciones": "Cuenta todo el efectivo de la gaveta y escribe el total.",
+  "efectivoContado": "Efectivo contado",
+  "seQuedaEnCaja": "Se queda en la Caja (para el siguiente Turno)",
+  "guardarCorte": "Guardar corte",
+  "cuadra": "Cuadra",
+  "faltante": "Faltante {monto}",
+  "@faltante": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "sobrante": "Sobrante {monto}",
+  "@sobrante": {
+    "placeholders": {
+      "monto": {
+        "type": "String"
+      }
+    }
+  },
+  "sinTurno": "No hay Turno abierto.",
+  "movimientoGuardado": "Guardado",
+  "montoInvalido": "Revisa el monto."
 }

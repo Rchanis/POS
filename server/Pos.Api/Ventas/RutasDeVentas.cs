@@ -22,5 +22,9 @@ public static class RutasDeVentas
         ventas.MapGet("/{ventaId:guid}", async (Guid negocioId, Guid ventaId, IRepositorios repos) =>
             await repos.Ventas.Obtener(negocioId, ventaId) is { } venta ? Results.Ok(venta) : Errores.NoEncontrado("la Venta"))
             .SoloDueno();
+
+        rutas.GrupoDelNegocio().MapGet("/turnos", async (Guid negocioId, IRepositorios repos) =>
+            Results.Ok((await repos.Turnos.Todos(negocioId)).OrderByDescending(t => t.AbiertoEn)))
+            .SoloDueno();
     }
 }

@@ -7,6 +7,7 @@ import '../dominio/dinero.dart';
 import '../dominio/medidas.dart';
 import '../formato.dart';
 import '../l10n/textos.dart';
+import 'turno.dart';
 
 /// La pantalla de caja: Productos con buscador y la Venta en curso. Funciona sin conexión.
 ///
@@ -60,8 +61,14 @@ class _PantallaCajaState extends State<PantallaCaja> {
     } on SinTurnoAbierto {
       if (!mounted) return;
       final t = Textos.of(context);
+      final propuesto = await _motor.fondoPropuesto();
+      if (!mounted) return;
       final fondo = await pedirMonto(context,
-          titulo: t.fondoInicialTitulo, etiqueta: t.fondoInicialPregunta, boton: t.abrirTurno, permitirCero: true);
+          titulo: t.fondoInicialTitulo,
+          etiqueta: t.fondoInicialPregunta,
+          boton: t.abrirTurno,
+          permitirCero: true,
+          inicial: propuesto);
       if (fondo == null) return;
       try {
         await _motor.abrirTurno(fondo);
@@ -116,7 +123,24 @@ class _PantallaCajaState extends State<PantallaCaja> {
   Widget build(BuildContext context) {
     final t = Textos.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.vender)),
+      appBar: AppBar(title: Text(t.vender), actions: [
+        PopupMenuButton<String>(
+          onSelected: (opcion) async {
+            final dialogo = switch (opcion) {
+              'entrada' => DialogoMovimiento(motor: _motor, tipo: TipoMovimiento.entrada),
+              'salida' => DialogoMovimiento(motor: _motor, tipo: TipoMovimiento.salida),
+              _ => DialogoCorte(motor: _motor),
+            };
+            await showDialog<Object>(context: context, builder: (_) => dialogo);
+            await _cargar();
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'entrada', child: Text(t.entradaDeEfectivo)),
+            PopupMenuItem(value: 'salida', child: Text(t.salidaDeEfectivo)),
+            PopupMenuItem(value: 'corte', child: Text(t.corteDeCaja)),
+          ],
+        ),
+      ]),
       body: Column(children: [
         if (!_conectado)
           MaterialBanner(
@@ -295,8 +319,9 @@ Future<Dinero?> pedirMonto(
   required String etiqueta,
   required String boton,
   bool permitirCero = false,
+  Dinero? inicial,
 }) {
-  final control = TextEditingController();
+  final control = TextEditingController(text: inicial?.quetzales.toStringAsFixed(2));
   return showDialog<Dinero>(
     context: context,
     builder: (context) {

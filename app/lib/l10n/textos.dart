@@ -437,6 +437,102 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'{n, plural, =1{Tienes 1 Venta pendiente de subir. Busca conexión.} other{Tienes {n} Ventas pendientes de subir. Busca conexión.}}'**
   String ventasPendientes(int n);
+
+  /// No description provided for @entradaDeEfectivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada de efectivo'**
+  String get entradaDeEfectivo;
+
+  /// No description provided for @salidaDeEfectivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Salida de efectivo'**
+  String get salidaDeEfectivo;
+
+  /// No description provided for @monto.
+  ///
+  /// In es, this message translates to:
+  /// **'Monto'**
+  String get monto;
+
+  /// No description provided for @motivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Motivo'**
+  String get motivo;
+
+  /// No description provided for @faltaMotivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el motivo.'**
+  String get faltaMotivo;
+
+  /// No description provided for @corteDeCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Corte de caja'**
+  String get corteDeCaja;
+
+  /// No description provided for @corteInstrucciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuenta todo el efectivo de la gaveta y escribe el total.'**
+  String get corteInstrucciones;
+
+  /// No description provided for @efectivoContado.
+  ///
+  /// In es, this message translates to:
+  /// **'Efectivo contado'**
+  String get efectivoContado;
+
+  /// No description provided for @seQuedaEnCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Se queda en la Caja (para el siguiente Turno)'**
+  String get seQuedaEnCaja;
+
+  /// No description provided for @guardarCorte.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar corte'**
+  String get guardarCorte;
+
+  /// No description provided for @cuadra.
+  ///
+  /// In es, this message translates to:
+  /// **'Cuadra'**
+  String get cuadra;
+
+  /// No description provided for @faltante.
+  ///
+  /// In es, this message translates to:
+  /// **'Faltante {monto}'**
+  String faltante(String monto);
+
+  /// No description provided for @sobrante.
+  ///
+  /// In es, this message translates to:
+  /// **'Sobrante {monto}'**
+  String sobrante(String monto);
+
+  /// No description provided for @sinTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay Turno abierto.'**
+  String get sinTurno;
+
+  /// No description provided for @movimientoGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado'**
+  String get movimientoGuardado;
+
+  /// No description provided for @montoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa el monto.'**
+  String get montoInvalido;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

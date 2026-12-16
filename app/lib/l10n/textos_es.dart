@@ -209,4 +209,57 @@ class TextosEs extends Textos {
     );
     return '$_temp0';
   }
+
+  @override
+  String get entradaDeEfectivo => 'Entrada de efectivo';
+
+  @override
+  String get salidaDeEfectivo => 'Salida de efectivo';
+
+  @override
+  String get monto => 'Monto';
+
+  @override
+  String get motivo => 'Motivo';
+
+  @override
+  String get faltaMotivo => 'Escribe el motivo.';
+
+  @override
+  String get corteDeCaja => 'Corte de caja';
+
+  @override
+  String get corteInstrucciones =>
+      'Cuenta todo el efectivo de la gaveta y escribe el total.';
+
+  @override
+  String get efectivoContado => 'Efectivo contado';
+
+  @override
+  String get seQuedaEnCaja => 'Se queda en la Caja (para el siguiente Turno)';
+
+  @override
+  String get guardarCorte => 'Guardar corte';
+
+  @override
+  String get cuadra => 'Cuadra';
+
+  @override
+  String faltante(String monto) {
+    return 'Faltante $monto';
+  }
+
+  @override
+  String sobrante(String monto) {
+    return 'Sobrante $monto';
+  }
+
+  @override
+  String get sinTurno => 'No hay Turno abierto.';
+
+  @override
+  String get movimientoGuardado => 'Guardado';
+
+  @override
+  String get montoInvalido => 'Revisa el monto.';
 }

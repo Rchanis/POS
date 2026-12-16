@@ -59,3 +59,32 @@ public static class Operaciones
         datos = new { id = turnoId, cajaId = Guid.Empty, abiertoEn, abiertoPor = Guid.NewGuid(), fondoInicial = fondo },
     };
 }
+
+public static class OperacionesDeTurno
+{
+    public static object Movimiento(Guid turnoId, string tipo, decimal monto, string motivo)
+    {
+        var id = Guid.NewGuid();
+        return new
+        {
+            id,
+            tipo = "movimientoEfectivo",
+            datos = new { id, turnoId, tipo, monto, motivo, fechaHora = "2026-12-15T10:00:00-06:00", usuarioId = Guid.NewGuid() },
+        };
+    }
+
+    public static object Corte(Guid turnoId, decimal esperado, decimal contado, decimal seQueda, Guid? id = null)
+    {
+        var corteId = id ?? Guid.NewGuid();
+        return new
+        {
+            id = corteId,
+            tipo = "corteCaja",
+            datos = new
+            {
+                id = corteId, turnoId, cajaId = Guid.Empty, fechaHora = "2026-12-15T18:00:00-06:00", usuarioId = Guid.NewGuid(),
+                fondoInicial = 100m, esperado, contado, diferencia = contado - esperado, seQueda,
+            },
+        };
+    }
+}
