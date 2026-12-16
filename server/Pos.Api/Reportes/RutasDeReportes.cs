@@ -252,9 +252,9 @@ public static class RutasDeReportes
             .Where(a => a.Metodo != Configuracion.Fiado && filtro.Incluye(a.FechaHora) && DeLaCaja(a.TurnoId)
                 && (filtro.UsuarioId is null || a.UsuarioId == filtro.UsuarioId))
             .Sum(a => a.Monto);
-        // El efectivo cuenta lo que se quedó: lo recibido menos el vuelto.
+        // El efectivo ya viene neto del vuelto desde la Caja.
         var porMetodo = ventas
-            .SelectMany(v => v.Pagos.Select(p => (p.Metodo, Monto: p.Metodo == Configuracion.Efectivo ? p.Monto - v.Vuelto : p.Monto)))
+            .SelectMany(v => v.Pagos.Select(p => (p.Metodo, p.Monto)))
             .GroupBy(p => p.Metodo)
             .Select(g => new TotalPorMetodo(g.Key, g.Sum(p => p.Monto)))
             .OrderByDescending(m => m.Total)

@@ -33,6 +33,20 @@ public class ReportesPruebas
     }
 
     [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
+    public async Task El_efectivo_del_resumen_ya_viene_neto_del_vuelto_desde_la_Caja(string @base)
+    {
+        var e = await Armar(@base);
+        await using var _ = e.Api;
+        // La Caja manda el efectivo aplicado (Q100) y aparte lo recibido (Q150) y el vuelto (Q50).
+        await e.Caja.Subir(e.Negocio, Operaciones.Venta(Guid.NewGuid(), "C1-0001", e.Turno, 100m,
+            pagos: [new { metodo = "Efectivo", monto = 100m, recibido = (decimal?)150m, comprobante = (object?)null }], vuelto: 50m));
+
+        var resumen = await e.Resumen();
+
+        Assert.Equal([("Efectivo", 100m)], resumen!.PorMetodo.Select(m => (m.Metodo, m.Total)));
+    }
+
+    [Theory, MemberData(nameof(Bases.Todas), MemberType = typeof(Bases))]
     public async Task El_resumen_suma_ventas_resta_devoluciones_y_aparte_lo_cobrado_de_fiados(string @base)
     {
         var e = await Armar(@base);

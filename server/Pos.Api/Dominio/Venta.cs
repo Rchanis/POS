@@ -22,7 +22,10 @@ public sealed record Venta : IDocumento
     /// <summary>El Cliente registrado, si se eligió uno (para Fiado y para buscar sus Ventas).</summary>
     public Guid? ClienteId { get; init; }
     public List<LineaVenta> Lineas { get; init; } = [];
+    /// <summary>El Monto de cada Pago es lo aplicado a la Venta: el efectivo ya viene neto del vuelto (lo recibido va aparte).</summary>
     public List<PagoVenta> Pagos { get; init; } = [];
+
+    /// <summary>Solo informativo: ya está descontado del Monto del efectivo.</summary>
     public decimal Vuelto { get; init; }
     public required decimal Total { get; init; }
     public decimal? Gravable { get; init; }

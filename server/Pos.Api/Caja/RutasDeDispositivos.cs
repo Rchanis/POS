@@ -92,7 +92,7 @@ public static class RutasDeDispositivos
             if (await repos.Turnos.Obtener(negocioId, turnoId) is not { } turno) return Errores.NoEncontrado("el Turno");
             if (turno.Corte is not null) return Errores.Respuesta(StatusCodes.Status409Conflict, "ya_cortado", "El Turno ya tiene su Corte de caja.");
             var ventas = (await repos.Ventas.Todos(negocioId)).Where(v => v.TurnoId == turnoId && v.Estado != "anulada").ToList();
-            var efectivo = ventas.Sum(v => v.Pagos.Where(p => p.Metodo == Configuracion.Efectivo).Sum(p => p.Monto) - v.Vuelto);
+            var efectivo = ventas.Sum(v => v.Pagos.Where(p => p.Metodo == Configuracion.Efectivo).Sum(p => p.Monto));
             var esperado = turno.FondoInicial + efectivo
                 + turno.Movimientos.Where(m => m.Tipo == "entrada").Sum(m => m.Monto) - turno.Movimientos.Where(m => m.Tipo == "salida").Sum(m => m.Monto)
                 + turno.Abonos.Where(a => a.Metodo == Configuracion.Efectivo).Sum(a => a.Monto)

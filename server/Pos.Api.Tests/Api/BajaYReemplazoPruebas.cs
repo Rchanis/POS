@@ -14,7 +14,9 @@ public class BajaYReemplazoPruebas
         var (negocio, dueno, caja) = await api.NegocioConCaja();
         var turno = Guid.NewGuid();
         await caja.Subir(negocio, Operaciones.AperturaTurno(turno, 100m),
-            Operaciones.Venta(Guid.NewGuid(), "C1-0001", turno, 50m, "2026-12-15T09:00:00-06:00"),
+            // Pagó con Q100 y se le dieron Q50 de vuelto: la Caja manda el efectivo ya neto.
+            Operaciones.Venta(Guid.NewGuid(), "C1-0001", turno, 50m, "2026-12-15T09:00:00-06:00",
+                pagos: [new { metodo = "Efectivo", monto = 50m, recibido = (decimal?)100m, comprobante = (object?)null }], vuelto: 50m),
             OperacionesDeTurno.Movimiento(turno, "salida", 20m, "Hielo"));
         await caja.GetAsync($"/negocios/{negocio.NegocioId}/caja/bajada?marca=0&pendientes=0");
         return (api, negocio, dueno, caja, turno);
