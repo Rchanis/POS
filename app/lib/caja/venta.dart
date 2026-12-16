@@ -8,6 +8,11 @@ class SinTurnoAbierto implements Exception {
   const SinTurnoAbierto();
 }
 
+/// Al Dueño le falta un paso obligatorio de la Guía de inicio: todavía no se vende.
+class GuiaPendiente implements Exception {
+  const GuiaPendiente();
+}
+
 /// La Caja ya tiene un Turno abierto.
 class TurnoYaAbierto implements Exception {
   const TurnoYaAbierto();

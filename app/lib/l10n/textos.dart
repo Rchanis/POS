@@ -2303,6 +2303,138 @@ abstract class Textos {
   /// In es, this message translates to:
   /// **'Seguir vendiendo'**
   String get seguirVendiendo;
+
+  /// No description provided for @guiaDeInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Guía de inicio'**
+  String get guiaDeInicio;
+
+  /// No description provided for @guiaNegocioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu Negocio'**
+  String get guiaNegocioTitulo;
+
+  /// No description provided for @nombreDelNegocio.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del Negocio'**
+  String get nombreDelNegocio;
+
+  /// No description provided for @siguiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiente'**
+  String get siguiente;
+
+  /// No description provided for @avisoFelTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Antes de empezar'**
+  String get avisoFelTitulo;
+
+  /// No description provided for @avisoFelTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Este sistema no emite facturas. Los Tickets no son documentos tributarios: las facturas (FEL) las sigues haciendo en tu certificador o en la Agencia Virtual de la SAT.'**
+  String get avisoFelTexto;
+
+  /// No description provided for @avisoFelEntendido.
+  ///
+  /// In es, this message translates to:
+  /// **'Entendido'**
+  String get avisoFelEntendido;
+
+  /// No description provided for @guiaPinTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu PIN'**
+  String get guiaPinTitulo;
+
+  /// No description provided for @guiaPinTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Con estos 4 dígitos entras a la Caja y autorizas lo que un Cajero no puede hacer solo.'**
+  String get guiaPinTexto;
+
+  /// No description provided for @guiaTurnoEnLaCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Abre el primer Turno desde el dispositivo que registraste como Caja.'**
+  String get guiaTurnoEnLaCaja;
+
+  /// No description provided for @disenoSugerido.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo se ven los Productos en la Caja'**
+  String get disenoSugerido;
+
+  /// No description provided for @guiaPasoDe.
+  ///
+  /// In es, this message translates to:
+  /// **'Paso {n} de {total}'**
+  String guiaPasoDe(int n, int total);
+
+  /// No description provided for @primerosPasos.
+  ///
+  /// In es, this message translates to:
+  /// **'Primeros pasos'**
+  String get primerosPasos;
+
+  /// No description provided for @ocultar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar'**
+  String get ocultar;
+
+  /// No description provided for @pasoRegistrarCaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar una Caja'**
+  String get pasoRegistrarCaja;
+
+  /// No description provided for @pasoRegistrarCajaAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'En el celular, tablet o compu donde vas a vender, entra y regístralo como Caja.'**
+  String get pasoRegistrarCajaAyuda;
+
+  /// No description provided for @pasoProductos.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar Productos'**
+  String get pasoProductos;
+
+  /// No description provided for @pasoNit.
+  ///
+  /// In es, this message translates to:
+  /// **'Poner tu NIT'**
+  String get pasoNit;
+
+  /// No description provided for @pasoLogo.
+  ///
+  /// In es, this message translates to:
+  /// **'Subir tu logo'**
+  String get pasoLogo;
+
+  /// No description provided for @pasoImpresora.
+  ///
+  /// In es, this message translates to:
+  /// **'Conectar la impresora (tócalo cuando esté lista)'**
+  String get pasoImpresora;
+
+  /// No description provided for @pasoCajeros.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar Cajeros'**
+  String get pasoCajeros;
+
+  /// No description provided for @guiaPendienteVender.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta terminar la Guía de inicio del Dueño para empezar a vender.'**
+  String get guiaPendienteVender;
 }
 
 class _TextosDelegate extends LocalizationsDelegate<Textos> {

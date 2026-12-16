@@ -48,6 +48,25 @@ public sealed record Configuracion
 
     /// <summary>Al devolver una Venta más vieja que esto, la Caja avisa sin bloquear.</summary>
     public int DiasAvisoDevolucion { get; init; } = 30;
+
+    /// <summary>La Guía de inicio del Dueño. Null en los Negocios de antes de la guía: cuentan como ya terminados.</summary>
+    public GuiaDeInicio? Guia { get; init; }
+}
+
+/// <summary>Lo que la Guía de inicio guarda; lo demás (PIN, dispositivo, Turno, Productos...) se deduce de los datos.</summary>
+public sealed record GuiaDeInicio
+{
+    public bool NegocioConfirmado { get; init; }
+    public DateTimeOffset? AvisoFelConfirmadoEn { get; init; }
+    public Guid? AvisoFelConfirmadoPor { get; init; }
+
+    /// <summary>Primeros pasos que no se pueden deducir y el Dueño marca a mano (la impresora).</summary>
+    public List<string> PasosHechos { get; init; } = [];
+
+    public bool PrimerosPasosOcultos { get; init; }
+
+    /// <summary>Una vez terminados los pasos obligatorios no vuelven a pedirse.</summary>
+    public bool Terminada { get; init; }
 }
 
 /// <summary>Un método de pago: si está encendido y si pide Comprobante de pago.</summary>

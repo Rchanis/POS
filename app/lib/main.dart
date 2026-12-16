@@ -8,6 +8,7 @@ import 'caja/fotos.dart';
 import 'l10n/textos.dart';
 import 'local/base_local_sqlite.dart';
 import 'pantallas/entrar.dart';
+import 'pantallas/guia.dart';
 import 'pantallas/inicio.dart';
 
 /// La dirección de la API se pasa al compilar: --dart-define=POS_API=http://10.0.2.2:5137
@@ -43,7 +44,9 @@ class PosApp extends StatelessWidget {
         listenable: aplicacion,
         builder: (context, _) => aplicacion.sesion == null
             ? PantallaEntrar(aplicacion: aplicacion)
-            : PantallaInicio(aplicacion: aplicacion),
+            : aplicacion.enGuia
+                ? PantallaGuia(aplicacion: aplicacion)
+                : PantallaInicio(aplicacion: aplicacion),
       ),
     );
   }

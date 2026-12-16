@@ -40,6 +40,7 @@ if (args is ["sembrar", var nombre, var dueno, var correo, var contrasena])
 }
 
 RutasDeSesion.Mapear(app);
+RutasDeGuia.Mapear(app);
 RutasDeUsuarios.Mapear(app);
 RutasDeCuentas.Mapear(app);
 RutasDeProductos.Mapear(app);

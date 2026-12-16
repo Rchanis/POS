@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'api/api_pos.dart';
 import 'caja/fotos.dart';
 import 'caja/motor_caja.dart';
+import 'guia/guia_de_inicio.dart';
 import 'local/base_local.dart';
 
 /// Estado de la app por encima de las pantallas: la sesión, el dispositivo registrado y el motor de la Caja.
@@ -25,6 +26,7 @@ class Aplicacion extends ChangeNotifier {
   DispositivoApi? _dispositivo;
   MotorCaja? _motor;
   Timer? _reloj;
+  EstadoGuia? _guia;
 
   /// Cada cuánto la Caja intenta sincronizar sola, para subir lo pendiente cuando vuelve la conexión.
   static const cadaCuantoSincronizar = Duration(minutes: 1);
@@ -32,6 +34,12 @@ class Aplicacion extends ChangeNotifier {
   SesionApi? get sesion => _sesion;
   String? get nombreNegocio => _nombreNegocio;
   DispositivoApi? get dispositivo => _dispositivo;
+
+  /// Dónde va la Guía de inicio del Dueño; null si no se pudo saber (sin conexión) o no es Dueño.
+  EstadoGuia? get guia => _guia;
+
+  /// El Dueño sigue la Guía de inicio antes que nada.
+  bool get enGuia => _sesion != null && (_guia?.terminada == false);
 
   /// El motor de la Caja, si este dispositivo es Caja y hay un Usuario.
   MotorCaja? get motor => _motor;
@@ -48,6 +56,23 @@ class Aplicacion extends ChangeNotifier {
     if (dispositivo != null) _usarDispositivo(DispositivoApi.deJson(dispositivo));
     _armarMotor();
     notifyListeners();
+    await recargarGuia();
+  }
+
+  /// Pregunta a la API dónde va la Guía de inicio. Sin conexión se queda con lo último que supo.
+  Future<void> recargarGuia() async {
+    final sesion = _sesion;
+    if (sesion == null || !sesion.esDueno) {
+      _guia = null;
+      return;
+    }
+    try {
+      _guia = await GuiaRemota(api).estado();
+      notifyListeners();
+    } on Exception {
+      // Sin conexión (o una API vieja) no frena la app: la Caja igual se bloquea con lo que bajó.
+      return;
+    }
   }
 
   /// Entra con correo y contraseña. Lanza [ErrorApi] con `credenciales_invalidas` o [SinConexion].
@@ -83,6 +108,15 @@ class Aplicacion extends ChangeNotifier {
     _nombreNegocio = negocio['nombre'] as String;
     await base.guardar('app', 'sesion', {'sesion': sesion.aJson(), 'nombreNegocio': _nombreNegocio});
     _armarMotor();
+    await recargarGuia();
+    notifyListeners();
+  }
+
+  /// Vuelve a leer el nombre del Negocio, por ejemplo después de cambiarlo en la Guía de inicio.
+  Future<void> recargarNegocio() async {
+    final negocio = await api.get('') as Map<String, Object?>;
+    _nombreNegocio = negocio['nombre'] as String;
+    await base.guardar('app', 'sesion', {'sesion': _sesion!.aJson(), 'nombreNegocio': _nombreNegocio});
     notifyListeners();
   }
 
@@ -90,6 +124,7 @@ class Aplicacion extends ChangeNotifier {
   Future<void> cerrarSesion() async {
     _sesion = null;
     _nombreNegocio = null;
+    _guia = null;
     _motor = null;
     _reloj?.cancel();
     api.usarSesion(null);

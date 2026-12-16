@@ -1319,4 +1319,78 @@ class TextosEs extends Textos {
 
   @override
   String get seguirVendiendo => 'Seguir vendiendo';
+
+  @override
+  String get guiaDeInicio => 'Guía de inicio';
+
+  @override
+  String get guiaNegocioTitulo => 'Tu Negocio';
+
+  @override
+  String get nombreDelNegocio => 'Nombre del Negocio';
+
+  @override
+  String get siguiente => 'Siguiente';
+
+  @override
+  String get avisoFelTitulo => 'Antes de empezar';
+
+  @override
+  String get avisoFelTexto =>
+      'Este sistema no emite facturas. Los Tickets no son documentos tributarios: las facturas (FEL) las sigues haciendo en tu certificador o en la Agencia Virtual de la SAT.';
+
+  @override
+  String get avisoFelEntendido => 'Entendido';
+
+  @override
+  String get guiaPinTitulo => 'Tu PIN';
+
+  @override
+  String get guiaPinTexto =>
+      'Con estos 4 dígitos entras a la Caja y autorizas lo que un Cajero no puede hacer solo.';
+
+  @override
+  String get guiaTurnoEnLaCaja =>
+      'Abre el primer Turno desde el dispositivo que registraste como Caja.';
+
+  @override
+  String get disenoSugerido => 'Cómo se ven los Productos en la Caja';
+
+  @override
+  String guiaPasoDe(int n, int total) {
+    return 'Paso $n de $total';
+  }
+
+  @override
+  String get primerosPasos => 'Primeros pasos';
+
+  @override
+  String get ocultar => 'Ocultar';
+
+  @override
+  String get pasoRegistrarCaja => 'Registrar una Caja';
+
+  @override
+  String get pasoRegistrarCajaAyuda =>
+      'En el celular, tablet o compu donde vas a vender, entra y regístralo como Caja.';
+
+  @override
+  String get pasoProductos => 'Agregar Productos';
+
+  @override
+  String get pasoNit => 'Poner tu NIT';
+
+  @override
+  String get pasoLogo => 'Subir tu logo';
+
+  @override
+  String get pasoImpresora =>
+      'Conectar la impresora (tócalo cuando esté lista)';
+
+  @override
+  String get pasoCajeros => 'Agregar Cajeros';
+
+  @override
+  String get guiaPendienteVender =>
+      'Falta terminar la Guía de inicio del Dueño para empezar a vender.';
 }

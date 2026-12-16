@@ -64,6 +64,7 @@ public static class RutasDeSoporte
                 return Errores.Respuesta(StatusCodes.Status409Conflict, "correo_repetido", "Ese correo ya tiene una cuenta.");
             var negocio = new Negocio(Guid.NewGuid(), pedido.Nombre.Trim(), pedido.Regimen)
             {
+                Configuracion = new Configuracion { Guia = new GuiaDeInicio() },
                 Soporte = new DatosDeSoporte
                 {
                     Plan = Limpio(pedido.Plan), TelefonoDueno = Limpio(pedido.Telefono), DpiTitular = SoloDigitos(pedido.Dpi), CreadoEn = reloj.GetUtcNow(),

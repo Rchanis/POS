@@ -545,6 +545,8 @@ class _DialogoCobroState extends State<DialogoCobro> {
       if (!autorizar || !mounted) return;
       final autorizacion = await pedirAutorizacion(context, motor, accion: t.pasarLimite);
       if (autorizacion != null) await _intentarCobro(pagos, sobreLimite: autorizacion);
+    } on GuiaPendiente {
+      setState(() => _error = t.guiaPendienteVender);
     } on PagoInsuficiente catch (e) {
       setState(() => _error = t.faltaMonto(formatoQuetzales(e.falta)));
     } on FaltaComprobante catch (e) {

@@ -30,7 +30,7 @@ public static class RutasDeSincronizacion
             var clientes = await repos.Clientes.CambiosDesde(negocioId, desde);
             return Results.Ok(new Bajada(
                 new[] { desde, productos.Marca, unidades.Marca, categorias.Marca, clientes.Marca }.Max(),
-                NegocioVista.De(negocio),
+                NegocioVista.De(negocio) with { GuiaPendiente = await RutasDeGuia.PendienteParaVender(repos, negocio) },
                 DispositivoVista.De(http.DispositivoActual()),
                 // El Costo es información del Dueño: no baja a la Caja.
                 productos.Documentos.Select(p => p with { Costo = null, UltimoCosto = null }).ToList(),

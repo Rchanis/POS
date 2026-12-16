@@ -11,7 +11,7 @@ public sealed record SesionAbierta(string Token, Guid NegocioId, Guid UsuarioId,
 
 public sealed record NegocioVista(
     Guid Id, string Nombre, Regimen Regimen, DatosFiscales? DatosFiscales, List<MetodoPago> MetodosPago, bool AltaRapidaAlVender,
-    bool LimiteFiadoBloquea, int DiasAvisoDevolucion = 30)
+    bool LimiteFiadoBloquea, int DiasAvisoDevolucion = 30, bool GuiaPendiente = false)
 {
     public static NegocioVista De(Negocio n) =>
         new(n.Id, n.Nombre, n.Regimen, n.DatosFiscales, n.Configuracion.MetodosPago, n.Configuracion.AltaRapidaAlVender,

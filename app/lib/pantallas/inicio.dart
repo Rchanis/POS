@@ -14,6 +14,7 @@ import 'entrada.dart';
 import 'entradas_registradas.dart';
 import 'existencias_bajas.dart';
 import 'fiados.dart';
+import 'guia.dart';
 import 'metodos_pago.dart';
 import 'productos.dart';
 import 'usuarios.dart';
@@ -70,6 +71,7 @@ class PantallaInicio extends StatelessWidget {
         children: [
           Text(t.hola(motor?.usuario?.nombre ?? aplicacion.sesion?.nombre ?? ''), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 16),
+          if (esDueno) TarjetaPrimerosPasos(aplicacion: aplicacion),
           if (dispositivo == null && esDueno)
             Card(
               child: Padding(

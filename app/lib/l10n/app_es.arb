@@ -777,5 +777,37 @@
   "hacerCorte": "Hacer el corte",
   "notaDelCorte": "Nota del corte",
   "agregarNota": "Agregar nota",
-  "seguirVendiendo": "Seguir vendiendo"
+  "seguirVendiendo": "Seguir vendiendo",
+  "guiaDeInicio": "Guía de inicio",
+  "guiaNegocioTitulo": "Tu Negocio",
+  "nombreDelNegocio": "Nombre del Negocio",
+  "siguiente": "Siguiente",
+  "avisoFelTitulo": "Antes de empezar",
+  "avisoFelTexto": "Este sistema no emite facturas. Los Tickets no son documentos tributarios: las facturas (FEL) las sigues haciendo en tu certificador o en la Agencia Virtual de la SAT.",
+  "avisoFelEntendido": "Entendido",
+  "guiaPinTitulo": "Tu PIN",
+  "guiaPinTexto": "Con estos 4 dígitos entras a la Caja y autorizas lo que un Cajero no puede hacer solo.",
+  "guiaTurnoEnLaCaja": "Abre el primer Turno desde el dispositivo que registraste como Caja.",
+  "disenoSugerido": "Cómo se ven los Productos en la Caja",
+  "guiaPasoDe": "Paso {n} de {total}",
+  "@guiaPasoDe": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "primerosPasos": "Primeros pasos",
+  "ocultar": "Ocultar",
+  "pasoRegistrarCaja": "Registrar una Caja",
+  "pasoRegistrarCajaAyuda": "En el celular, tablet o compu donde vas a vender, entra y regístralo como Caja.",
+  "pasoProductos": "Agregar Productos",
+  "pasoNit": "Poner tu NIT",
+  "pasoLogo": "Subir tu logo",
+  "pasoImpresora": "Conectar la impresora (tócalo cuando esté lista)",
+  "pasoCajeros": "Agregar Cajeros",
+  "guiaPendienteVender": "Falta terminar la Guía de inicio del Dueño para empezar a vender."
 }

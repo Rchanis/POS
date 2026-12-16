@@ -89,6 +89,7 @@ class ConfiguracionCaja {
     this.altaRapidaAlVender = false,
     this.limiteFiadoBloquea = false,
     this.diasAvisoDevolucion = 30,
+    this.guiaPendiente = false,
   });
 
   factory ConfiguracionCaja.deJson(Map<String, Object?> j) => ConfiguracionCaja(
@@ -103,7 +104,11 @@ class ConfiguracionCaja {
         altaRapidaAlVender: j['altaRapidaAlVender'] as bool? ?? false,
         limiteFiadoBloquea: j['limiteFiadoBloquea'] as bool? ?? false,
         diasAvisoDevolucion: j['diasAvisoDevolucion'] as int? ?? 30,
+        guiaPendiente: j['guiaPendiente'] as bool? ?? false,
       );
+
+  /// Al Dueño le falta un paso obligatorio de la Guía de inicio: no se vende en ningún dispositivo.
+  final bool guiaPendiente;
 
   /// Al devolver una Venta más vieja, se avisa sin bloquear.
   final int diasAvisoDevolucion;
@@ -138,6 +143,7 @@ class ConfiguracionCaja {
         'altaRapidaAlVender': altaRapidaAlVender,
         'limiteFiadoBloquea': limiteFiadoBloquea,
         'diasAvisoDevolucion': diasAvisoDevolucion,
+        'guiaPendiente': guiaPendiente,
       };
 }
 
@@ -339,6 +345,7 @@ class MotorCaja {
         altaRapidaAlVender: negocio['altaRapidaAlVender'] as bool? ?? false,
         limiteFiadoBloquea: negocio['limiteFiadoBloquea'] as bool? ?? false,
         diasAvisoDevolucion: negocio['diasAvisoDevolucion'] as int? ?? 30,
+        guiaPendiente: negocio['guiaPendiente'] as bool? ?? false,
       ).aJson()),
       Guardar(_caja, 'usuarios', {'usuarios': bajada['usuarios'] ?? const []}),
       Guardar(_caja, 'marca', {'marca': bajada['marca']}),
@@ -868,6 +875,7 @@ class MotorCaja {
         final lineas = ventaEnCurso.lineas;
         if (lineas.isEmpty) throw const VentaVacia();
         final config = (await configuracion())!;
+        if (config.guiaPendiente) throw const GuiaPendiente();
         final total = ventaEnCurso.total;
         _validarPagos(pagos, config, total);
         final pagado = pagos.fold(Dinero.cero, (s, p) => s + p.monto);
