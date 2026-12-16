@@ -166,6 +166,22 @@ _Avoid_: Cierre, arqueo, cuadre
 Documento impreso o compartido con el resumen de un Corte de caja.
 _Avoid_: Reporte Z, comprobante de cierre
 
+**Resumen de ventas**:
+Reporte del Dueño con lo vendido en un periodo: Ventas, Devoluciones, Ventas netas y su desglose por método de pago, y aparte lo cobrado en Abonos.
+_Avoid_: Reporte de ventas, cierre del día
+
+**Ventas netas**:
+Lo vendido en un periodo, sin las Ventas anuladas y menos las Devoluciones hechas en ese periodo; incluye lo vendido al Fiado.
+_Avoid_: Ingresos, total vendido
+
+**Ganancia**:
+Ventas netas menos el Costo guardado en cada línea vendida; las líneas sin Costo no entran.
+_Avoid_: Utilidad, margen (para el monto)
+
+**Resumen diario**:
+Notificación que cada Dueño recibe a la hora que elige con las cifras clave del día.
+_Avoid_: Reporte diario, alerta
+
 ### Inventario
 
 **Existencias**:
