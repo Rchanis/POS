@@ -48,6 +48,14 @@ _Avoid_: Artículo, ítem, SKU
 Casilla de un Producto con la que el Cajero escribe el precio al agregarlo a la Venta, partiendo de un precio sugerido opcional, sin Autorización del Dueño.
 _Avoid_: Precio libre, precio abierto, producto de servicio
 
+**Importación de catálogo**:
+Carga de Productos y sus Presentaciones desde una planilla (Excel o CSV), con vista previa que el Dueño confirma antes de guardar.
+_Avoid_: Carga masiva, migración
+
+**Alta rápida**:
+Crear un Producto con solo código de barras, nombre, precio y Unidad base, que queda en "Por completar" para terminarlo después.
+_Avoid_: Producto temporal, producto rápido
+
 **Unidad de medida**:
 La unidad en la que se expresa una Cantidad de un Producto: pieza, metro, kilo, libra, porción, etc.
 _Avoid_: Medida, presentación, UM
@@ -165,6 +173,22 @@ _Avoid_: Cierre, arqueo, cuadre
 **Ticket de corte**:
 Documento impreso o compartido con el resumen de un Corte de caja.
 _Avoid_: Reporte Z, comprobante de cierre
+
+**Resumen de ventas**:
+Reporte del Dueño con lo vendido en un periodo: Ventas, Devoluciones, Ventas netas y su desglose por método de pago, y aparte lo cobrado en Abonos.
+_Avoid_: Reporte de ventas, cierre del día
+
+**Ventas netas**:
+Lo vendido en un periodo, sin las Ventas anuladas y menos las Devoluciones hechas en ese periodo; incluye lo vendido al Fiado.
+_Avoid_: Ingresos, total vendido
+
+**Ganancia**:
+Ventas netas menos el Costo guardado en cada línea vendida; las líneas sin Costo no entran.
+_Avoid_: Utilidad, margen (para el monto)
+
+**Resumen diario**:
+Notificación que cada Dueño recibe a la hora que elige con las cifras clave del día.
+_Avoid_: Reporte diario, alerta
 
 ### Inventario
 
