@@ -82,6 +82,18 @@ _Avoid_: Transacción, orden, pedido, factura
 Documento no fiscal de una Venta, impreso o compartido (WhatsApp, PDF).
 _Avoid_: Recibo, factura, comprobante
 
+**Anulación**:
+Deshacer una Venta entera porque fue un error o el Cliente se arrepintió al momento; la Venta queda marcada como anulada, no se borra, y todo regresa a Existencias.
+_Avoid_: Cancelación, borrar venta, void
+
+**Devolución**:
+Registro de los Productos de una Venta que el Cliente regresa, total o parcial, con el dinero que se le devuelve; la Venta sigue existiendo.
+_Avoid_: Reembolso, nota de crédito (esa es de la Factura), cambio
+
+**Ticket de devolución**:
+Documento no fiscal de una Devolución, con el número del Ticket original, lo devuelto y cómo se devolvió el dinero.
+_Avoid_: Nota de crédito, recibo de devolución
+
 **Comprobante de pago**:
 Foto o número de referencia que respalda el pago de una Venta (por ejemplo, una transferencia), cuando el Dueño lo pide para ese método de pago.
 _Avoid_: Evidencia, voucher, Ticket
