@@ -218,6 +218,24 @@ _Avoid_: Utilidad, margen (para el monto)
 Notificación que cada Dueño recibe a la hora que elige con las cifras clave del día.
 _Avoid_: Reporte diario, alerta
 
+### Encargos y compras
+
+**Encargo**:
+Lo que un Cliente pide y el Negocio todavía no le entrega, sea un Producto o algo descrito con palabras; se vuelve Venta hasta que el Cliente lo recibe, y su precio puede cambiar hasta entonces.
+_Avoid_: Pedido, orden, apartado, reserva
+
+**Anticipo**:
+Dinero que un Cliente deja por un Encargo antes de recibirlo; el monto lo decide el Negocio cada vez y no cuenta como Venta hasta la entrega.
+_Avoid_: Abono (ese paga Fiado), depósito, enganche, seña
+
+**Lista de compras**:
+Lo que falta comprar, agrupado por proveedor, que junta los Encargos abiertos y los Productos con Existencias bajas; al marcar cada cosa como comprada se escribe el precio pagado y se avisa si cambió.
+_Avoid_: Orden de compra, pedido a proveedor
+
+**Viaje de compras**:
+Ida a la capital a comprar lo de la Lista de compras, con sus gastos (gasolina, comida) registrados aparte del Costo de los Productos.
+_Avoid_: Ruta, gira
+
 ### Inventario
 
 **Existencias**:
