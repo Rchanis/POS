@@ -229,12 +229,20 @@ Dinero que un Cliente deja por un Encargo antes de recibirlo; el monto lo decide
 _Avoid_: Abono (ese paga Fiado), depósito, enganche, seña
 
 **Lista de compras**:
-Lo que falta comprar, agrupado por proveedor, que junta los Encargos abiertos y los Productos con Existencias bajas; al marcar cada cosa como comprada se escribe el precio pagado y se avisa si cambió.
+Lo que falta comprar, agrupado por proveedor, que junta los Encargos abiertos y los Productos con Existencias bajas; se va marcando lo que ya se compró.
 _Avoid_: Orden de compra, pedido a proveedor
 
 **Viaje de compras**:
 Ida a la capital a comprar lo de la Lista de compras, con sus gastos (gasolina, comida) registrados aparte del Costo de los Productos.
 _Avoid_: Ruta, gira
+
+**Revisión de precios**:
+Repaso de lo comprado, normalmente después de comprar, en el que se escribe lo que costó cada cosa, se ve qué cambió y se decide si cambia el precio al Cliente.
+_Avoid_: Verificación, auditoría de precios
+
+**Proveedor**:
+A quien el Negocio le compra; un Producto puede tener varios, y una misma empresa cuenta como dos si se le compra de dos formas (PriceSmart empresas y PriceSmart como socio normal).
+_Avoid_: Distribuidor, vendedor, tienda
 
 ### Inventario
 
