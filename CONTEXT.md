@@ -159,7 +159,7 @@ Pago de un Cliente que reduce su Saldo.
 _Avoid_: Pago parcial, cuota
 
 **Saldo a favor**:
-Saldo negativo de un Cliente, que nace de una anulación o devolución, o de un Abono registrado sin conexión, y que se usa en su próxima compra al Fiado.
+Saldo negativo de un Cliente, que nace de una anulación o devolución, de un Abono registrado sin conexión o del Anticipo de un Encargo cancelado, y que se usa en su próxima compra al Fiado o como Anticipo de otro Encargo.
 _Avoid_: Crédito, anticipo
 
 **Límite de Fiado**:
