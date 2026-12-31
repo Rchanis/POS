@@ -2,7 +2,7 @@
 
 **What to build:** El Usuario anota un Encargo de un Cliente con una o varias cosas, del catálogo o descritas con palabras, con foto o enlace, y lo ve en una lista por estado. Puede cambiarle el precio mientras no se entregue.
 
-**Blocked by:** MVP 24 (Clientes y receptor de la Venta)
+**Blocked by:** 10 (Funciones opcionales por Negocio), MVP 24 (Clientes y receptor de la Venta)
 
 **Status:** ready-for-agent
 

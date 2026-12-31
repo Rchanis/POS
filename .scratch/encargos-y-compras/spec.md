@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Labels: ready-for-agent
-Fuente: conversación con Raul (25/12/2026), `CONTEXT.md`, el spec del MVP en `.scratch/pos-mvp/spec.md` y la demo `prototypes/demo-encargos.html`.
+Fuente: conversación con Raul (25/12/2026 y 31/12/2026), `CONTEXT.md`, el spec del MVP en `.scratch/pos-mvp/spec.md` y la demo `prototypes/demo-encargos.html`.
 
 ## Problem Statement
 
@@ -58,7 +58,26 @@ Un Encargo guarda lo que el Cliente quiere, su precio (que puede cambiar hasta l
 26. Como Cajero, quiero dejar el resto al Fiado si el Cliente tiene "Puede fiar".
 27. Como Dueño, quiero cancelar un Encargo y decidir qué pasa con el Anticipo, y que lo ya comprado pase a Existencias.
 
+### Código del proveedor
+
+28. Como Dueño, quiero guardar el código con el que cada Proveedor conoce un Producto, para encontrarlo rápido.
+29. Como Dueño, quiero ver ese código en la Lista de compras y en la Revisión de precios, para buscarlo en la tienda y en el recibo.
+30. Como Dueño, quiero abrir la página del Proveedor desde el código, para confirmar el precio antes de comprar o de cotizar.
+31. Como Dueño, quiero escribir el código en un Encargo de algo que no es Producto, para no tener que darlo de alta.
+32. Como Dueño, quiero encontrar un Producto escribiendo el Código del proveedor.
+
+### Funciones opcionales
+
+33. Como Dueño de una tienda normal, quiero no ver Encargos, Compras ni Códigos del proveedor, para que el sistema siga sencillo.
+34. Como Dueño, quiero encender solo las que uso, y apagarlas sin perder lo registrado.
+
 ## Implementation Decisions
+
+- **Código del proveedor:** opcional, texto (puede llevar ceros al inicio), uno por cada par Producto y Proveedor. Una línea de Encargo que no es Producto guarda el suyo. No es el código de barras ni sirve para escanear en la caja. Entre PriceSmart empresas y PriceSmart socio se propone el mismo código, y se puede cambiar.
+- **Enlace de búsqueda:** cada Proveedor puede tener una dirección con `{codigo}`, que el Dueño configura; solo se aceptan direcciones https y el código se escapa al armarla. Sin dirección, el código se muestra y se puede copiar.
+- **Confirmar precio es manual:** el sistema abre la página del Proveedor, la persona lee el precio y lo escribe. No se consulta ni se copia la página automáticamente. El precio confirmado guarda su fecha y sirve de costo estimado; no cambia el Costo ni cuenta como último precio pagado.
+- **Funciones opcionales, por Negocio:** Encargos; Compras (Proveedores, Lista de compras, Viaje y Revisión de precios); y Códigos del proveedor, que necesita Compras. Un Negocio nuevo empieza con las tres apagadas. Solo el Dueño las cambia, en la configuración, y bajan a cada Caja con ella.
+- **Apagar una función** la quita de menús, pantallas y avisos y no borra nada; al encenderla vuelve todo. Encargos no se puede apagar con Encargos abiertos ni Compras con un Viaje que tiene cosas compradas. Con Compras apagada, los Encargos siguen funcionando y se marcan "Llegó" uno por uno.
 
 - **Encargo separado de Venta.** No descuenta Existencias, no lleva número de Ticket de Venta ni cuenta en Ventas netas. Cada entrega crea una Venta normal, con sus líneas, que queda enlazada al Encargo.
 - **Estado por línea**, no por Encargo; el del Encargo se deduce. De la demo:
@@ -97,7 +116,7 @@ comprado ─(quitar)─▶ pendiente
 ## Out of Scope
 
 - Órdenes de compra formales, crédito con proveedores y cuentas por pagar.
-- Consultar precios o Existencias de PriceSmart automáticamente.
+- Consultar precios o Existencias de PriceSmart automáticamente; solo se abre su página.
 - Repartir los gastos del Viaje en el Costo de cada Producto.
 - Más de un Viaje abierto a la vez.
 - Que el Cliente haga su Encargo en línea, y mensajes automáticos.

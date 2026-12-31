@@ -42,6 +42,10 @@ _Avoid_: Onboarding, asistente de alta, configuración inicial
 Lista en el inicio del Dueño con lo que se saltó en la Guía de inicio, que se marca sola al completarse.
 _Avoid_: Checklist, pendientes, tareas
 
+**Función opcional**:
+Parte del sistema que el Dueño enciende o apaga para su Negocio (Encargos, Compras, Códigos del proveedor); apagada no aparece en ninguna pantalla, pero no borra nada.
+_Avoid_: Módulo, plan, permiso
+
 **Cliente**:
 Persona que le compra al Negocio; registrarlo es opcional salvo para comprar al Fiado, que además requiere que el Dueño lo habilite.
 _Avoid_: Comprador, consumidor
@@ -243,6 +247,10 @@ _Avoid_: Verificación, auditoría de precios
 **Proveedor**:
 A quien el Negocio le compra; un Producto puede tener varios, y una misma empresa cuenta como dos si se le compra de dos formas (PriceSmart empresas y PriceSmart como socio normal).
 _Avoid_: Distribuidor, vendedor, tienda
+
+**Código del proveedor**:
+Código con el que un Proveedor identifica un Producto en su propio sistema (el número de artículo de PriceSmart); sirve para encontrarlo y confirmar su precio con ese Proveedor, y puede ser distinto en cada uno.
+_Avoid_: Código de barras, SKU, código interno
 
 ### Inventario
 
