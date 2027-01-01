@@ -141,6 +141,15 @@ public abstract class EntradasPruebas(IAlmacen almacen) : IDisposable
             proveedorId = (Guid?)null,
             lineas = Array.Empty<object>(),
         }), HttpStatusCode.BadRequest);
+        await Rechazada("entrada_invalida", await dueno.PostAsJsonAsync("entradas", new
+        {
+            id = Guid.NewGuid(),
+            fecha = "2026-12-28",
+            deQuien = "",
+            nota = "",
+            proveedorId = (Guid?)null,
+            lineas = new object?[] { null },
+        }), HttpStatusCode.BadRequest);
         await Rechazada("fecha_futura", await Registrar(dueno, arroz, 1m, 1m,
             DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd")), HttpStatusCode.BadRequest);
     }

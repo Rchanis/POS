@@ -18,6 +18,9 @@ mixin ApiInventarioFalsa implements ApiInventario {
   /// Si no es nulo, registrar una Entrada se rechaza con este código.
   String? rechazoDeEntrada;
 
+  /// Lo que se espera antes de contestar un cambio.
+  Future<void>? demoraAlGuardar;
+
   @override
   Future<List<Entrada>> entradas(Usuario usuario) async {
     _revisar(usuario);
@@ -31,6 +34,7 @@ mixin ApiInventarioFalsa implements ApiInventario {
     String? proveedorId,
   }) async {
     _revisar(usuario, compras: proveedorId != null);
+    await demoraAlGuardar;
     if (rechazoDeEntrada case final codigo?) throw Rechazo(codigo);
     if (registradas.every((e) => e.id != entrada.id)) {
       registradas.add(
@@ -71,6 +75,7 @@ mixin ApiInventarioFalsa implements ApiInventario {
     Proveedor proveedor,
   ) async {
     _revisar(usuario, compras: true);
+    await demoraAlGuardar;
     return susProveedores = [
       for (final p in susProveedores)
         if (p.id != proveedor.id) p,

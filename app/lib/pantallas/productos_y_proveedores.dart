@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../caja/caja.dart';
 import '../caja/inventario.dart';
 import '../textos/textos.dart';
+import 'compras.dart';
 import 'con_panel.dart';
-import 'errores.dart';
 import 'piezas.dart';
 
 /// Dónde se compra cada Producto: su Proveedor habitual y el último precio en cada uno.
@@ -13,12 +13,12 @@ class ProductosYProveedores extends StatefulWidget {
     super.key,
     required this.caja,
     required this.datos,
-    required this.alCambiar,
+    required this.cambiar,
   });
 
   final Caja caja;
   final DatosDeCompras datos;
-  final ValueChanged<DatosDeCompras> alCambiar;
+  final Cambiar cambiar;
 
   @override
   State<ProductosYProveedores> createState() => _ProductosYProveedoresState();
@@ -26,21 +26,8 @@ class ProductosYProveedores extends StatefulWidget {
 
 class _ProductosYProveedoresState extends State<ProductosYProveedores> {
   String? _id;
-  bool _guardando = false;
 
   Inventario get _inventario => widget.caja.inventario;
-
-  Future<void> _cambiar(Future<DatosDeCompras> Function() cambio) async {
-    setState(() => _guardando = true);
-    try {
-      final datos = await cambio();
-      if (mounted) widget.alCambiar(datos);
-    } on Exception catch (error) {
-      if (mounted) avisarError(context, error);
-    } finally {
-      if (mounted) setState(() => _guardando = false);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,14 +112,13 @@ class _ProductosYProveedoresState extends State<ProductosYProveedores> {
                         )
                       else
                         OutlinedButton(
-                          onPressed: _guardando
-                              ? null
-                              : () => _cambiar(
-                                  () => _inventario.ponerHabitual(
-                                    id,
-                                    p.proveedorId,
-                                  ),
-                                ),
+                          onPressed: () => widget.cambiar(
+                            () => _inventario.ponerHabitual(
+                              widget.datos,
+                              id,
+                              p.proveedorId,
+                            ),
+                          ),
                           child: Text(textos.hacerHabitual),
                         ),
                     ],
@@ -154,12 +140,13 @@ class _ProductosYProveedoresState extends State<ProductosYProveedores> {
                 Text(textos.agregarProveedor, style: estilos.titleSmall),
                 Opciones(
                   opciones: [for (final p in otros) (p.id, p.nombre)],
-                  alElegir: (proveedorId) {
-                    if (_guardando) return;
-                    _cambiar(
-                      () => _inventario.agregarProveedor(id, proveedorId),
-                    );
-                  },
+                  alElegir: (proveedorId) => widget.cambiar(
+                    () => _inventario.agregarProveedor(
+                      widget.datos,
+                      id,
+                      proveedorId,
+                    ),
+                  ),
                 ),
               ],
               if (widget.datos.proveedores.isEmpty)

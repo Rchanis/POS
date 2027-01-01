@@ -5,8 +5,8 @@ import '../caja/caja.dart';
 import '../caja/id.dart';
 import '../caja/inventario.dart';
 import '../textos/textos.dart';
+import 'compras.dart';
 import 'con_panel.dart';
-import 'errores.dart';
 import 'piezas.dart';
 
 /// A quién se le compra, con sus datos y su último precio en cada Producto.
@@ -15,12 +15,12 @@ class Proveedores extends StatefulWidget {
     super.key,
     required this.caja,
     required this.datos,
-    required this.alCambiar,
+    required this.cambiar,
   });
 
   final Caja caja;
   final DatosDeCompras datos;
-  final ValueChanged<DatosDeCompras> alCambiar;
+  final Cambiar cambiar;
 
   @override
   State<Proveedores> createState() => _ProveedoresState();
@@ -31,7 +31,6 @@ class _ProveedoresState extends State<Proveedores> {
   String _nombre = '';
   String _telefono = '';
   String _nota = '';
-  bool _guardando = false;
 
   /// Uno nuevo lleva su id desde que se empieza, para que reintentar no lo duplique.
   void _abrir(Proveedor proveedor) => setState(() {
@@ -42,20 +41,18 @@ class _ProveedoresState extends State<Proveedores> {
   });
 
   Future<void> _guardar() async {
-    setState(() => _guardando = true);
-    try {
-      final datos = await widget.caja.inventario.guardarProveedor(
-        Proveedor(id: _id!, nombre: _nombre, telefono: _telefono, nota: _nota),
-      );
-      if (!mounted) return;
-      avisar(context, Textos.of(context).proveedorGuardado);
-      _id = null;
-      widget.alCambiar(datos);
-    } on Exception catch (error) {
-      if (mounted) avisarError(context, error);
-    } finally {
-      if (mounted) setState(() => _guardando = false);
-    }
+    final proveedor = Proveedor(
+      id: _id!,
+      nombre: _nombre,
+      telefono: _telefono,
+      nota: _nota,
+    );
+    final guardado = await widget.cambiar(
+      () => widget.caja.inventario.guardarProveedor(widget.datos, proveedor),
+    );
+    if (!guardado || !mounted) return;
+    avisar(context, Textos.of(context).proveedorGuardado);
+    setState(() => _id = null);
   }
 
   @override
@@ -134,7 +131,7 @@ class _ProveedoresState extends State<Proveedores> {
               ),
               BotonDePie(
                 texto: textos.guardar,
-                alTocar: _guardando || _nombre.trim() == '' ? null : _guardar,
+                alTocar: _nombre.trim() == '' ? null : _guardar,
               ),
             ],
           ),

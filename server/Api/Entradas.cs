@@ -40,7 +40,7 @@ public class Entradas(Sesion sesion, IRepositorio repositorio, Funciones funcion
 
     public async Task<Entrada> Registrar(EntradaPedida pedida)
     {
-        if (pedida.Lineas.Length == 0 || !pedida.Lineas.All(l => Sirve(l.Cantidad, 3) && Sirve(l.Costo, 2)))
+        if (pedida.Lineas.Length == 0 || !pedida.Lineas.All(l => l is not null && Sirve(l.Cantidad, 3) && Sirve(l.Costo, 2)))
             throw new Rechazo("entrada_invalida", StatusCodes.Status400BadRequest);
         // Una fecha futura por error dejaría fijo el último precio. En Guatemala el día nunca va adelante del UTC.
         if (pedida.Fecha > DateOnly.FromDateTime(DateTime.UtcNow))

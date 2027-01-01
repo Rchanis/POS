@@ -138,9 +138,11 @@ void main() {
     api.encendidas = {Funcion.compras};
     await caja.entrar(dueno);
 
-    await caja.inventario.agregarProveedor('p1', 'pb');
-    await caja.inventario.agregarProveedor('p1', 'ps');
-    final compras = await caja.inventario.ponerHabitual('p1', 'ps');
+    final inventario = caja.inventario;
+    var compras = await inventario.compras();
+    compras = await inventario.agregarProveedor(compras, 'p1', 'pb');
+    compras = await inventario.agregarProveedor(compras, 'p1', 'ps');
+    compras = await inventario.ponerHabitual(compras, 'p1', 'ps');
 
     expect(compras.deProducto('p1').map((p) => p.proveedorId), ['ps', 'pb']);
     expect(compras.deProducto('otro'), isEmpty);

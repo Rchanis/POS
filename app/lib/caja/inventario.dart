@@ -1,4 +1,5 @@
 import 'package:decimal/decimal.dart';
+import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 import 'api_inventario.dart';
@@ -86,7 +87,8 @@ class BorradorDeEntrada {
 }
 
 /// Entradas, Existencias y Proveedores. Todo pide conexión y es solo del Dueño; nada queda en el dispositivo.
-class Inventario {
+/// Avisa cuando empieza y termina de guardar una Entrada.
+class Inventario extends ChangeNotifier {
   Inventario(this._api, this._caja);
 
   final Api _api;
@@ -95,31 +97,51 @@ class Inventario {
   /// La Entrada a medias; sigue aquí al cambiar de pantalla.
   BorradorDeEntrada? borrador;
 
+  bool _guardando = false;
+
+  /// El [borrador] va en camino: no se puede cambiar, aunque se salga de la pantalla y se vuelva.
+  bool get guardando => _guardando;
+
   Usuario get _usuario => _caja.usuario!;
 
   Future<DatosDeEntradas> entradas() async {
     final usuario = _usuario;
-    final conCompras = _caja.encendida(Funcion.compras);
+    DatosDeCompras? compras;
+    if (_caja.encendida(Funcion.compras)) {
+      try {
+        compras = await this.compras();
+      } on Rechazo catch (rechazo) {
+        if (rechazo.codigo != 'funcion_apagada') rethrow;
+        await _caja.sincronizar(); // la apagaron en otro dispositivo
+      }
+    }
     return DatosDeEntradas(await _api.entradas(usuario), {
       for (final e in await _api.existencias(usuario)) e.productoId: e,
-    }, conCompras ? await compras() : null);
+    }, compras);
   }
 
   Future<Entrada> registrar(BorradorDeEntrada borrador) async {
     final conCompras = _caja.encendida(Funcion.compras);
-    final guardada = await _api.registrarEntrada(
-      _usuario,
-      Entrada(
-        id: borrador.id,
-        fecha: borrador.fecha,
-        deQuien: conCompras ? '' : borrador.deQuien,
-        nota: borrador.nota,
-        lineas: [for (final l in borrador.lineas) l.linea!],
-      ),
-      proveedorId: conCompras ? borrador.proveedorId : null,
-    );
-    if (this.borrador == borrador) this.borrador = null;
-    return guardada;
+    _guardando = true;
+    notifyListeners();
+    try {
+      final guardada = await _api.registrarEntrada(
+        _usuario,
+        Entrada(
+          id: borrador.id,
+          fecha: borrador.fecha,
+          deQuien: conCompras ? '' : borrador.deQuien,
+          nota: borrador.nota,
+          lineas: [for (final l in borrador.lineas) l.linea!],
+        ),
+        proveedorId: conCompras ? borrador.proveedorId : null,
+      );
+      if (this.borrador == borrador) this.borrador = null;
+      return guardada;
+    } finally {
+      _guardando = false;
+      notifyListeners();
+    }
   }
 
   Future<DatosDeCompras> compras() async {
@@ -129,26 +151,31 @@ class Inventario {
     return DatosDeCompras(await _api.proveedores(usuario), deProductos);
   }
 
-  Future<DatosDeCompras> guardarProveedor(Proveedor proveedor) async {
-    await _api.guardarProveedor(_usuario, proveedor);
-    return compras();
-  }
+  Future<DatosDeCompras> guardarProveedor(
+    DatosDeCompras datos,
+    Proveedor proveedor,
+  ) async => DatosDeCompras(
+    await _api.guardarProveedor(_usuario, proveedor),
+    datos.deProductos,
+  );
 
   Future<DatosDeCompras> agregarProveedor(
+    DatosDeCompras datos,
     String productoId,
     String proveedorId,
-  ) async {
-    await _api.agregarProveedorDeProducto(_usuario, productoId, proveedorId);
-    return compras();
-  }
+  ) async => DatosDeCompras(
+    datos.proveedores,
+    await _api.agregarProveedorDeProducto(_usuario, productoId, proveedorId),
+  );
 
   Future<DatosDeCompras> ponerHabitual(
+    DatosDeCompras datos,
     String productoId,
     String proveedorId,
-  ) async {
-    await _api.ponerProveedorHabitual(_usuario, productoId, proveedorId);
-    return compras();
-  }
+  ) async => DatosDeCompras(
+    datos.proveedores,
+    await _api.ponerProveedorHabitual(_usuario, productoId, proveedorId),
+  );
 }
 
 final _numero = RegExp(r'^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$');

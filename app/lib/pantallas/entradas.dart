@@ -27,7 +27,6 @@ class _EntradasState extends State<Entradas> {
   late Future<DatosDeEntradas> _datos;
   Entrada? _abierta;
   bool _escribiendo = false;
-  bool _guardando = false;
 
   Inventario get _inventario => widget.caja.inventario;
 
@@ -43,6 +42,19 @@ class _EntradasState extends State<Entradas> {
     super.initState();
     _conCompras = widget.caja.encendida(Funcion.compras);
     _datos = _pedir();
+    _inventario.addListener(_alGuardar);
+  }
+
+  @override
+  void dispose() {
+    _inventario.removeListener(_alGuardar);
+    super.dispose();
+  }
+
+  /// También si se empezó a guardar antes de salir de la pantalla y volver.
+  void _alGuardar() {
+    final guardada = !_inventario.guardando && _inventario.borrador == null;
+    guardada ? _cargar() : setState(() {});
   }
 
   @override
@@ -55,15 +67,14 @@ class _EntradasState extends State<Entradas> {
   }
 
   Future<void> _guardar() async {
-    final borrador = _inventario.borrador!;
-    setState(() => _guardando = true);
     try {
-      final guardada = await _inventario.registrar(borrador);
+      final guardada = await _inventario.registrar(_inventario.borrador!);
       if (!mounted) return;
       avisar(context, Textos.of(context).entradaGuardada);
-      _abierta = guardada;
-      _escribiendo = false;
-      _cargar();
+      setState(() {
+        _abierta = guardada;
+        _escribiendo = false;
+      });
     } on Exception catch (error) {
       if (!mounted) return;
       avisarError(context, error);
@@ -72,8 +83,6 @@ class _EntradasState extends State<Entradas> {
         // Quizá encendieron o apagaron Compras en otro dispositivo.
         await widget.caja.sincronizar();
       }
-    } finally {
-      if (mounted) setState(() => _guardando = false);
     }
   }
 
@@ -84,12 +93,14 @@ class _EntradasState extends State<Entradas> {
 
   @override
   Widget build(BuildContext context) {
+    final guardando = _inventario.guardando;
     final textos = Textos.of(context);
     return Cargado(
       futuro: _datos,
       reintentar: _cargar,
       construir: (datos) => PantallaConPanel(
-        panelAbierto: _escribiendo || _abierta != null,
+        panelAbierto:
+            (_escribiendo && _inventario.borrador != null) || _abierta != null,
         alVolver: () => setState(() {
           _escribiendo = false;
           _abierta = null;
@@ -101,8 +112,8 @@ class _EntradasState extends State<Entradas> {
             caja: widget.caja,
             datos: datos,
             borrador: borrador,
-            alGuardar: _guardando ? null : _guardar,
-            alDescartar: _guardando ? null : _descartar,
+            alGuardar: guardando ? null : _guardar,
+            alDescartar: guardando ? null : _descartar,
           ),
           (_, _, final abierta?) => _detalle(textos, abierta),
           _ => Vacio(textos.entradasPanelVacio),

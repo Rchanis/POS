@@ -60,8 +60,8 @@ class _NuevaEntradaState extends State<NuevaEntrada> {
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final estilos = Theme.of(context).textTheme;
-    return AbsorbPointer(
-      absorbing: widget.alGuardar == null, // ya va en camino: no cambia
+    return Bloqueable(
+      bloqueado: widget.alGuardar == null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

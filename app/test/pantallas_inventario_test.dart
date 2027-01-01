@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos/app.dart';
@@ -247,5 +250,115 @@ void main() {
     expect(find.textContaining('elija al Proveedor'), findsOneWidget);
     expect(find.text('PriceSmart socio'), findsOneWidget);
     expect(find.text('48.50'), findsOneWidget);
+  });
+
+  testWidgets('volver a la Entrada mientras se guarda no deja cambiarla', (
+    tester,
+  ) async {
+    await abrir(tester, dueno, computadora);
+    await tocar(tester, 'Entradas');
+    await tocar(tester, 'Nueva Entrada');
+    await agregarArroz(tester);
+    final respuesta = Completer<void>();
+    api.demoraAlGuardar = respuesta.future;
+    await tocar(tester, 'Guardar Entrada');
+
+    await tocar(tester, 'Inicio');
+    await tocar(tester, 'Entradas');
+    await tocar(tester, 'Seguir con la Entrada');
+    for (final boton in ['Guardar Entrada', 'Descartar']) {
+      final tipo = find.ancestor(
+        of: find.text(boton),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      );
+      expect(tester.widget<ButtonStyleButton>(tipo).onPressed, isNull);
+    }
+    respuesta.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nueva Entrada'), findsOneWidget); // ya no hay borrador
+    expect(find.text('Q582.00'), findsOneWidget); // y está en la lista
+    expect(api.registradas, hasLength(1));
+  });
+
+  testWidgets('mientras se guarda, el teclado no cambia la Entrada', (
+    tester,
+  ) async {
+    await abrir(tester, dueno, computadora);
+    await tocar(tester, 'Entradas');
+    await tocar(tester, 'Nueva Entrada');
+    await agregarArroz(tester);
+    await tester.showKeyboard(campo('Costo c/u'));
+    final respuesta = Completer<void>();
+    api.demoraAlGuardar = respuesta.future;
+    await tocar(tester, 'Guardar Entrada');
+
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+    respuesta.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('mientras se guarda un Proveedor no se abre otra cosa', (
+    tester,
+  ) async {
+    api.encendidas = {Funcion.compras};
+    await abrir(tester, dueno, computadora);
+    await tocar(tester, 'Compras');
+    await tocar(tester, 'Proveedores');
+    await tocar(tester, 'Nuevo Proveedor');
+    await tester.enterText(campo('Nombre'), 'Mayoreo');
+    await tester.pumpAndSettle();
+    final respuesta = Completer<void>();
+    api.demoraAlGuardar = respuesta.future;
+    await tocar(tester, 'Guardar');
+
+    for (final otra in ['PriceSmart socio', 'Productos']) {
+      await tester.tap(find.text(otra), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('Mayoreo'), findsOneWidget);
+    }
+    respuesta.complete();
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Toque un Proveedor para ver sus datos y sus precios.'),
+      findsOneWidget,
+    );
+    await tocar(tester, 'Productos');
+    await tocar(tester, 'Arroz 10 lb');
+    expect(find.text('Mayoreo'), findsOneWidget);
+  });
+
+  testWidgets('si apagan Compras en otro dispositivo, Entradas sigue', (
+    tester,
+  ) async {
+    api.encendidas = {Funcion.compras};
+    await abrir(tester, dueno, computadora);
+    api.encendidas = {};
+
+    await tocar(tester, 'Entradas');
+    await tocar(tester, 'Nueva Entrada');
+
+    expect(campo('¿De quién viene? (opcional)'), findsOneWidget);
+    expect(find.text('Compras'), findsNothing);
+  });
+
+  testWidgets('Tab recorre el panel sin saltar a la lista', (tester) async {
+    api.encendidas = {Funcion.compras};
+    await abrir(tester, dueno, computadora);
+    await tocar(tester, 'Compras');
+    await tocar(tester, 'Proveedores');
+    await tocar(tester, 'Nuevo Proveedor');
+    await tester.tap(campo('Nombre'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+
+    final telefono = find.descendant(
+      of: campo('Teléfono (opcional)'),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(telefono).focusNode.hasFocus, isTrue);
   });
 }

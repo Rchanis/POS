@@ -151,6 +151,20 @@ String nombreDelProducto(Textos textos, Caja caja, String productoId) =>
 void avisar(BuildContext context, String texto) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
 
+/// Mientras se guarda, lo de adentro no se toca ni se escribe.
+class Bloqueable extends StatelessWidget {
+  const Bloqueable({super.key, required this.bloqueado, required this.child});
+
+  final bool bloqueado;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AbsorbPointer(
+    absorbing: bloqueado,
+    child: ExcludeFocus(excluding: bloqueado, child: child),
+  );
+}
+
 /// El último precio en un Proveedor y de qué día es.
 class UltimoPrecio extends StatelessWidget {
   const UltimoPrecio(this.de, {super.key});
