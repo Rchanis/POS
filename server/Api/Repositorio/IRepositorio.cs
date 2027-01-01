@@ -11,7 +11,7 @@ public partial interface IRepositorio
     Task CrearNegocio(Negocio negocio, IReadOnlyList<Usuario> usuarios);
     Task<Negocio?> Negocio(Guid negocioId);
     Task<Usuario?> Usuario(Guid negocioId, Guid usuarioId);
-    /// <summary>Los de todos los Negocios: solo para elegir con cuál entrar en desarrollo.</summary>
+    /// <summary>Los de todos los Negocios, por nombre: solo para elegir con cuál entrar en desarrollo.</summary>
     Task<IReadOnlyList<Usuario>> Usuarios();
 
     /// <summary>Las que el Dueño dejó encendidas, en orden.</summary>

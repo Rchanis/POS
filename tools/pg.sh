@@ -3,12 +3,16 @@
 # Uso: tools/pg.sh [iniciar|parar]. Los datos son inventados: no usar para nada real.
 set -euo pipefail
 PUERTO=54329
-DATOS="${POS_PG_DATOS:-/var/tmp/pos-pg}"
 BIN="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)"
+DATOS="/var/tmp/pos-pg-$(basename "$(dirname "$BIN")")"
 # PostgreSQL no corre como root; en un contenedor se usa el usuario postgres.
 como() { if [ "$(id -u)" = 0 ]; then (cd / && runuser -u postgres -- "$@"); else "$@"; fi; }
 
-if [ "${1:-iniciar}" = parar ]; then como "$BIN/pg_ctl" -D "$DATOS" -m fast stop; exit; fi
+case "${1:-iniciar}" in
+  iniciar) ;;
+  parar) como "$BIN/pg_ctl" -D "$DATOS" -m fast stop; exit ;;
+  *) echo "Uso: tools/pg.sh [iniciar|parar]"; exit 2 ;;
+esac
 if ! como test -f "$DATOS/PG_VERSION"; then
   como "$BIN/initdb" -D "$DATOS" -U pos -A trust -E UTF8 --locale=C.UTF-8 >/dev/null
 fi

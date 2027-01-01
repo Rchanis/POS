@@ -41,7 +41,7 @@ public partial class RepositorioPostgres(NpgsqlDataSource fuente) : IRepositorio
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         return [.. await conexion.QueryAsync<Usuario>(
-            "select negocio_id, id, nombre, rol from usuario order by negocio_id, nombre")];
+            "select negocio_id, id, nombre, rol from usuario order by nombre")];
     }
 
     public async Task<IReadOnlyList<Funcion>> Funciones(Guid negocioId)

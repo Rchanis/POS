@@ -8,8 +8,9 @@ SUDO=""; [ "$(id -u)" = 0 ] || SUDO=sudo
 
 # .NET sale del archivo oficial de Ubuntu; lo demás es para compilar la app en Linux y probar con PostgreSQL.
 faltan=()
-for p in "$DOTNET_PAQUETE" postgresql clang cmake ninja-build pkg-config libgtk-3-dev xz-utils; do
-  dpkg -s "$p" >/dev/null 2>&1 || faltan+=("$p")
+for p in "$DOTNET_PAQUETE" postgresql clang cmake ninja-build pkg-config libgtk-3-dev \
+  ca-certificates curl git unzip xz-utils; do
+  [ "$(dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null)" = installed ] || faltan+=("$p")
 done
 if [ ${#faltan[@]} -gt 0 ]; then
   $SUDO apt-get update -qq
@@ -22,7 +23,7 @@ if [ ! -x "$FLUTTER_DIR/bin/flutter" ]; then
     "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
   echo "$FLUTTER_SHA256  $tmp/flutter.tar.xz" | sha256sum -c --quiet
   tar -xJf "$tmp/flutter.tar.xz" -C "$tmp"
-  $SUDO mv "$tmp/flutter" "$FLUTTER_DIR"
+  $SUDO mv -T "$tmp/flutter" "$FLUTTER_DIR"
 fi
 git config --global --get-all safe.directory | grep -qxF "$FLUTTER_DIR" \
   || git config --global --add safe.directory "$FLUTTER_DIR"

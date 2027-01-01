@@ -41,14 +41,11 @@ class Caja extends ChangeNotifier {
 
   /// La primera vez en este dispositivo pide conexión; después entra con lo guardado.
   Future<void> entrar(Usuario usuario) async {
-    var configuracion = _base.configuracion(usuario.negocioId);
-    if (configuracion == null) {
-      configuracion = await _api.configuracion(usuario);
-      _base.guardarConfiguracion(usuario.negocioId, configuracion);
-    }
+    final guardada = _base.configuracion(usuario.negocioId);
+    final configuracion = guardada ?? await _api.configuracion(usuario);
     _usuario = usuario;
-    _configuracion = configuracion;
-    await sincronizar();
+    _poner(configuracion);
+    if (guardada != null) await sincronizar();
   }
 
   void salir() {
@@ -68,13 +65,19 @@ class Caja extends ChangeNotifier {
       nueva = await _api.configuracion(usuario);
     } on SinConexion {
       // Sigue con la guardada.
+    } on Rechazo {
+      if (bajada == _bajada) salir(); // el servidor ya no lo reconoce
+      return;
     }
     if (bajada != _bajada) return; // ya hay otra más nueva, o salió
     _sinConexion = nueva == null;
-    if (nueva != null) {
-      _configuracion = nueva;
-      _base.guardarConfiguracion(usuario.negocioId, nueva);
-    }
+    nueva == null ? notifyListeners() : _poner(nueva);
+  }
+
+  void _poner(Configuracion configuracion) {
+    _bajada++; // lo que venga en camino ya es viejo
+    _configuracion = configuracion;
+    _base.guardarConfiguracion(_usuario!.negocioId, configuracion);
     notifyListeners();
   }
 
@@ -87,7 +90,15 @@ class Caja extends ChangeNotifier {
     bool encendida,
   ) async {
     final estados = await _api.cambiarFuncion(_usuario!, funcion, encendida);
-    await sincronizar();
+    _poner(
+      Configuracion(
+        negocio: _configuracion!.negocio,
+        funciones: {
+          for (final e in estados)
+            if (e.encendida) e.funcion,
+        },
+      ),
+    );
     return estados;
   }
 }

@@ -4,11 +4,11 @@
 
 **Blocked by:** MVP 04 (Registrar Caja y bajar el catálogo)
 
-**Status:** done
+**Status:** ready-for-agent
 
 - [x] Un Negocio nuevo empieza con las tres apagadas
-- [x] Solo el Dueño las cambia, y bajan a cada Caja con la configuración
-  - Falta MVP 04: todavía no hay Caja registrada, así que baja a cualquier dispositivo donde entre un Usuario del Negocio.
+- [ ] Solo el Dueño las cambia, y bajan a cada Caja con la configuración
+  - Falta MVP 04 (registrar Caja). Lo demás está hecho y probado: solo el Dueño las cambia y bajan a todo dispositivo donde entre un Usuario del Negocio.
 - [x] Códigos del proveedor pide Compras encendida
 - [x] Lo apagado no aparece en menús, pantallas ni avisos, y no borra datos
   - Probado con menús, pantallas y los Códigos guardados. Todavía no hay avisos: cada ticket esconde los suyos con `caja.encendida`.

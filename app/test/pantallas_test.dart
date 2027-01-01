@@ -163,6 +163,21 @@ void main() {
     expect(find.textContaining('hay 1 Encargo abierto'), findsOneWidget);
   });
 
+  testWidgets('si se va la red al cambiar, no muestra un dato viejo', (
+    tester,
+  ) async {
+    await abrir(tester, dueno, celular);
+    await tester.tap(find.text('Configuración'));
+    await tester.pumpAndSettle();
+    api.conectada = false;
+
+    await tester.tap(interruptor('encargos'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Switch), findsNothing);
+    expect(find.text('Reintentar'), findsOneWidget);
+  });
+
   testWidgets('sin conexión, Configuración dice que necesita internet', (
     tester,
   ) async {

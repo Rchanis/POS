@@ -116,7 +116,7 @@ class _MarcoState extends State<Marco> {
           ),
           if (_caja.sinConexion)
             ColoredBox(
-              color: const Color(0xfffff3dc),
+              color: fondoAviso,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
@@ -124,7 +124,7 @@ class _MarcoState extends State<Marco> {
                 ),
                 child: Text(
                   textos.sinConexion,
-                  style: const TextStyle(color: Color(0xff8a4e00)),
+                  style: const TextStyle(color: textoAviso),
                 ),
               ),
             ),

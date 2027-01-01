@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 /// Barra oscura de arriba y de abajo.
 const colorBarra = Color(0xff1d2433);
 
+/// Franja de aviso, como la de sin conexión.
+const fondoAviso = Color(0xfffff3dc);
+const textoAviso = Color(0xff8a4e00);
+
 const _texto = Color(0xff1d2433);
 const _apagado = Color(0xff5e6878);
 const _linea = Color(0xffd9dee6);

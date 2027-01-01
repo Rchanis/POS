@@ -14,7 +14,7 @@ class ApiFalsa implements Api {
   Set<Funcion> encendidas = {};
   Map<Funcion, Motivo> motivos = {};
 
-  /// Si no es nulo, el siguiente cambio de Función se rechaza con este código.
+  /// Si no es nulo, cambiar una Función o bajar la configuración se rechaza con este código.
   String? rechazo;
 
   /// Lo que se espera antes de contestar la configuración.
@@ -34,6 +34,7 @@ class ApiFalsa implements Api {
       funciones: {...encendidas},
     );
     await demora;
+    if (rechazo case final codigo?) throw Rechazo(codigo);
     return respuesta;
   }
 

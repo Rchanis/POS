@@ -21,7 +21,7 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
   bool _guardando = false;
 
   void _cargar() => setState(() {
-    _estados = widget.caja.funciones();
+    _estados = widget.caja.funciones()..ignore(); // lo muestra Cargado
   });
 
   Future<void> _cambiar(Funcion funcion, bool encendida) async {
@@ -35,7 +35,7 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
     } on Exception catch (error) {
       if (!mounted) return;
       avisarError(context, error);
-      if (error is Rechazo) _cargar();
+      _cargar(); // quizá sí se guardó y solo se perdió la respuesta
     } finally {
       if (mounted) setState(() => _guardando = false);
     }

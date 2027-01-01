@@ -15,7 +15,7 @@ public abstract class NegociosPruebas(IAlmacen almacen)
         Assert.Equal(negocio, await _repositorio.Negocio(negocio.Id));
         Assert.Equal(dueno, await _repositorio.Usuario(negocio.Id, dueno.Id));
         Assert.Equal(cajero, await _repositorio.Usuario(negocio.Id, cajero.Id));
-        Assert.Contains(dueno, await _repositorio.Usuarios());
+        Assert.Equal([dueno, cajero], (await _repositorio.Usuarios()).Where(u => u.NegocioId == negocio.Id));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public abstract class NegociosPruebas(IAlmacen almacen)
         var negocio = new Negocio(Guid.NewGuid(), "Tienda Ñandú");
         var dueno = new Usuario(negocio.Id, Guid.NewGuid(), "Ana", Rol.Dueno);
         var cajero = new Usuario(negocio.Id, Guid.NewGuid(), "Luis", Rol.Cajero);
-        await _repositorio.CrearNegocio(negocio, [dueno, cajero]);
+        await _repositorio.CrearNegocio(negocio, [cajero, dueno]);
         return (negocio, dueno, cajero);
     }
 }

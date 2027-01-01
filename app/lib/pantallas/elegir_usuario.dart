@@ -16,7 +16,8 @@ class ElegirUsuario extends StatefulWidget {
 }
 
 class _ElegirUsuarioState extends State<ElegirUsuario> {
-  late Future<List<Usuario>> _usuarios = widget.caja.usuarios();
+  late Future<List<Usuario>> _usuarios = widget.caja.usuarios()
+    ..ignore(); // lo muestra Cargado
 
   Future<void> _entrar(Usuario usuario) async {
     try {
@@ -46,7 +47,8 @@ class _ElegirUsuarioState extends State<ElegirUsuario> {
                 Cargado(
                   futuro: _usuarios,
                   reintentar: () => setState(() {
-                    _usuarios = widget.caja.usuarios();
+                    _usuarios = widget.caja.usuarios()
+                      ..ignore(); // lo muestra Cargado
                   }),
                   construir: (usuarios) => Column(
                     spacing: 8,

@@ -83,6 +83,32 @@ void main() {
     expect(caja.encendida(Funcion.encargos), isFalse);
   });
 
+  test('con lo guardado entra sin esperar a la red', () async {
+    await caja.entrar(dueno);
+    caja.salir();
+    final lenta = Completer<void>();
+    api.demora = lenta.future;
+    Usuario? alAvisar;
+    caja.addListener(() => alAvisar ??= caja.usuario);
+
+    final entrando = caja.entrar(dueno);
+    await pumpEventQueue();
+    expect(alAvisar, dueno);
+
+    lenta.complete();
+    await entrando;
+  });
+
+  test('un cambio aceptado se ve y se guarda aunque se vaya la red', () async {
+    await caja.entrar(dueno);
+    api.demora = Future.error(const SinConexion())..ignore();
+
+    await caja.cambiarFuncion(Funcion.encargos, true);
+
+    expect(caja.encendida(Funcion.encargos), isTrue);
+    expect(base.configuracion('n1')!.funciones, {Funcion.encargos});
+  });
+
   test('una bajada vieja que llega tarde no pisa a la nueva', () async {
     await caja.entrar(dueno);
     final tarde = Completer<void>();
@@ -95,6 +121,15 @@ void main() {
     await vieja;
 
     expect(caja.encendida(Funcion.encargos), isTrue);
+  });
+
+  test('si el servidor ya no reconoce al Usuario, sale', () async {
+    await caja.entrar(dueno);
+    api.rechazo = 'sin_usuario';
+
+    await caja.sincronizar();
+
+    expect(caja.usuario, isNull);
   });
 
   test('salir olvida al Usuario', () async {

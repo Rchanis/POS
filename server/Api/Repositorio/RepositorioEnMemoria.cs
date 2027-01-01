@@ -30,7 +30,7 @@ public partial class RepositorioEnMemoria : IRepositorio
 
     public Task<IReadOnlyList<Usuario>> Usuarios()
     {
-        lock (_candado) return Task.FromResult<IReadOnlyList<Usuario>>([.. _usuarios]);
+        lock (_candado) return Task.FromResult<IReadOnlyList<Usuario>>([.. _usuarios.OrderBy(u => u.Nombre, StringComparer.Ordinal)]);
     }
 
     public Task<IReadOnlyList<Funcion>> Funciones(Guid negocioId)
