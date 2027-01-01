@@ -135,11 +135,13 @@ void main() {
       expect(codigo('0012345'), findsNWidgets(2)); // del Cliente y de la tienda
       expect(codigo('S-007'), findsOneWidget);
 
+      final antes = tester.getSize(codigo('0012345').first);
       await tester.tap(codigo('0012345').first);
       await tester.pump();
 
       expect(copiados, ['0012345']);
       expect(find.textContaining('Copiado'), findsOneWidget);
+      expect(tester.getSize(codigo('0012345').first), antes);
       await tester.pump(const Duration(seconds: 4));
       expect(find.textContaining('Copiado'), findsNothing);
       expect(api.porLaRuta, isEmpty);

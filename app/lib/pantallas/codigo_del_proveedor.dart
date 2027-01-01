@@ -60,38 +60,41 @@ class _CodigoDelProveedorState extends State<CodigoDelProveedor> {
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final colores = Theme.of(context).colorScheme;
-    final copiado = _copiado != null;
+    TextStyle accion(Color color) =>
+        TextStyle(color: color, fontWeight: FontWeight.w600);
     return OutlinedButton(
       onPressed: _copiar,
       style: OutlinedButton.styleFrom(
         foregroundColor: colores.onSurface,
         minimumSize: const Size(44, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       ),
-      child: Text.rich(
-        TextSpan(
-          children: [
+      child: Wrap(
+        spacing: 6,
+        children: [
+          Text.rich(
             TextSpan(
               text: switch (widget.proveedor) {
-                final de? => textos.codigoEn(de.nombre),
-                null => textos.codigo,
+                final de? => '${textos.codigoEn(de.nombre)} ',
+                null => '${textos.codigo} ',
               },
+              children: [
+                TextSpan(
+                  text: widget.codigo,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
             ),
-            const TextSpan(text: ' '),
-            TextSpan(
-              text: widget.codigo,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const TextSpan(text: '  '),
-            TextSpan(
-              text: copiado ? textos.copiado : textos.copiar,
-              style: TextStyle(
-                color: copiado ? colores.tertiary : colores.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+          ),
+          // Guarda el lugar de la palabra más larga, para que al copiar no se mueva la lista.
+          IndexedStack(
+            index: _copiado == null ? 0 : 1,
+            children: [
+              Text(textos.copiar, style: accion(colores.primary)),
+              Text(textos.copiado, style: accion(colores.tertiary)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -216,6 +219,7 @@ class _PonerCodigoState extends State<_PonerCodigo> {
           controlador: _escrito,
           etiqueta: textos.codigo,
           habilitado: !_guardando,
+          enfocar: true,
           alCambiar: () => setState(() {}),
         ),
         if (propuesto != null && escrito == propuesto.codigo)
@@ -238,17 +242,20 @@ class CampoDeCodigo extends StatelessWidget {
     required this.etiqueta,
     required this.alCambiar,
     this.habilitado = true,
+    this.enfocar = false,
   });
 
   final TextEditingController controlador;
   final String etiqueta;
   final VoidCallback alCambiar;
   final bool habilitado;
+  final bool enfocar;
 
   @override
   Widget build(BuildContext context) => TextField(
     controller: controlador,
     enabled: habilitado,
+    autofocus: enfocar,
     maxLength: CodigoEnProveedor.largo,
     autocorrect: false,
     enableSuggestions: false,
