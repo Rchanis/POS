@@ -4,6 +4,8 @@ import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'entregar.dart';
+import 'fiado.dart';
 import 'listos_para_entregar.dart';
 import 'turno.dart';
 
@@ -40,6 +42,8 @@ class Inicio extends StatelessWidget {
         if (caja.encendida(Funcion.encargos)) ...[
           const SizedBox(height: 24),
           ListosParaEntregar(caja: caja, alAbrir: alAbrirEncargo),
+          EncargosPorResolver(caja: caja, alAbrir: alAbrirEncargo),
+          if (caja.usuario!.esDueno) ClientesSobreSuLimite(caja: caja),
         ],
       ],
     );

@@ -255,6 +255,85 @@ void main() {
     expect(anticipo.usuario, 'Luis');
   });
 
+  test('entrega y lee cómo quedaron el Encargo y su Cliente', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '{"encargo":{"id":"e1","clienteId":"c1","nota":null,"anotadoEn":"2027-01-09T15:00:00Z",'
+      '"lineas":[{"id":"l1","productoId":null,"descripcion":"Silla","cantidad":"1","precio":"150.50",'
+      '"enlace":null,"fotoId":null,"costoEstimado":null,"estado":"entregado","cambios":[]}],"anticipos":[],'
+      '"ventas":[{"id":"v1","numero":"C1-0002","usuario":"Luis","vendidaEn":"2027-01-09T16:00:00Z",'
+      '"lineas":[{"id":"l1","descripcion":"Silla","cantidad":"1","precio":"150.50","repetida":false}],'
+      '"pagos":[{"forma":"efectivo","monto":"100.50","recibido":"200","referencia":null,"fotoId":null},'
+      '{"forma":"fiado","monto":"50","recibido":null,"referencia":null,"fotoId":null}],'
+      '"total":"150.50","anticipoUsado":"0","saldoNuevo":"50"}],'
+      '"devueltos":[{"id":"d1","monto":"5","metodo":"efectivo","usuario":"Luis","devueltoEn":"2027-01-09T16:00:00Z"}]},'
+      '"cliente":{"id":"c1","nombre":"Marta","telefono":"5555-0101","puedeFiar":true,"limite":"300",'
+      '"saldo":"50","saldoEn":"2027-01-09T16:00:01Z"}}',
+      (p) => pedido = p,
+    );
+
+    final (encargo, cliente) = await api.entregar(
+      OperacionPendiente(
+        id: 'v1',
+        usuario: cajero,
+        tipo: 'venta',
+        datos: const {'numero': 'C1-0002'},
+      ),
+    );
+
+    expect((pedido.method, pedido.url.path), ('PUT', '/negocios/n1/ventas/v1'));
+    expect(jsonDecode(pedido.body), {'numero': 'C1-0002'});
+    final venta = encargo.ventas.single;
+    expect(
+      (venta.numero, '${venta.total}', '${venta.vuelto}'),
+      ('C1-0002', '150.5', '99.5'),
+    );
+    expect('${encargo.devueltos.single.monto}', '5');
+    expect(
+      (cliente.puedeFiar, '${cliente.limite}', '${cliente.saldo}'),
+      (true, '300', '50'),
+    );
+    expect(cliente.saldoEn, DateTime.utc(2027, 1, 9, 16, 0, 1));
+  });
+
+  test('devuelve un Anticipo y cambia el Fiado por sus rutas', () async {
+    final pedidos = <http.Request>[];
+    final devuelto =
+        await conRespuesta(
+          200,
+          '{"id":"e1","clienteId":"c1","nota":null,"anotadoEn":"2027-01-09T15:00:00Z","lineas":[],'
+          '"anticipos":[],"ventas":[],"devueltos":[]}',
+          pedidos.add,
+        ).devolverAnticipo(
+          OperacionPendiente(
+            id: 'd1',
+            usuario: cajero,
+            tipo: 'devolucion_de_anticipo',
+            datos: const {'monto': '5'},
+          ),
+        );
+    await conRespuesta(
+      200,
+      '{"id":"c1","nombre":"Marta","telefono":"5555-0101","puedeFiar":true,"limite":null,'
+      '"saldo":"0","saldoEn":"2027-01-09T16:00:01Z"}',
+      pedidos.add,
+    ).cambiarFiado(dueno, 'c1', puedeFiar: true);
+    await conRespuesta(
+      200,
+      '{"bloquea":true}',
+      pedidos.add,
+    ).cambiarLimiteBloquea(dueno, true);
+
+    expect(devuelto.id, 'e1');
+    expect(
+      [for (final p in pedidos) (p.url.path, jsonDecode(p.body))].toString(),
+      '[(/negocios/n1/anticipos-devueltos/d1, {monto: 5}), '
+      '(/negocios/n1/clientes/c1/fiado, {puedeFiar: true, limite: null}), '
+      '(/negocios/n1/limite-de-fiado, {bloquea: true})]',
+    );
+  });
+
   test('una foto sube tal cual', () async {
     late http.Request pedido;
     final api = conRespuesta(200, '{"id":"f1"}', (p) => pedido = p);

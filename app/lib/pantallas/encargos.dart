@@ -9,7 +9,9 @@ import '../tema.dart';
 import '../textos/textos.dart';
 import 'anticipos.dart';
 import 'con_panel.dart';
+import 'entregar.dart';
 import 'errores.dart';
+import 'fiado.dart';
 import 'foto.dart';
 import 'hoja.dart';
 import 'llegada.dart';
@@ -249,7 +251,8 @@ class _Detalle extends StatelessWidget {
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final estilos = Theme.of(context).textTheme;
-    final telefono = caja.encargos.cliente(encargo.clienteId)?.telefono;
+    final cliente = caja.encargos.cliente(encargo.clienteId);
+    final telefono = cliente?.telefono;
     return Material(
       type: MaterialType.transparency,
       child: ListView(
@@ -296,10 +299,24 @@ class _Detalle extends StatelessWidget {
                 if (encargo.nota case final nota?)
                   Text(nota, style: estilos.bodyLarge),
                 CuentaDeEncargo(caja: caja, encargo: encargo),
-                if (encargo.enLaTienda.isNotEmpty)
+                if (encargo.enLaTienda.isNotEmpty) ...[
                   OutlinedButton(
                     onPressed: () => avisarQueLlego(context, caja, encargo),
                     child: Text(textos.avisarQueLlego),
+                  ),
+                  BotonDePie(
+                    texto: textos.entregarYCobrar,
+                    alTocar: () => entregarEncargo(context, caja, encargo.id),
+                  ),
+                ],
+                if (caja.usuario!.esDueno && cliente != null)
+                  TextButton(
+                    onPressed: () => abrirHoja<void>(
+                      context,
+                      caja,
+                      FiadoDelCliente(caja: caja, cliente: cliente),
+                    ),
+                    child: Text(textos.fiadoDelCliente),
                   ),
               ],
             ),

@@ -40,6 +40,14 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'encargo_no_subio') => textos.errorEncargoNoSubio,
   Rechazo(codigo: 'encargo_desconocido') => textos.errorEncargoDesconocido,
   Rechazo(codigo: 'numero_repetido') => textos.errorNumeroRepetido,
+  Rechazo(codigo: 'no_ha_llegado') => textos.errorNoHaLlegado,
+  Rechazo(codigo: 'entrega_cambio') => textos.errorEntregaCambio,
+  Rechazo(codigo: 'precio_desconocido') => textos.errorPrecioDesconocido,
+  Rechazo(codigo: 'pago_no_cuadra') => textos.errorPagoNoCuadra,
+  Rechazo(codigo: 'no_puede_fiar') => textos.errorNoPuedeFiar,
+  Rechazo(codigo: 'sobre_el_limite') => textos.errorSobreElLimite,
+  Rechazo(codigo: 'devolucion_de_mas') => textos.errorDevolucionDeMas,
+  Rechazo(codigo: 'sin_efectivo') => textos.errorSinEfectivo,
   _ => textos.errorDesconocido,
 };
 
