@@ -140,6 +140,56 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         Assert.Equal(precio, linea.Precio);
     }
 
+    [Theory]
+    [InlineData(EstadoDeLinea.Pendiente, EstadoDeLinea.Tienda)]
+    [InlineData(EstadoDeLinea.Comprado, EstadoDeLinea.Tienda)]
+    [InlineData(EstadoDeLinea.Tienda, EstadoDeLinea.Tienda)]
+    [InlineData(EstadoDeLinea.Entregado, EstadoDeLinea.Entregado)]
+    [InlineData(EstadoDeLinea.Cancelado, EstadoDeLinea.Cancelado)]
+    public async Task Llego_aparta_solo_esa_linea_si_sigue_abierta(EstadoDeLinea antes, EstadoDeLinea despues)
+    {
+        var n = await Nuevo();
+        var encargo = n.Encargo(Linea("Silla") with { Estado = antes }, Linea("Mesa"));
+        await _repositorio.CrearEncargo(encargo, false);
+
+        Assert.Equal(despues == EstadoDeLinea.Tienda, await _repositorio.MarcarLlego(n.Id, encargo.Id, encargo.Lineas[0].Id));
+
+        Assert.Equal([despues, EstadoDeLinea.Pendiente],
+            Assert.Single(await _repositorio.Encargos(n.Id)).Lineas.Select(l => l.Estado));
+    }
+
+    [Fact]
+    public async Task Llego_no_toca_lo_de_otro_Negocio_ni_una_linea_que_no_existe()
+    {
+        var (n, otro) = (await Nuevo(), await Nuevo());
+        var encargo = n.Encargo(Linea("Silla"));
+        await _repositorio.CrearEncargo(encargo, false);
+
+        Assert.False(await _repositorio.MarcarLlego(otro.Id, encargo.Id, encargo.Lineas[0].Id));
+        Assert.False(await _repositorio.MarcarLlego(n.Id, encargo.Id, Guid.NewGuid()));
+        Assert.False(await _repositorio.MarcarLlego(n.Id, Guid.NewGuid(), encargo.Lineas[0].Id));
+
+        Assert.Equal(EstadoDeLinea.Pendiente, Assert.Single(await _repositorio.Encargos(n.Id)).Lineas[0].Estado);
+    }
+
+    [Fact]
+    public async Task Llego_y_cambios_de_precio_a_la_vez_no_se_pisan()
+    {
+        var n = await Nuevo();
+        var encargo = n.Encargo(Linea("Silla"), Linea("Mesa"));
+        await _repositorio.CrearEncargo(encargo, false);
+
+        var marcas = Enumerable.Range(0, 20).Select(i => Task.Run(() =>
+            _repositorio.MarcarLlego(n.Id, encargo.Id, encargo.Lineas[i % 2].Id))).ToList();
+        var precios = Enumerable.Range(1, 10).Select(i => Task.Run(() =>
+            _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, i, n.Dueno, Hoy))).ToList();
+
+        Assert.All(await Task.WhenAll([.. marcas, .. precios]), Assert.True);
+        var lineas = Assert.Single(await _repositorio.Encargos(n.Id)).Lineas;
+        Assert.All(lineas, l => Assert.Equal(EstadoDeLinea.Tienda, l.Estado));
+        Assert.Equal(10, lineas[0].Cambios.Count);
+    }
+
     [Fact]
     public async Task Con_Encargos_abiertos_no_se_apaga_la_Funcion()
     {

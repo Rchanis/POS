@@ -186,6 +186,23 @@ public partial class RepositorioPostgres
         return true;
     }
 
+    public async Task<bool> MarcarLlego(Guid negocioId, Guid encargoId, Guid lineaId)
+    {
+        await using var conexion = await fuente.OpenConnectionAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        var datos = new { negocioId, encargoId, lineaId };
+        await conexion.ExecuteAsync(
+            "select 1 from encargo where negocio_id = @negocioId and id = @encargoId for update", datos, transaccion);
+        var marcadas = await conexion.ExecuteAsync(
+            """
+            update encargo_linea set estado = 'Tienda'
+            where negocio_id = @negocioId and encargo_id = @encargoId and id = @lineaId
+              and estado not in ('Entregado', 'Cancelado')
+            """, datos, transaccion);
+        await transaccion.CommitAsync();
+        return marcadas > 0;
+    }
+
     public async Task<decimal> PorcentajeSugerido(Guid negocioId)
     {
         await using var conexion = await fuente.OpenConnectionAsync();

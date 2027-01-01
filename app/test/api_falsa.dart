@@ -160,6 +160,34 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
     return nuevo.para(usuario);
   }
 
+  /// Lo que se espera antes de contestar "Llegó".
+  Future<void>? demoraDeLlego;
+
+  /// Cuántas veces llegó a pedirse "Llegó".
+  int llegadas = 0;
+
+  @override
+  Future<Encargo> marcarLlego(
+    Usuario usuario,
+    String encargoId,
+    String lineaId,
+  ) async {
+    _conexion();
+    llegadas++;
+    await demoraDeLlego;
+    final json = anotados.firstWhere((e) => e.id == encargoId).aJson();
+    final linea = (json['lineas'] as List<Map<String, dynamic>>).firstWhere(
+      (l) => l['id'] == lineaId,
+    );
+    if (const ['entregado', 'cancelado'].contains(linea['estado'])) {
+      throw const Rechazo('linea_cerrada');
+    }
+    linea['estado'] = 'tienda';
+    final nuevo = Encargo.deJson(json);
+    anotados = [for (final e in anotados) e.id == encargoId ? nuevo : e];
+    return nuevo.para(usuario);
+  }
+
   @override
   Future<void> subirFoto(Usuario usuario, String id, Uint8List foto) async {
     _conexion();

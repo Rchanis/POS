@@ -1,6 +1,5 @@
 import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../caja/api.dart';
 import '../caja/caja.dart';
@@ -12,6 +11,8 @@ import 'con_panel.dart';
 import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
+import 'llegada.dart';
+import 'mensaje.dart';
 import 'nuevo_encargo.dart';
 import 'piezas.dart';
 
@@ -54,9 +55,7 @@ class _EncargosState extends State<Encargos> {
 
   bool _pasa(Encargo e) => switch (_filtro) {
     _Filtro.abiertos => e.abierto,
-    _Filtro.paraEntregar => e.lineas.any(
-      (l) => l.estado == EstadoDeLinea.tienda,
-    ),
+    _Filtro.paraEntregar => e.enLaTienda.isNotEmpty,
     _Filtro.cerrados => !e.abierto,
   };
 
@@ -69,7 +68,7 @@ class _EncargosState extends State<Encargos> {
     final visibles = [
       for (final e in todos)
         if (_pasa(e) &&
-            paraBuscar('${nombreDelCliente(_caja, e)} ${_cosas(e)}')
+            paraBuscar('${nombreDelCliente(_caja, e)} ${cosas(e.lineas)}')
                 .contains(buscado))
           e,
     ];
@@ -128,7 +127,7 @@ class _EncargosState extends State<Encargos> {
 
   Widget _fila(Textos textos, Encargo encargo) => Fila(
     titulo: nombreDelCliente(_caja, encargo),
-    detalle: _cosas(encargo),
+    detalle: cosas(encargo.lineas),
     elegida: encargo.id == _elegido,
     alTocar: () => setState(() => _elegido = encargo.id),
     derecha: Column(
@@ -152,8 +151,8 @@ String nombreDelCliente(Caja caja, Encargo encargo) =>
     caja.encargos.cliente(encargo.clienteId)?.nombre ??
     '—'; // rechazado porque ese Cliente no existe
 
-String _cosas(Encargo encargo) => [
-  for (final l in encargo.lineas)
+String cosas(Iterable<LineaDeEncargo> lineas) => [
+  for (final l in lineas)
     '${l.cantidad == Decimal.one ? '' : '${cantidad(l.cantidad)} × '}${l.descripcion}',
 ].join(', ');
 
@@ -302,6 +301,11 @@ class _Detalle extends StatelessWidget {
                   ),
                   Text(textos.precioPuedeCambiar, style: estilos.bodyMedium),
                 ],
+                if (encargo.enLaTienda.isNotEmpty)
+                  OutlinedButton(
+                    onPressed: () => avisarQueLlego(context, caja, encargo),
+                    child: Text(textos.avisarQueLlego),
+                  ),
               ],
             ),
           ),
@@ -316,6 +320,12 @@ class _Detalle extends StatelessWidget {
         caja.usuario!.esDueno &&
         linea.estado.abierta &&
         encargo.porSubir == null;
+    // Con Compras encendida llega junto, con el Viaje.
+    final puedeLlegar =
+        !caja.encendida(Funcion.compras) &&
+        encargo.porSubir == null &&
+        linea.estado.abierta &&
+        linea.estado != EstadoDeLinea.tienda;
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -335,47 +345,60 @@ class _Detalle extends StatelessWidget {
               Text(quetzales(linea.total), style: estilos.titleSmall),
             ],
           ),
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: switch (linea.estado) {
-                    EstadoDeLinea.pendiente => _porComprar(textos, caja),
-                    EstadoDeLinea.comprado => _Etiqueta(
-                      textos.estadoComprado,
-                      _Tono.neutro,
-                    ),
-                    EstadoDeLinea.tienda => _Etiqueta(
-                      textos.estadoEnLaTienda,
-                      _Tono.bien,
-                    ),
-                    EstadoDeLinea.entregado => _Etiqueta(
-                      textos.estadoEntregado,
-                      _Tono.neutro,
-                    ),
-                    EstadoDeLinea.cancelado => _Etiqueta(
-                      textos.estadoCancelado,
-                      _Tono.neutro,
-                    ),
-                  },
-                ),
-              ),
-              if (sePuedeCambiar)
-                OutlinedButton(
-                  onPressed: () => abrirHoja<void>(
-                    context,
-                    caja,
-                    _CambiarPrecio(
-                      caja: caja,
-                      encargoId: encargo.id,
-                      linea: linea,
-                    ),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
+              children: [
+                switch (linea.estado) {
+                  EstadoDeLinea.pendiente => _porComprar(textos, caja),
+                  EstadoDeLinea.comprado => _Etiqueta(
+                    textos.estadoComprado,
+                    _Tono.neutro,
                   ),
-                  child: Text(textos.cambiarPrecio),
+                  EstadoDeLinea.tienda => _Etiqueta(
+                    textos.estadoEnLaTienda,
+                    _Tono.bien,
+                  ),
+                  EstadoDeLinea.entregado => _Etiqueta(
+                    textos.estadoEntregado,
+                    _Tono.neutro,
+                  ),
+                  EstadoDeLinea.cancelado => _Etiqueta(
+                    textos.estadoCancelado,
+                    _Tono.neutro,
+                  ),
+                },
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (sePuedeCambiar)
+                      OutlinedButton(
+                        onPressed: () => abrirHoja<void>(
+                          context,
+                          caja,
+                          _CambiarPrecio(
+                            caja: caja,
+                            encargoId: encargo.id,
+                            linea: linea,
+                          ),
+                        ),
+                        child: Text(textos.cambiarPrecio),
+                      ),
+                    if (puedeLlegar)
+                      BotonLlego(
+                        caja: caja,
+                        encargoId: encargo.id,
+                        lineaId: linea.id,
+                      ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
           Text(textos.precioCadaUno(quetzales(linea.precio))),
           if (linea.costoEstimado case final costo?)
@@ -406,18 +429,7 @@ class _Detalle extends StatelessWidget {
   Future<void> _abrir(BuildContext context, String enlace) async {
     final avisos = ScaffoldMessenger.of(context);
     final textos = Textos.of(context);
-    var abierto = false;
-    try {
-      abierto =
-          enlaceValido(enlace) &&
-          await launchUrl(
-            Uri.parse(enlace),
-            mode: LaunchMode.externalApplication,
-          );
-    } on Exception {
-      // Se dice abajo.
-    }
-    if (!abierto) {
+    if (!enlaceValido(enlace) || !await abrirFuera(Uri.parse(enlace))) {
       avisos.showSnackBar(SnackBar(content: Text(textos.noSeAbrioEnlace)));
     }
   }
@@ -503,7 +515,7 @@ class EncargosRechazados extends StatelessWidget {
         if (caja.usuario != null)
           for (final e in caja.encargos.rechazados) ...[
             Text(
-              '${nombreDelCliente(caja, e)}: ${_cosas(e)}',
+              '${nombreDelCliente(caja, e)}: ${cosas(e.lineas)}',
               style: Theme.of(context).textTheme.titleSmall,
             ),
             _Rechazado(caja: caja, encargo: e),

@@ -71,6 +71,11 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
             throw new Rechazo("linea_cerrada");
     }
 
+    public async Task MarcarLlego(Guid encargoId, Guid lineaId)
+    {
+        if (!await repositorio.MarcarLlego(sesion.NegocioId, encargoId, lineaId)) throw new Rechazo("linea_cerrada");
+    }
+
     public Task CambiarPorcentaje(decimal porcentaje)
     {
         Exigir(porcentaje is >= 0 and <= 1000 && decimal.Round(porcentaje, 2) == porcentaje);
@@ -173,6 +178,13 @@ public static class RutasDeEncargos
             await encargos.CambiarPrecio(id, lineaId, nuevo.Precio);
             return await Uno(id, sesion, repositorio);
         }).SoloDueno().Requiere(Funcion.Encargos);
+        // También el Cajero: la respuesta no lleva costos.
+        negocio.MapPut("/encargos/{id:guid}/lineas/{lineaId:guid}/llego", async (
+            Guid id, Guid lineaId, Encargos encargos, Sesion sesion, IRepositorio repositorio) =>
+        {
+            await encargos.MarcarLlego(id, lineaId);
+            return await Uno(id, sesion, repositorio);
+        }).Requiere(Funcion.Encargos);
 
         // Con el porcentaje y el precio se sabría el costo: tampoco lo ve el Cajero.
         // Sin .Requiere: es un dato del Negocio y cambiarlo no toca ningún Encargo.

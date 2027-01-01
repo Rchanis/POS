@@ -90,6 +90,19 @@ class ApiHttp with ApiInventarioHttp implements Api {
   );
 
   @override
+  Future<Encargo> marcarLlego(
+    Usuario usuario,
+    String encargoId,
+    String lineaId,
+  ) async => Encargo.deJson(
+    await delNegocio(
+      usuario,
+      'PUT',
+      'encargos/$encargoId/lineas/$lineaId/llego',
+    ) as Map<String, dynamic>,
+  );
+
+  @override
   Future<void> subirFoto(Usuario usuario, String id, Uint8List foto) =>
       delNegocio(usuario, 'PUT', 'fotos/$id', foto);
 
