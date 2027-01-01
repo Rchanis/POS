@@ -58,6 +58,7 @@ public partial class RepositorioEnMemoria
                 return Task.FromResult<string?>(null);
             if (!_encargos.TryGetValue(llave, out var encargo)) return Task.FromResult<string?>("encargo_desconocido");
             if (soloSiCabe && anticipo.Monto > encargo.Falta) return Task.FromResult<string?>("anticipo_de_mas");
+            if (soloSiCabe) anticipo = anticipo with { Total = encargo.PorEntregar, Dejado = encargo.Dejado + anticipo.Monto };
             if (!_documentos.Add((anticipo.NegocioId, anticipo.Numero))) return Task.FromResult<string?>("numero_repetido");
             var usuario = _usuarios.Find(u => u.NegocioId == anticipo.NegocioId && u.Id == anticipo.RecibidoPor)!;
             _encargos[llave] = encargo with

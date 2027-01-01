@@ -127,14 +127,16 @@ class ColaDeCaja {
   /// Primero se guarda en el dispositivo, para no perderla si la app se cierra. Con conexión sube sus
   /// [fotos] y va por su [ruta], que puede lanzar [Rechazo]; sin ella, o si espera a otra, queda en la cola.
   ///
-  /// [deshacer] es para lo que ya cambió algo en la Caja (un número, el Turno): lo regresa junto con sacarla de la
-  /// cola. Si no se puede, o quien la hizo ya salió, no lanza: sigue en la cola y sube como algo ya hecho.
+  /// [deshacer] es para lo que ya cambió algo en la Caja (un número, el Turno): con el código del rechazo, lo regresa
+  /// junto con sacarla de la cola. Si no se puede, o quien la hizo ya salió, no lanza: sigue en la cola y sube como
+  /// algo ya hecho.
   Future<void> hacer(
     OperacionPendiente op, {
     Map<String, Uint8List> fotos = const {},
     Future<void> Function()? ruta,
-    bool Function()? deshacer,
+    bool Function(String codigo)? deshacer,
   }) async {
+    final entrada = _caja.entrada;
     _base.encolar(op, fotos);
     if (ruta != null &&
         !_caja.sinConexion &&
@@ -151,13 +153,20 @@ class ColaDeCaja {
         // Quizá sí llegó y se perdió la respuesta: sigue en la cola con el mismo id.
       } on Rechazo catch (r) {
         // Si quien la hizo ya salió no lo vería en su pantalla: queda a la vista en la cola.
-        final seQuita = _caja.usuario == op.usuario && !laEsperan(op.id);
+        final seQuita =
+            _caja.usuario == op.usuario &&
+            _caja.entrada == entrada &&
+            !laEsperan(op.id);
         if (deshacer == null) {
           seQuita ? _base.quitar(op.id) : _base.rechazar(op.id, r.codigo);
           rethrow;
         }
         final deshecha = _base.juntos(() {
-          if (!seQuita || !deshacer()) return false;
+          // Si ya no está, otra ventana de la app la subió.
+          final sigue = _base
+              .cola(op.usuario.negocioId)
+              .any((otra) => otra.id == op.id);
+          if (!seQuita || !sigue || !deshacer(r.codigo)) return false;
           _base.quitar(op.id);
           return true;
         });

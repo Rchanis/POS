@@ -80,8 +80,12 @@ public abstract class AnticiposPruebas(IAlmacen almacen)
         Assert.Null(await _repositorio.CrearAnticipo(anticipo with { Monto = 9999m }, soloSiCabe: true));
 
         var leido = Assert.Single(await _repositorio.Encargos(n.Id));
-        Assert.Equal(anticipo with { Usuario = "Ana" }, Assert.Single(leido.Anticipos));
-        Assert.Equal((3240m, 1770m, 0m), (leido.PorEntregar, leido.Falta, leido.Sobra));
+        // El total y lo dejado son los que el servidor ve al recibirlo, no los que traía la Caja.
+        Assert.Equal(anticipo with { Usuario = "Ana", Total = 3240m, Dejado = 1470m }, Assert.Single(leido.Anticipos));
+        Assert.Null(await _repositorio.CrearAnticipo(n.Anticipo(encargo, turno, 2, 70m), soloSiCabe: true));
+        leido = Assert.Single(await _repositorio.Encargos(n.Id));
+        Assert.Equal((3240m, 1540m), leido.Anticipos.Where(a => a.Monto == 70m).Select(a => (a.Total, a.Dejado)).Single());
+        Assert.Equal((3240m, 1700m, 0m), (leido.PorEntregar, leido.Falta, leido.Sobra));
     }
 
     [Fact]

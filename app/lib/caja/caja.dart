@@ -41,6 +41,9 @@ class Caja extends ChangeNotifier {
   int _entrada = 0;
 
   Usuario? get usuario => _usuario;
+
+  /// Cambia cada vez que alguien entra, aunque sea la misma persona.
+  int get entrada => _entrada;
   Configuracion? get configuracion => _configuracion;
 
   /// El catálogo, por nombre; sin conexión, el último que bajó.

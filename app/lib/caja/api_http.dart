@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show IOException;
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
@@ -206,19 +207,21 @@ class ApiHttp with ApiInventarioHttp implements Api {
     String ruta, [
     Usuario? usuario,
     Object? cuerpo,
-  ]) async => jsonDecode(
-    utf8.decode(
-      await _enviar(
-        metodo,
-        ruta,
-        usuario: usuario,
-        cuerpo: cuerpo,
-        espera: cuerpo is Uint8List
-            ? _esperaDeFoto
-            : const Duration(seconds: 10),
-      ),
-    ),
-  );
+  ]) async {
+    final respuesta = await _enviar(
+      metodo,
+      ruta,
+      usuario: usuario,
+      cuerpo: cuerpo,
+      espera: cuerpo is Uint8List ? _esperaDeFoto : const Duration(seconds: 10),
+    );
+    try {
+      return jsonDecode(utf8.decode(respuesta));
+    } on FormatException {
+      // No contestó el servidor sino la red, como un wifi que pide entrar.
+      throw const SinConexion();
+    }
+  }
 
   /// Un [Uint8List] va tal cual; lo demás, como JSON.
   Future<Uint8List> _enviar(
@@ -246,6 +249,8 @@ class ApiHttp with ApiInventarioHttp implements Api {
           .timeout(espera);
     } on http.ClientException {
       throw const SinConexion();
+    } on IOException {
+      throw const SinConexion(); // la conexión segura no se pudo abrir
     } on TimeoutException {
       throw const SinConexion();
     }

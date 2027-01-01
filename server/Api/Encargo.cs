@@ -32,7 +32,7 @@ public record Encargo(
     /// <summary>Lo que el Cliente dejó de más: bajó el precio, o dos Cajas recibieron Anticipos sin conexión.</summary>
     public decimal Sobra => Math.Max(0, Dejado - PorEntregar);
 
-    private decimal Dejado => Anticipos.Sum(a => a.Monto);
+    public decimal Dejado => Anticipos.Sum(a => a.Monto);
 }
 
 /// <summary>

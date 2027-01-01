@@ -301,7 +301,19 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
     if (Anticipo.deLaCola(anticipo).monto > encargo.falta) {
       throw const Rechazo('anticipo_de_mas');
     }
-    if (_guardarAnticipo(anticipo) case final codigo?) throw Rechazo(codigo);
+    final conLoDelServidor = OperacionPendiente(
+      id: anticipo.id,
+      usuario: anticipo.usuario,
+      tipo: anticipo.tipo,
+      datos: {
+        ...anticipo.datos,
+        'total': '${encargo.totalPorEntregar}',
+        'dejado': '${encargo.dejado + Anticipo.deLaCola(anticipo).monto}',
+      },
+    );
+    if (_guardarAnticipo(conLoDelServidor) case final codigo?) {
+      throw Rechazo(codigo);
+    }
     _responder();
     return anotados
         .firstWhere((e) => e.id == encargo.id)

@@ -111,7 +111,8 @@ public abstract class AnticiposPruebas(IAlmacen almacen) : IDisposable
         var id = Guid.NewGuid();
         Assert.Null(await Cola(t.Cajero, id, "anticipo", anticipo));
         // Otro Corte del mismo Turno no lo edita.
-        Assert.Null(await Cola(t.Dueno, Guid.NewGuid(), "corte", Con(cortar, "contado", "300.50")));
+        Assert.Equal("turno_cerrado",
+            await Cola(t.Dueno, Guid.NewGuid(), "corte", Con(cortar, "contado", "300.50")));
 
         var leido = (await _servidor.Repositorio.Turno(t.Id, turno))!;
         Assert.Equal((200.50m, 300.50m, 288m), (leido.FondoInicial, leido.Corte!.Esperado, leido.Corte.Contado));

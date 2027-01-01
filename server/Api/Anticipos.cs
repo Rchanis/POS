@@ -32,6 +32,10 @@ public class Anticipos(Sesion sesion, IRepositorio repositorio)
         if (!await repositorio.Cortar(sesion.NegocioId, datos.TurnoId,
                 new(sesion.Usuario.Id, NoFutura(datos.CortadoEn), datos.Esperado, datos.Contado)))
             throw new Rechazo("turno_desconocido");
+        // Repetirlo no cambia nada; otro conteo tampoco, pero se dice: un Corte no se edita ni se pierde callado.
+        if (await repositorio.Turno(sesion.NegocioId, datos.TurnoId) is { Corte: { } corte }
+            && (corte.Contado, corte.Esperado) != (datos.Contado, datos.Esperado))
+            throw new Rechazo("turno_cerrado");
     }
 
     /// <summary>

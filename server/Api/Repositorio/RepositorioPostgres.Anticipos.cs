@@ -106,6 +106,7 @@ public partial class RepositorioPostgres
         var encargo = (await LeerEncargos(conexion, transaccion, anticipo.NegocioId, anticipo.EncargoId)).SingleOrDefault();
         if (encargo is null) return "encargo_desconocido";
         if (soloSiCabe && anticipo.Monto > encargo.Falta) return "anticipo_de_mas";
+        if (soloSiCabe) anticipo = anticipo with { Total = encargo.PorEntregar, Dejado = encargo.Dejado + anticipo.Monto };
         if (await conexion.ExecuteAsync(
                 "insert into documento (negocio_id, numero, id) values (@NegocioId, @Numero, @Id) on conflict do nothing",
                 anticipo, transaccion) == 0) return "numero_repetido";

@@ -294,6 +294,88 @@ void main() {
       expect(leido().sobra, d('400'));
     });
 
+    test('tampoco si salió y volvió a entrar mientras se guardaba', () async {
+      await lista();
+      api.anotados = [encargo('e1', precio: '100')];
+      final lenta = Completer<void>();
+      api.demoraDeAnticipo = lenta.future;
+      final guardando = recibir('500');
+      await pumpEventQueue();
+      caja.salir();
+      await caja.entrar(cajero);
+      lenta.complete();
+      await guardando;
+      await caja.sincronizar();
+
+      expect(caja.turnos.abierto!.anticipos.single.monto, d('500'));
+      expect(leido().sobra, d('400'));
+    });
+
+    test('ni si otra ventana de la app ya lo subió', () async {
+      await lista();
+      api.anotados = [encargo('e1', precio: '100')];
+      final lenta = Completer<void>();
+      api.demoraDeAnticipo = lenta.future;
+      final guardando = recibir('500');
+      await pumpEventQueue();
+      final otra = Caja(api: api, base: base);
+      await otra.entrar(cajero); // sube la cola
+      expect(base.cola('n1'), isEmpty);
+      lenta.complete();
+      await guardando;
+
+      expect(caja.turnos.abierto!.anticipos.single.numero, 'C1-0001');
+      expect((caja.turnos.registrada!.numero), 'C1-0001');
+    });
+
+    test('el documento cuenta lo que otra Caja ya recibió', () async {
+      await lista();
+      api.anotados = [
+        encargo('e1').conAnticipos([
+          Anticipo(
+            id: 'otro',
+            numero: 'C2-0001',
+            monto: d('300'),
+            metodo: MetodoDePago.efectivo,
+            usuario: 'Ana',
+            recibidoEn: DateTime.utc(2027, 1, 9),
+            total: d('1000'),
+            dejado: d('300'),
+          ),
+        ]),
+      ];
+
+      final anticipo = await recibir('200');
+
+      expect((anticipo.total, anticipo.dejado), (d('1000'), d('500')));
+      expect(leido().falta, d('500'));
+    });
+
+    test('un número que el servidor ya tiene no se vuelve a dar', () async {
+      await lista();
+      api.anotados = [
+        encargo('e1'),
+        encargo('e2').conAnticipos([
+          Anticipo(
+            id: 'otro',
+            numero: 'C1-0001',
+            monto: d('1'),
+            metodo: MetodoDePago.efectivo,
+            usuario: 'Ana',
+            recibidoEn: DateTime.utc(2027, 1, 9),
+            total: d('1000'),
+            dejado: d('1'),
+          ),
+        ]),
+      ];
+
+      await recibir('200');
+      expect(caja.turnos.fallidas.single.rechazo, 'numero_repetido');
+
+      expect((await recibir('50')).numero, 'C1-0002');
+      expect(caja.cola.de('anticipo'), hasLength(1));
+    });
+
     test('dos Cajas sin conexión: las dos quedan y se ve lo de más', () async {
       await lista();
       final otraBase = BaseLocalSqlite.enMemoria();

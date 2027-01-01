@@ -146,10 +146,16 @@ class TurnosDeCaja {
       op,
       fotos: fotos,
       ruta: () async {
-        _caja.encargos.recordar(usuario, await _api.recibirAnticipo(op));
+        final encargo = await _api.recibirAnticipo(op);
+        // El servidor sabe de lo que otra Caja recibió: el documento lleva su total y lo dejado.
+        anticipo = encargo.anticipos.firstWhere((a) => a.id == op.id);
+        _caja.encargos.recordar(usuario, encargo);
         _caja.encargos.recordarAnticipo(op);
       },
-      deshacer: () => _deshacer(op.usuario.negocioId, anticipo),
+      // Con un número repetido no: se volvería a dar el mismo. Queda a la vista entre lo que no subió.
+      deshacer: (codigo) =>
+          codigo != 'numero_repetido' &&
+          _deshacer(op.usuario.negocioId, anticipo),
     );
     return anticipo;
   }

@@ -15,7 +15,8 @@ public partial interface IRepositorio
 
     /// <summary>
     /// "encargo_desconocido", "numero_repetido" o, con <paramref name="soloSiCabe"/>, "anticipo_de_mas" cuando pasa de lo
-    /// que falta; se revisa con el Encargo bloqueado. Repetir el id no cambia nada.
+    /// que falta; se revisa con el Encargo bloqueado, y su total y lo dejado son los de ese momento. Repetir el id no
+    /// cambia nada.
     /// </summary>
     Task<string?> CrearAnticipo(Anticipo anticipo, bool soloSiCabe);
 

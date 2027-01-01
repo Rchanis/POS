@@ -385,7 +385,7 @@ void main() {
       ('Total del Encargo', 'Q3,240.00'),
       ('Anticipos anteriores', 'Q100.50'),
       ('Este Anticipo', 'Q1,470.00'),
-      ('Forma de pago', 'Transferencia'),
+      ('Método de pago', 'Transferencia'),
       ('Número de referencia', 'A-77'),
       ('Falta', 'Q1,669.50'),
     ]);

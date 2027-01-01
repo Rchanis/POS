@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../caja/anticipo.dart';
@@ -175,19 +174,6 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
     }
   }
 
-  Future<void> _tomarFoto(ImageSource origen) async {
-    try {
-      final foto = await pedirFoto(origen);
-      if (foto == null) return;
-      revisarFoto(foto);
-      if (mounted) setState(() => _foto = foto);
-    } on Exception catch (error) {
-      if (mounted) {
-        setState(() => _error = textoDeError(Textos.of(context), error));
-      }
-    }
-  }
-
   void _poner(Decimal monto) => setState(() => _monto.text = '$monto');
 
   @override
@@ -287,30 +273,10 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
         counterText: '',
       ),
     ),
-    if (_foto case final foto?) FotoEnPantalla(foto),
-    Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (_foto != null)
-          OutlinedButton(
-            onPressed: () => setState(() => _foto = null),
-            child: Text(textos.quitarFoto),
-          )
-        else ...[
-          if (hayCamara)
-            OutlinedButton.icon(
-              onPressed: () => _tomarFoto(ImageSource.camera),
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(textos.tomarFoto),
-            ),
-          OutlinedButton.icon(
-            onPressed: () => _tomarFoto(ImageSource.gallery),
-            icon: const Icon(Icons.image_outlined),
-            label: Text(textos.elegirFoto),
-          ),
-        ],
-      ],
+    ElegirFoto(
+      foto: _foto,
+      alCambiar: (foto) => setState(() => _foto = foto),
+      alFallar: (error) => setState(() => _error = textoDeError(textos, error)),
     ),
   ];
 }

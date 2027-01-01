@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show HandshakeException;
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
@@ -345,6 +346,18 @@ void main() {
         throwsA(allOf(isA<SinConexion>(), isNot(isA<FallaDelServidor>()))),
       );
     }
+  });
+
+  test('si contesta la red y no el servidor, es sin conexión', () {
+    expect(
+      conRespuesta(200, '<html>Entre al wifi</html>').usuarios(),
+      throwsA(isA<SinConexion>()),
+    );
+    final sinSeguridad = ApiHttp(
+      Uri.parse('https://127.0.0.1:5080'),
+      cliente: MockClient((_) async => throw const HandshakeException()),
+    );
+    expect(sinSeguridad.usuarios(), throwsA(isA<SinConexion>()));
   });
 
   test('un 500 es una falla del servidor con ese pedido', () {
