@@ -1,6 +1,8 @@
 import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 
+import 'api_inventario_falsa.dart';
+
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
 const cajero = Usuario(
   negocioId: 'n1',
@@ -10,8 +12,10 @@ const cajero = Usuario(
 );
 
 /// La API en memoria. Con [conectada] en falso, todo falla como sin internet.
-class ApiFalsa implements Api {
+class ApiFalsa with ApiInventarioFalsa implements Api {
+  @override
   bool conectada = true;
+  @override
   Set<Funcion> encendidas = {};
   Map<Funcion, Motivo> motivos = {};
   List<Producto> catalogo = [

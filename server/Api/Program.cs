@@ -27,6 +27,8 @@ else
 builder.Services.AddScoped<Sesion>();
 builder.Services.AddScoped<Funciones>();
 builder.Services.AddScoped<Cola>();
+builder.Services.AddScoped<Proveedores>();
+builder.Services.AddScoped<Entradas>();
 
 var app = builder.Build();
 
@@ -50,6 +52,8 @@ negocio.MapPut("/funciones", async (CambioDeFuncion cambio, Sesion sesion, Funci
 negocio.MapGet("/productos", async (Sesion sesion, IRepositorio repositorio) =>
     (await repositorio.Productos(sesion.NegocioId)).Select(p => new { p.Id, p.Nombre, p.Precio }));
 negocio.MapPost("/cola", (OperacionSubida[] operaciones, Cola cola) => cola.Subir(operaciones));
+negocio.MapProveedores();
+negocio.MapEntradas();
 
 app.Run();
 

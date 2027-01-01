@@ -4,8 +4,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'api_inventario_http.dart';
 
-class ApiHttp implements Api {
+class ApiHttp with ApiInventarioHttp implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
 
@@ -21,19 +22,19 @@ class ApiHttp implements Api {
   @override
   Future<Configuracion> configuracion(Usuario usuario) async =>
       Configuracion.deJson(
-        await _delNegocio(usuario, 'GET', 'configuracion')
+        await delNegocio(usuario, 'GET', 'configuracion')
             as Map<String, dynamic>,
       );
 
   @override
   Future<List<Producto>> productos(Usuario usuario) async => [
-    for (final p in await _delNegocio(usuario, 'GET', 'productos') as List)
+    for (final p in await delNegocio(usuario, 'GET', 'productos') as List)
       Producto.deJson(p as Map<String, dynamic>),
   ];
 
   @override
   Future<List<EstadoFuncion>> funciones(Usuario usuario) async =>
-      _estados(await _delNegocio(usuario, 'GET', 'funciones'));
+      _estados(await delNegocio(usuario, 'GET', 'funciones'));
 
   @override
   Future<List<EstadoFuncion>> cambiarFuncion(
@@ -41,7 +42,7 @@ class ApiHttp implements Api {
     Funcion funcion,
     bool encendida,
   ) async => _estados(
-    await _delNegocio(usuario, 'PUT', 'funciones', {
+    await delNegocio(usuario, 'PUT', 'funciones', {
       'funcion': funcion.name,
       'encendida': encendida,
     }),
@@ -52,7 +53,8 @@ class ApiHttp implements Api {
       EstadoFuncion.deJson(e as Map<String, dynamic>),
   ];
 
-  Future<Object?> _delNegocio(
+  @override
+  Future<Object?> delNegocio(
     Usuario usuario,
     String metodo,
     String ruta, [

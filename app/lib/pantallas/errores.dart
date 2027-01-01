@@ -10,6 +10,8 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'funcion_apagada') => textos.errorFuncionApagada,
   Rechazo(codigo: 'necesita_compras') => textos.necesitaCompras,
   Rechazo(codigo: 'no_se_puede_apagar') => textos.motivoDesconocido,
+  Rechazo(codigo: 'entrada_ya_guardada') => textos.errorEntradaYaGuardada,
+  Rechazo(codigo: 'elija_proveedor') => textos.errorElijaProveedor,
   _ => textos.errorDesconocido,
 };
 

@@ -1,0 +1,166 @@
+import 'package:decimal/decimal.dart';
+
+import 'api.dart';
+import 'api_inventario.dart';
+import 'caja.dart';
+import 'id.dart';
+
+/// Lo que se sabe de los Proveedores de un Negocio.
+class DatosDeCompras {
+  const DatosDeCompras(this.proveedores, this.deProductos);
+
+  /// Por nombre.
+  final List<Proveedor> proveedores;
+  final List<ProveedorDeProducto> deProductos;
+
+  Proveedor proveedor(String id) => proveedores.firstWhere((p) => p.id == id);
+
+  /// El habitual primero y los demás por nombre.
+  List<ProveedorDeProducto> deProducto(String productoId) {
+    final suyos = {
+      for (final p in deProductos)
+        if (p.productoId == productoId) p.proveedorId: p,
+    };
+    final porNombre = [for (final p in proveedores) ?suyos[p.id]];
+    return [
+      ...porNombre.where((p) => p.habitual),
+      ...porNombre.where((p) => !p.habitual),
+    ];
+  }
+}
+
+class DatosDeEntradas {
+  const DatosDeEntradas(this.entradas, this.existencias, this.compras);
+
+  /// Las más nuevas primero.
+  final List<Entrada> entradas;
+
+  /// Por id de Producto.
+  final Map<String, Existencias> existencias;
+
+  /// Nulo con Compras apagada.
+  final DatosDeCompras? compras;
+}
+
+/// Una línea mientras se escribe.
+class LineaDeBorrador {
+  LineaDeBorrador(this.producto);
+
+  final Producto producto;
+  String cantidad = '';
+  String costo = '';
+
+  LineaDeEntrada? get linea {
+    final (cantidad, costo) = (
+      leerNumero(this.cantidad, 3),
+      leerNumero(this.costo, 2),
+    );
+    return cantidad == null || costo == null
+        ? null
+        : LineaDeEntrada(
+            productoId: producto.id,
+            cantidad: cantidad,
+            costo: costo,
+          );
+  }
+}
+
+/// Una Entrada mientras se escribe. Conserva su id, para que reintentar no la duplique.
+class BorradorDeEntrada {
+  final String id = nuevoId();
+  DateTime fecha = DateTime.now();
+
+  /// Cuenta con Compras encendida.
+  String? proveedorId;
+
+  /// Cuenta con Compras apagada.
+  String deQuien = '';
+  String nota = '';
+  final List<LineaDeBorrador> lineas = [];
+
+  bool get completo =>
+      lineas.isNotEmpty && lineas.every((l) => l.linea != null);
+
+  Decimal get total =>
+      lineas.fold(Decimal.zero, (t, l) => t + (l.linea?.total ?? Decimal.zero));
+}
+
+/// Entradas, Existencias y Proveedores. Todo pide conexión y es solo del Dueño; nada queda en el dispositivo.
+class Inventario {
+  Inventario(this._api, this._caja);
+
+  final Api _api;
+  final Caja _caja;
+
+  /// La Entrada a medias; sigue aquí al cambiar de pantalla.
+  BorradorDeEntrada? borrador;
+
+  Usuario get _usuario => _caja.usuario!;
+
+  Future<DatosDeEntradas> entradas() async {
+    final usuario = _usuario;
+    final conCompras = _caja.encendida(Funcion.compras);
+    return DatosDeEntradas(await _api.entradas(usuario), {
+      for (final e in await _api.existencias(usuario)) e.productoId: e,
+    }, conCompras ? await compras() : null);
+  }
+
+  Future<Entrada> registrar(BorradorDeEntrada borrador) async {
+    final conCompras = _caja.encendida(Funcion.compras);
+    final guardada = await _api.registrarEntrada(
+      _usuario,
+      Entrada(
+        id: borrador.id,
+        fecha: borrador.fecha,
+        deQuien: conCompras ? '' : borrador.deQuien,
+        nota: borrador.nota,
+        lineas: [for (final l in borrador.lineas) l.linea!],
+      ),
+      proveedorId: conCompras ? borrador.proveedorId : null,
+    );
+    if (this.borrador == borrador) this.borrador = null;
+    return guardada;
+  }
+
+  Future<DatosDeCompras> compras() async {
+    final usuario = _usuario;
+    // En este orden: lo que se agregue entre las dos no nombra a un Proveedor que falte.
+    final deProductos = await _api.proveedoresDeProductos(usuario);
+    return DatosDeCompras(await _api.proveedores(usuario), deProductos);
+  }
+
+  Future<DatosDeCompras> guardarProveedor(Proveedor proveedor) async {
+    await _api.guardarProveedor(_usuario, proveedor);
+    return compras();
+  }
+
+  Future<DatosDeCompras> agregarProveedor(
+    String productoId,
+    String proveedorId,
+  ) async {
+    await _api.agregarProveedorDeProducto(_usuario, productoId, proveedorId);
+    return compras();
+  }
+
+  Future<DatosDeCompras> ponerHabitual(
+    String productoId,
+    String proveedorId,
+  ) async {
+    await _api.ponerProveedorHabitual(_usuario, productoId, proveedorId);
+    return compras();
+  }
+}
+
+final _numero = RegExp(r'^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$');
+final _maximo = Decimal.fromInt(1000000000);
+
+/// Lo que se escribió, o nulo si no es un número mayor que cero con esos [decimales] a lo más.
+/// La coma solo separa miles: "12,5" no se adivina.
+Decimal? leerNumero(String texto, int decimales) {
+  final limpio = texto.trim();
+  if (!_numero.hasMatch(limpio)) return null;
+  final numero = Decimal.parse(limpio.replaceAll(',', ''));
+  return numero > Decimal.zero && numero < _maximo && numero.scale <= decimales
+      ? numero
+      : null;
+}

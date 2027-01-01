@@ -8,9 +8,10 @@ import 'compras.dart';
 import 'configuracion.dart';
 import 'elegir_usuario.dart';
 import 'encargos.dart';
+import 'entradas.dart';
 import 'inicio.dart';
 
-enum _Pantalla { inicio, encargos, compras, configuracion }
+enum _Pantalla { inicio, encargos, entradas, compras, configuracion }
 
 /// Barra oscura con el menú arriba en computadora y abajo en celular.
 class Marco extends StatefulWidget {
@@ -31,6 +32,7 @@ class _MarcoState extends State<Marco> {
   bool _hay(_Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => true,
     _Pantalla.encargos => _caja.encendida(Funcion.encargos),
+    _Pantalla.entradas => _caja.usuario!.esDueno,
     _Pantalla.compras =>
       _caja.encendida(Funcion.compras) && _caja.usuario!.esDueno,
     _Pantalla.configuracion => _caja.usuario!.esDueno,
@@ -39,6 +41,7 @@ class _MarcoState extends State<Marco> {
   String _nombre(Textos textos, _Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => textos.inicio,
     _Pantalla.encargos => textos.encargos,
+    _Pantalla.entradas => textos.entradas,
     _Pantalla.compras => textos.compras,
     _Pantalla.configuracion => textos.configuracion,
   };
@@ -46,7 +49,8 @@ class _MarcoState extends State<Marco> {
   Widget _contenido(_Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => Inicio(caja: _caja),
     _Pantalla.encargos => const Encargos(),
-    _Pantalla.compras => const Compras(),
+    _Pantalla.entradas => Entradas(caja: _caja),
+    _Pantalla.compras => Compras(caja: _caja),
     _Pantalla.configuracion => PantallaConfiguracion(caja: _caja),
   };
 

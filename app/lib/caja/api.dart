@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 
+import 'api_inventario.dart';
+
 enum Rol { dueno, cajero }
 
 /// Función opcional: parte del sistema que el Dueño enciende o apaga.
@@ -123,7 +125,7 @@ class EstadoFuncion {
 
 /// La API propia (ADR 0002), lo único con lo que habla la app.
 /// Todo puede lanzar [SinConexion] o [Rechazo].
-abstract interface class Api {
+abstract interface class Api implements ApiInventario {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

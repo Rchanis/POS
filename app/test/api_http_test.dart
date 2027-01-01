@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_http.dart';
+import 'package:pos/caja/api_inventario.dart';
 
 import 'api_falsa.dart';
 
@@ -71,6 +72,65 @@ void main() {
     expect(jsonDecode(pedido.body), {'funcion': 'encargos', 'encendida': true});
     expect(estados.single.motivo!.codigo, 'encargos_abiertos');
     expect(estados.single.motivo!.cantidad, 3);
+  });
+
+  test('registra una Entrada con decimales como texto y la lee', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '{"id":"e1","fecha":"2026-12-28","deQuien":"Mayoreo","nota":"",'
+      '"lineas":[{"productoId":"p1","cantidad":"1.125","costo":"48.50"}]}',
+      (p) => pedido = p,
+    );
+
+    final guardada = await api.registrarEntrada(
+      dueno,
+      Entrada(
+        id: 'e1',
+        fecha: DateTime(2026, 12, 28, 23),
+        deQuien: '',
+        nota: '',
+        lineas: [
+          LineaDeEntrada(
+            productoId: 'p1',
+            cantidad: Decimal.parse('1.125'),
+            costo: Decimal.parse('48.50'),
+          ),
+        ],
+      ),
+      proveedorId: 'ps',
+    );
+
+    expect((pedido.method, pedido.url.path), ('POST', '/negocios/n1/entradas'));
+    expect(jsonDecode(pedido.body), {
+      'id': 'e1',
+      'fecha': '2026-12-28',
+      'deQuien': '',
+      'nota': '',
+      'proveedorId': 'ps',
+      'lineas': [
+        {'productoId': 'p1', 'cantidad': '1.125', 'costo': '48.5'},
+      ],
+    });
+    expect(guardada.fecha, DateTime(2026, 12, 28));
+    expect(guardada.lineas.single.costo, Decimal.parse('48.50'));
+  });
+
+  test('lee los Proveedores de un Producto, con o sin último precio', () async {
+    final api = conRespuesta(
+      200,
+      '[{"productoId":"p1","proveedorId":"ps","habitual":true,'
+      '"ultimoPrecio":"66.95","ultimoPrecioFecha":"2026-12-28"},'
+      '{"productoId":"p1","proveedorId":"pb","habitual":false,'
+      '"ultimoPrecio":null,"ultimoPrecioFecha":null}]',
+    );
+
+    final [socio, empresas] = await api.proveedoresDeProductos(dueno);
+
+    expect(socio.habitual, isTrue);
+    expect(socio.ultimoPrecio, Decimal.parse('66.95'));
+    expect(socio.ultimoPrecioFecha, DateTime(2026, 12, 28));
+    expect(empresas.ultimoPrecio, isNull);
   });
 
   test('un rechazo trae su código', () {
