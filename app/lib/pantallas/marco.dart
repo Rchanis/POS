@@ -176,8 +176,9 @@ class _MarcoState extends State<Marco> {
                 child: Text(textos.ver),
               ),
             ),
-          if (_caja.compras.rechazados.length case final cuantos
-              when cuantos > 0)
+          if (_caja.compras.rechazados.length +
+                  _caja.compras.dinero.gastosFallidos.length
+              case final cuantos when cuantos > 0)
             Franja(
               textos.comprasNoSubieron(cuantos),
               falla: true,

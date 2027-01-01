@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'venta.dart';
 
 enum MetodoDePago { efectivo, tarjeta, transferencia }
@@ -130,6 +131,7 @@ class Turno {
     required this.abiertoEn,
     required this.fondoInicial,
     this.anticipos = const [],
+    this.salidas = const [],
     this.ventas = const [],
     this.devueltos = const [],
     this.corte,
@@ -143,6 +145,11 @@ class Turno {
     anticipos: [
       for (final a in json['anticipos'] as List)
         Anticipo.deJson(a as Map<String, dynamic>),
+    ],
+    salidas: [
+      // Falta en lo que guardó una versión anterior de la app.
+      for (final s in json['salidas'] as List? ?? const [])
+        Salida.deJson(s as Map<String, dynamic>),
     ],
     ventas: [
       for (final v in json['ventas'] as List? ?? [])
@@ -166,6 +173,9 @@ class Turno {
   /// Todos los que recibió esta Caja en él, ya subidos o no.
   final List<Anticipo> anticipos;
 
+  /// Las Salidas de efectivo de esta Caja en él, ya subidas o no.
+  final List<Salida> salidas;
+
   /// Lo entregado en él, ya subido o no.
   final List<Venta> ventas;
 
@@ -180,6 +190,8 @@ class Turno {
     final suyos = anticipos.where((a) => a.metodo == metodo);
     return (suyos.length, suyos.fold(Decimal.zero, (s, a) => s + a.monto));
   }
+
+  Decimal get sacado => DineroDelViaje(salidas: salidas).efectivo;
 
   /// Cuántas Ventas se pagaron así, aunque fuera una parte, y cuánto suman, sin el vuelto.
   (int, Decimal) cobrado(FormaDePago forma) {
@@ -201,10 +213,12 @@ class Turno {
       fondoInicial +
       recibido(MetodoDePago.efectivo).$2 +
       cobrado(FormaDePago.efectivo).$2 -
-      devuelto(MetodoDePago.efectivo).$2;
+      devuelto(MetodoDePago.efectivo).$2 -
+      sacado;
 
   Turno con({
     List<Anticipo>? anticipos,
+    List<Salida>? salidas,
     List<Venta>? ventas,
     List<AnticipoDevuelto>? devueltos,
     CorteDeCaja? corte,
@@ -214,6 +228,7 @@ class Turno {
     abiertoEn: abiertoEn,
     fondoInicial: fondoInicial,
     anticipos: anticipos ?? this.anticipos,
+    salidas: salidas ?? this.salidas,
     ventas: ventas ?? this.ventas,
     devueltos: devueltos ?? this.devueltos,
     corte: corte ?? this.corte,
@@ -225,6 +240,7 @@ class Turno {
     'abiertoEn': abiertoEn.toUtc().toIso8601String(),
     'fondoInicial': '$fondoInicial',
     'anticipos': [for (final a in anticipos) a.aJson()],
+    'salidas': [for (final s in salidas) s.aJson()],
     'ventas': [for (final v in ventas) v.aJson()],
     'devueltos': [for (final d in devueltos) d.aJson()],
     'corte': corte?.aJson(),

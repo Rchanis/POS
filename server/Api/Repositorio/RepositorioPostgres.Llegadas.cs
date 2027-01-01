@@ -19,8 +19,8 @@ public partial class RepositorioPostgres
     }
 
     private record FilaRecibida(
-        Guid? EncargoId, Guid? LineaId, Guid? ProductoId, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta,
-        decimal? PrecioAnterior, string? Referencia);
+        Guid ViajeId, Guid? EncargoId, Guid? LineaId, Guid? ProductoId, string Nombre, bool ParaLaTienda,
+        decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, string? Referencia);
 
     private record FilaDeViaje(DateTime? CerradoEn, string? Visto);
 
@@ -182,18 +182,25 @@ public partial class RepositorioPostgres
     public async Task<IReadOnlyList<CosaRecibida>> Recibido(Guid negocioId, Guid viajeId)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
-        var filas = await conexion.QueryAsync<FilaRecibida>(
-            """
-            select encargo_id, linea_id, producto_id, recibida as cantidad, precio as costo, precio_de_venta, precio_anterior,
-              referencia
-            from viaje_linea where negocio_id = @negocioId and viaje_id = @viajeId and recibida is not null
-            """, new { negocioId, viajeId });
-        return
-        [
-            .. filas.Select(f => new CosaRecibida(new(f.EncargoId, f.LineaId, f.ProductoId), f.Cantidad, f.Costo,
-                f.PrecioDeVenta, f.PrecioAnterior, f.Referencia is null ? null : Enum.Parse<Referencia>(f.Referencia))),
-        ];
+        return [.. (await LeerRecibido(conexion, negocioId, [viajeId]))[viajeId]];
     }
+
+    /// <summary>Por Viaje.</summary>
+    private static async Task<ILookup<Guid, CosaRecibida>> LeerRecibido(
+        NpgsqlConnection conexion, Guid negocioId, Guid[] viajes) =>
+        (await conexion.QueryAsync<FilaRecibida>(
+            """
+            select v.viaje_id, v.encargo_id, v.linea_id, v.producto_id, coalesce(l.descripcion, p.nombre) as nombre,
+              v.entrada_numero is not null as para_la_tienda, v.recibida as cantidad, v.precio as costo, v.precio_de_venta,
+              v.precio_anterior, v.referencia
+            from viaje_linea v
+            left join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id
+            left join producto p on p.negocio_id = v.negocio_id and p.id = v.producto_id
+            where v.negocio_id = @negocioId and v.viaje_id = any(@viajes) and v.recibida is not null
+            order by nombre, v.encargo_id, v.linea_id, v.producto_id
+            """, new { negocioId, viajes })).ToLookup(f => f.ViajeId, f => new CosaRecibida(
+                new(f.EncargoId, f.LineaId, f.ProductoId), f.Nombre, f.ParaLaTienda, f.Cantidad, f.Costo, f.PrecioDeVenta,
+                f.PrecioAnterior, f.Referencia is null ? null : Enum.Parse<Referencia>(f.Referencia)));
 
     public async Task<IReadOnlyList<SinCosto>> SinCosto(Guid negocioId)
     {

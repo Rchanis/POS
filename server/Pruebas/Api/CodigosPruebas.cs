@@ -183,7 +183,7 @@ public abstract class CodigosPruebas(IAlmacen almacen) : IDisposable
     private static readonly string[] Rutas =
     [
         "encargos", "lista-de-compras", "productos", "productos/proveedores", "proveedores", "clientes", "configuracion",
-        "entradas", "existencias", "funciones",
+        "entradas", "existencias", "funciones", "viajes",
     ];
 
     private record Tienda(

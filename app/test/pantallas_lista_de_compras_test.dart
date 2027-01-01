@@ -252,10 +252,7 @@ void main() {
     await tester.pumpAndSettle();
     await tocar(tester, 'Inicio');
 
-    expect(
-      find.text('1 cambio de la Lista de compras no se pudo subir.'),
-      findsOneWidget,
-    );
+    expect(find.text('1 cambio de Compras no se pudo subir.'), findsOneWidget);
     await tocar(tester, 'Ver');
     expect(find.text('Comprado: 1 × Silla · Q300.00 c/u'), findsOneWidget);
     await tocar(tester, 'Marcar de nuevo');

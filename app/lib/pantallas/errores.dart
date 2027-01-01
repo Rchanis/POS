@@ -36,6 +36,7 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'viaje_cambio') => textos.errorViajeCambio,
   Rechazo(codigo: 'viaje_ya_cerrado') => textos.errorViajeYaCerrado,
   Rechazo(codigo: 'viaje_desconocido') => textos.errorViajeDesconocido,
+  Rechazo(codigo: 'gasto_desconocido') => textos.errorGastoDesconocido,
   Rechazo(codigo: 'sin_costo_desconocido') => textos.errorSinCostoDesconocido,
   Rechazo(codigo: 'viaje_cerrado') => textos.errorViajeCerrado,
   Rechazo(codigo: 'nada_en_camino') => textos.nadaEnCamino,

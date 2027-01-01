@@ -280,6 +280,30 @@ void main() {
     );
 
     test(
+      'el Corte suma Anticipo, entrega, devolución y Salida, una vez cada uno',
+      () async {
+        api.encendidas = {Funcion.encargos, Funcion.compras};
+        await lista(['500', '300'], fondo: '100');
+        await entregar([0], [efectivo('500', recibido: '600')]);
+        await anticipo('300');
+        api.cambiarElPrecio('e1', 'l1', d('250'));
+        await caja.sincronizar();
+        await entregar([1], [], devolver: MetodoDePago.efectivo);
+        caja.salir();
+        await caja.entrar(dueno);
+        await caja.turnos.sacarParaElViaje(d('400.50'));
+        await pumpEventQueue();
+
+        final corte = await caja.turnos.cortar(d('449.50'));
+        await pumpEventQueue();
+
+        // 100 + 500 + 300 − 50 − 400.50
+        expect((corte.esperado, corte.diferencia), (d('449.5'), Decimal.zero));
+        expect(d(api.turnos.values.single['esperado'] as String), d('449.5'));
+      },
+    );
+
+    test(
       'sin ese efectivo en la Caja no: va por otro método o queda pendiente',
       () async {
         await lista(['500']);

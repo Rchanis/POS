@@ -12,6 +12,7 @@ import 'cambiar_precio.dart';
 import 'codigo_del_proveedor.dart';
 import 'confirmar_precio.dart';
 import 'con_panel.dart';
+import 'dinero_del_viaje.dart';
 import 'encargos.dart';
 import 'errores.dart';
 import 'hoja.dart';
@@ -46,7 +47,7 @@ class _RevisionDePreciosState extends State<RevisionDePrecios> {
           (proveedor, compradas),
     ];
     return PantallaConPanel(
-      panel: PanelDelViaje(cosas),
+      panel: PanelDelViaje(caja: _caja),
       contenido: ListView(
         children: [
           if (grupos.isEmpty)

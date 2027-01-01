@@ -135,6 +135,8 @@ void main() {
       expect(codigo('S-007'), findsOneWidget);
       expect(codigo('0012345'), findsWidgets);
 
+      await tester.ensureVisible(codigo('0012345').first);
+      await tester.pumpAndSettle();
       final antes = tester.getSize(codigo('0012345').first);
       await tester.tap(codigo('0012345').first);
       await tester.pump();

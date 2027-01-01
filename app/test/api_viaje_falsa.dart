@@ -1,7 +1,10 @@
+import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_inventario.dart';
+import 'package:pos/caja/dinero_del_viaje.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
+import 'package:pos/caja/revision_de_precios.dart';
 import 'package:pos/caja/viaje.dart';
 
 /// Lo de recibir el Viaje de ApiFalsa. Las reglas finas se prueban en el servidor.
@@ -19,6 +22,7 @@ mixin ApiDeViajeFalsa implements ApiDeViaje {
   List<Entrada> get registradas;
   List<SinCosto> get faltanCostos;
   set faltanCostos(List<SinCosto> lineas);
+  void recordarViaje(String id, DateTime llegoEl, List<CosaRecibida> cosas);
 
   /// Por Viaje cerrado: lo que vio quien lo cerró.
   final cerrados = <String, String>{};
@@ -94,6 +98,18 @@ mixin ApiDeViajeFalsa implements ApiDeViaje {
 
   void _cerrar(String id, ViajePorLlegar viaje, DateTime fecha) {
     cerrados[id] = viaje.visto;
+    recordarViaje(id, fecha, [
+      for (final (i, l) in _compradas.indexed)
+        CosaRecibida(
+          nombre: viaje.cosas[i].nombre,
+          paraLaTienda: viaje.cosas[i].destino == Destino.existencias,
+          revision: Revision(
+            cantidad: viaje.cosas[i].cantidad,
+            precioDeVenta: _precioDeVenta(l.cosa),
+            pagado: viaje.cosas[i].costo,
+          ),
+        ),
+    ]);
     yaEntraron.addAll([for (final l in _compradas) l.cosa]);
     final entran = [
       for (final c in viaje.cosas)
@@ -139,6 +155,14 @@ mixin ApiDeViajeFalsa implements ApiDeViaje {
     delViaje.clear();
     viajeId = 'v${cerrados.length + 1}';
   }
+
+  Decimal _precioDeVenta(Cosa cosa) => cosa.productoId != null
+      ? catalogo.firstWhere((p) => p.id == cosa.productoId).precio
+      : anotados
+            .firstWhere((e) => e.id == cosa.encargoId)
+            .lineas
+            .firstWhere((l) => l.id == cosa.lineaId)
+            .precio;
 
   LineaDeEncargo _llegada(LineaDeEncargo linea, Cosa cosa) {
     final marca = delViaje[cosa]?.marca;

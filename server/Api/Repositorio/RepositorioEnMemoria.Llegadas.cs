@@ -64,13 +64,15 @@ public partial class RepositorioEnMemoria
         lock (_candado)
         {
             var viaje = _viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == viajeId);
-            return Task.FromResult<IReadOnlyList<CosaRecibida>>(
-            [
-                .. (viaje?.Recibido ?? []).Select(c => new CosaRecibida(c.Cosa, c.Cantidad,
-                    viaje!.Lineas[c.Cosa].Linea.Marca!.Precio, c.PrecioDeVenta, c.PrecioAnterior, c.Referencia)),
-            ]);
+            return Task.FromResult(viaje is null ? [] : LoRecibido(viaje));
         }
     }
+
+    private static IReadOnlyList<CosaRecibida> LoRecibido(ViajeCerrado viaje) =>
+    [
+        .. viaje.Recibido.Select(c => new CosaRecibida(c.Cosa, c.Nombre, c.Destino == Destino.Existencias, c.Cantidad,
+            viaje.Lineas[c.Cosa].Linea.Marca!.Precio, c.PrecioDeVenta, c.PrecioAnterior, c.Referencia)),
+    ];
 
     public Task<ResultadoDeLlegada> CerrarViaje(
         Guid negocioId, Guid viajeId, string visto, DateOnly fecha, Guid usuarioId)

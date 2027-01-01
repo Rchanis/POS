@@ -267,6 +267,8 @@ public static class RutasDeListaDeCompras
                 Confirmados = seVen
                     ? (await PreciosConfirmados.QueSirven(repositorio, sesion.NegocioId, lineas)).Select(RutasDePreciosConfirmados.Ver)
                     : [],
+                Dinero = RutasDeDineroDelViaje.Ver(
+                    viajeId is { } viaje ? await repositorio.DineroDelViaje(sesion.NegocioId, viaje) : new([], [])),
             };
         }).SoloDueno().Requiere(Funcion.Compras);
         negocio.MapPut("/lista-de-compras/cambios/{id:guid}", async (Guid id, DatosDeCambioDeLista datos, ListaDeCompras lista) =>

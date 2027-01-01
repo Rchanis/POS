@@ -3,6 +3,7 @@ import 'package:decimal/decimal.dart';
 import 'api.dart';
 import 'api_inventario.dart';
 import 'codigos_del_proveedor.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'inventario.dart';
 import 'precio_confirmado.dart';
@@ -206,6 +207,7 @@ class DatosDeLista {
     this.minimos = const {},
     this.codigos = const {},
     this.confirmados = const [],
+    this.dinero = const DineroDelViaje(),
   });
 
   factory DatosDeLista.deJson(Map<String, dynamic> json) => DatosDeLista(
@@ -229,6 +231,9 @@ class DatosDeLista {
       json['confirmados'] ?? const [],
       PrecioConfirmado.deJson,
     ),
+    dinero:
+        _objeto(json['dinero'], DineroDelViaje.deJson) ??
+        const DineroDelViaje(),
   );
 
   /// Solo lo que alguien cambió en el Viaje abierto.
@@ -249,6 +254,9 @@ class DatosDeLista {
 
   /// Del más viejo al más nuevo. Se leen con ConfirmadosDeCaja, que sabe cuál se usa.
   final List<PrecioConfirmado> confirmados;
+
+  /// El del Viaje abierto. Se lee con DineroDeCaja, que agrega lo que falta por subir.
+  final DineroDelViaje dinero;
 
   DatosDeLista conLinea(LineaDelViaje linea) =>
       _con(lineas: {...lineas, linea.cosa: linea});
@@ -273,11 +281,14 @@ class DatosDeLista {
   DatosDeLista conConfirmado(PrecioConfirmado confirmado) =>
       _con(confirmados: [...confirmados, confirmado]);
 
+  DatosDeLista conDinero(DineroDelViaje dinero) => _con(dinero: dinero);
+
   DatosDeLista _con({
     Map<Cosa, LineaDelViaje>? lineas,
     Map<String, Decimal>? minimos,
     Map<String, List<CodigoEnProveedor>>? codigos,
     List<PrecioConfirmado>? confirmados,
+    DineroDelViaje? dinero,
   }) => DatosDeLista(
     viajeId: viajeId,
     lineas: lineas ?? this.lineas,
@@ -286,6 +297,7 @@ class DatosDeLista {
     minimos: minimos ?? this.minimos,
     codigos: codigos ?? this.codigos,
     confirmados: confirmados ?? this.confirmados,
+    dinero: dinero ?? this.dinero,
   );
 
   Map<String, dynamic> aJson() => {
@@ -299,6 +311,7 @@ class DatosDeLista {
       (id, suyos) => MapEntry(id, [for (final c in suyos) c.aJson()]),
     ),
     'confirmados': [for (final c in confirmados) c.aJson()],
+    'dinero': dinero.aJson(),
   };
 }
 

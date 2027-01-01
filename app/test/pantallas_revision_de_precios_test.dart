@@ -140,7 +140,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('Gana'), findsNothing);
+      expect(find.textContaining('Gana Q'), findsNothing);
 
       await escribirCosto(tester, 'Silla', '131');
 
