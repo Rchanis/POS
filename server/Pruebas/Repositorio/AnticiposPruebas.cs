@@ -164,10 +164,14 @@ public abstract class AnticiposPruebas(IAlmacen almacen)
                 Ventas = [.. (e["usados"]?.AsArray() ?? []).Select(u => Entrega() with { AnticipoUsado = D(u) })],
                 Devueltos = [.. (e["devueltos"]?.AsArray() ?? []).Select(d => new AnticipoDevuelto(Guid.NewGuid(),
                     Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), D(d), MetodoDePago.Efectivo, Guid.NewGuid(), Hoy))],
+                Cancelacion = e["quedarse"] is { } quedarse
+                    ? new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), MotivoDeCancelar.YaNoLoQuiere,
+                        DestinoDelAnticipo.Quedarse, D(quedarse), Guid.NewGuid(), Hoy)
+                    : null,
             };
             var caso = e["caso"]!.GetValue<string>();
-            Assert.Equal((caso, D(e["porEntregar"]), D(e["falta"]), D(e["sobra"])),
-                (caso, encargo.PorEntregar, encargo.Falta, encargo.Sobra));
+            Assert.Equal((caso, D(e["porEntregar"]), D(e["falta"]), D(e["sobra"]), D(e["quedado"] ?? "0")),
+                (caso, encargo.PorEntregar, encargo.Falta, encargo.Sobra, encargo.Quedado));
         }
         foreach (var e in ejemplos["entregas"]!.AsArray())
         {

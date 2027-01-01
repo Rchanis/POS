@@ -24,7 +24,8 @@ public record Turno(Guid NegocioId, Guid Id, Guid CajaId, Guid AbiertoPor, DateT
 /// </summary>
 public record CorteDeCaja(Guid CortadoPor, DateTime CortadoEn, decimal Esperado, decimal Contado);
 
-public enum MetodoDePago { Efectivo, Tarjeta, Transferencia }
+/// <summary>SaldoAFavor no trae ni saca dinero: lo pasa entre un Encargo y el Saldo del Cliente, y no cuenta en ningún Corte.</summary>
+public enum MetodoDePago { Efectivo, Tarjeta, Transferencia, SaldoAFavor }
 
 /// <summary>
 /// Dinero que un Cliente deja por un Encargo entero, no por una línea. No es Venta: cuenta en el Turno en que se recibió.

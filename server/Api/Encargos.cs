@@ -247,6 +247,7 @@ public static class RutasDeEncargos
             l.Enlace,
             l.FotoId,
             l.Estado,
+            EnExistencias = l.EntradaNumero is not null,
             l.Cambios,
             Codigos = conCodigos ? l.Codigos : [],
         }),
@@ -265,5 +266,6 @@ public static class RutasDeEncargos
         }),
         Ventas = e.Ventas.Select(RutasDeVentas.Vista),
         Devueltos = e.Devueltos.Select(RutasDeVentas.Vista),
+        Cancelacion = RutasDeCancelaciones.Vista(e),
     };
 }

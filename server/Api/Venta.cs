@@ -104,9 +104,12 @@ public record Venta(
     }
 }
 
-/// <summary>Lo que sobró de los Anticipos de un Encargo y regresó al Cliente. En efectivo, resta en ese Turno.</summary>
+/// <summary>
+/// Lo que sobró de los Anticipos de un Encargo, o se canceló, y regresó al Cliente. En efectivo, resta en ese Turno. Solo lo
+/// que pasa a Saldo a favor no tiene Turno.
+/// </summary>
 public record AnticipoDevuelto(
-    Guid NegocioId, Guid Id, Guid EncargoId, Guid TurnoId, decimal Monto, MetodoDePago Metodo, Guid DevueltoPor,
+    Guid NegocioId, Guid Id, Guid EncargoId, Guid? TurnoId, decimal Monto, MetodoDePago Metodo, Guid DevueltoPor,
     DateTime DevueltoEn)
 {
     /// <summary>El nombre de quien lo devolvió. Solo viene al leerlo.</summary>

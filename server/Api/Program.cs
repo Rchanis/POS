@@ -30,6 +30,7 @@ builder.Services.AddScoped<Cola>();
 builder.Services.AddEncargos();
 builder.Services.AddAnticipos();
 builder.Services.AddVentas();
+builder.Services.AddCancelaciones();
 builder.Services.AddScoped<Proveedores>();
 builder.Services.AddScoped<Entradas>();
 builder.Services.AddListaDeCompras();
@@ -62,6 +63,7 @@ negocio.MapGet("/productos", async (Sesion sesion, IRepositorio repositorio) =>
 negocio.MapEncargos();
 negocio.MapAnticipos();
 negocio.MapVentas();
+negocio.MapCancelaciones();
 negocio.MapPost("/cola", (OperacionSubida[] operaciones, Cola cola) => cola.Subir(operaciones));
 negocio.MapProveedores();
 negocio.MapEntradas();

@@ -106,6 +106,15 @@ public partial class RepositorioPostgres
         var encargo = (await LeerEncargos(conexion, transaccion, anticipo.NegocioId, anticipo.EncargoId)).SingleOrDefault();
         if (encargo is null) return "encargo_desconocido";
         if (soloSiCabe && anticipo.Monto > encargo.Falta) return "anticipo_de_mas";
+        if (anticipo.Metodo == MetodoDePago.SaldoAFavor)
+        {
+            // Después del Encargo, como al entregar: dos Cajas a la vez no usan el mismo Saldo.
+            await conexion.ExecuteAsync(
+                "select 1 from cliente where negocio_id = @NegocioId and id = @ClienteId for no key update", encargo, transaccion);
+            var cliente = (await LeerClientes(conexion, transaccion, anticipo.NegocioId, encargo.ClienteId)).Single();
+            if (anticipo.Monto > cliente.AFavor) return "saldo_a_favor_no_alcanza";
+            await MoverSaldo(conexion, transaccion, anticipo.NegocioId, anticipo.Id, encargo.ClienteId, anticipo.RecibidoEn, anticipo.Monto);
+        }
         if (soloSiCabe) anticipo = anticipo with { Total = encargo.PorEntregar, Dejado = encargo.Dejado + anticipo.Monto };
         if (await conexion.ExecuteAsync(
                 "insert into documento (negocio_id, numero, id) values (@NegocioId, @Numero, @Id) on conflict do nothing",

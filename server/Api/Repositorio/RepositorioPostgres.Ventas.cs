@@ -20,13 +20,15 @@ public partial class RepositorioPostgres
         Guid VentaId, string Forma, decimal Monto, decimal? Recibido, string? Referencia, Guid? FotoId);
 
     private record FilaDeDevuelto(
-        Guid Id, Guid EncargoId, Guid TurnoId, decimal Monto, string Metodo, Guid DevueltoPor, DateTime DevueltoEn,
+        Guid Id, Guid EncargoId, Guid? TurnoId, decimal Monto, string Metodo, Guid DevueltoPor, DateTime DevueltoEn,
         string Usuario);
 
     public async Task<string?> CrearVenta(Venta venta, bool yaPaso)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
+        // Solo lo que ya pasó puede sacar algo de Existencias (ver SacarLoCancelado), y ese bloqueo va primero.
+        if (yaPaso) await BloquearInventario(conexion, transaccion, venta.NegocioId);
         await conexion.ExecuteAsync(
             "select 1 from encargo where negocio_id = @NegocioId and id = @EncargoId for update", venta, transaccion);
         if (await conexion.ExecuteScalarAsync<bool>(
@@ -88,17 +90,14 @@ public partial class RepositorioPostgres
                 p.Referencia,
                 p.FotoId,
             }), transaccion);
+        await SacarLoCancelado(conexion, transaccion, encargo, venta);
         await conexion.ExecuteAsync(
             """
             update encargo_linea set estado = 'Entregado'
             where negocio_id = @NegocioId and encargo_id = @EncargoId and id = @Id
             """, venta.Lineas.Select(l => new { venta.NegocioId, venta.EncargoId, l.Id }), transaccion);
         if (venta.Fiado != 0)
-            await conexion.ExecuteAsync(
-                """
-                insert into movimiento_de_saldo (negocio_id, id, cliente_id, en, monto)
-                values (@NegocioId, @Id, @ClienteId, @VendidaEn, @Fiado)
-                """, new { venta.NegocioId, venta.Id, encargo.ClienteId, venta.VendidaEn, venta.Fiado }, transaccion);
+            await MoverSaldo(conexion, transaccion, venta.NegocioId, venta.Id, encargo.ClienteId, venta.VendidaEn, venta.Fiado);
         if (venta.Devuelto is { } devuelto) await InsertarDevuelto(conexion, transaccion, devuelto);
         await transaccion.CommitAsync();
         return null;

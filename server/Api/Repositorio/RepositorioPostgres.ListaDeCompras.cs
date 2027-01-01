@@ -11,7 +11,7 @@ public partial class RepositorioPostgres
         join viaje on viaje.negocio_id = v.negocio_id and viaje.id = v.viaje_id and viaje.cerrado_en is null
         left join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id
         where v.negocio_id = @negocioId and v.estado = 'Comprado'
-          and (l.estado is null or l.estado not in ('Tienda', 'Entregado'))
+          and (l.estado is null or l.estado not in ('Tienda', 'Entregado')) and l.entrada_numero is null
         """;
 
     private const string ColumnasDelViaje =

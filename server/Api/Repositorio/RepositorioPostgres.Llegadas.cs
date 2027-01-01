@@ -7,11 +7,11 @@ public partial class RepositorioPostgres
 {
     private record FilaPorLlegar(
         Guid? EncargoId, Guid? LineaId, Guid? ProductoId, Guid? DelProducto, string Nombre, decimal Cantidad,
-        decimal PrecioDeVenta, Guid? ProveedorId, decimal? Costo, string? Estado, decimal? UltimoPrecio,
-        decimal? CostoEstimado)
+        decimal PrecioDeVenta, Guid? ProveedorId, decimal? Costo, string? Estado, bool YaEntro,
+        decimal? UltimoPrecio, decimal? CostoEstimado)
     {
         public CosaPorLlegar Cosa => new CosaPorLlegar(new(EncargoId, LineaId, ProductoId), DelProducto, Nombre, Cantidad, PrecioDeVenta,
-            ProveedorId, Costo, CosaPorLlegar.DestinoDe(Estado is null ? null : Enum.Parse<EstadoDeLinea>(Estado)))
+            ProveedorId, Costo, CosaPorLlegar.DestinoDe(Estado is null ? null : Enum.Parse<EstadoDeLinea>(Estado), YaEntro))
             .ComparadaCon(UltimoPrecio, CostoEstimado);
     }
 
@@ -21,14 +21,17 @@ public partial class RepositorioPostgres
 
     private record FilaDeViaje(DateTime? CerradoEn, string? Visto);
 
-    /// <summary>Lo apartado que vino en un Viaje cerrado, del más nuevo al más viejo.</summary>
+    /// <summary>
+    /// Lo apartado que vino en un Viaje cerrado, del más nuevo al más viejo. Lo que entró a Existencias al cancelarse no:
+    /// su Costo es el de esa Entrada.
+    /// </summary>
     private const string ApartadoEnViajes =
         """
         from viaje_linea v
         join viaje on viaje.negocio_id = v.negocio_id and viaje.id = v.viaje_id and viaje.cerrado_en is not null
         join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id
         where v.negocio_id = @negocioId and v.estado = 'Comprado' and v.entrada_numero is null
-          and l.estado in ('Tienda', 'Entregado')
+          and l.estado in ('Tienda', 'Entregado') and l.entrada_numero is null
         """;
 
     public async Task<Guid?> ViajeAbierto(Guid negocioId)
@@ -58,7 +61,8 @@ public partial class RepositorioPostgres
               coalesce(l.descripcion, p.nombre) as nombre, coalesce(v.cantidad_comprada, l.cantidad) as cantidad,
               case when l.estado is null or l.estado = 'Cancelado' then coalesce(p.precio, l.precio) else l.precio end
                 as precio_de_venta,
-              v.proveedor_comprado_id as proveedor_id, v.precio as costo, l.estado, pp.ultimo_precio, l.costo_estimado
+              v.proveedor_comprado_id as proveedor_id, v.precio as costo, l.estado,
+              l.entrada_numero is not null as ya_entro, pp.ultimo_precio, l.costo_estimado
             from viaje_linea v
             left join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id
             left join producto p on p.negocio_id = v.negocio_id and p.id = coalesce(v.producto_id, l.producto_id)
@@ -132,6 +136,13 @@ public partial class RepositorioPostgres
     {
         var (encargoId, lineaId) = (cosa.Cosa.EncargoId!.Value, cosa.Cosa.LineaId!.Value);
         if (cosa.Destino == Destino.Apartado) await MarcarLlego(conexion, transaccion, negocioId, encargoId, lineaId);
+        if (cosa.Costo is { } costo && await conexion.QuerySingleOrDefaultAsync<(Guid, int)?>(
+                """
+                select c.id, l.entrada_numero from encargo_linea l
+                join cancelacion c on c.negocio_id = l.negocio_id and c.encargo_id = l.encargo_id
+                where l.negocio_id = @negocioId and l.encargo_id = @encargoId and l.id = @lineaId and l.entrada_numero is not null
+                """, new { negocioId, encargoId, lineaId }, transaccion) is var (entradaId, numero))
+            await CompletarCostoDeEntrada(conexion, transaccion, negocioId, entradaId, numero, costo);
         await conexion.ExecuteAsync(
             """
             update encargo_linea set costo = @Costo
@@ -213,8 +224,17 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
-        var llave = new { negocioId, entradaId, numero, costo };
         await BloquearInventario(conexion, transaccion, negocioId);
+        var resultado = await CompletarCostoDeEntrada(conexion, transaccion, negocioId, entradaId, numero, costo);
+        await transaccion.CommitAsync();
+        return resultado;
+    }
+
+    /// <summary>Después de BloquearInventario.</summary>
+    private static async Task<ResultadoDeCosto> CompletarCostoDeEntrada(NpgsqlConnection conexion, NpgsqlTransaction transaccion,
+        Guid negocioId, Guid entradaId, int numero, decimal costo)
+    {
+        var llave = new { negocioId, entradaId, numero, costo };
         var (productoId, cantidad, guardado, proveedorId, fecha) =
             await conexion.QuerySingleOrDefaultAsync<(Guid?, decimal, decimal?, Guid?, DateOnly)>(
                 """
@@ -232,9 +252,9 @@ public partial class RepositorioPostgres
             update viaje_linea set precio = @costo
             where negocio_id = @negocioId and viaje_id = @entradaId and entrada_numero = @numero
             """, llave, transaccion);
-        await CambiarExistencias(conexion, transaccion, negocioId, productoId.Value, e => e.Completar(cantidad, costo));
+        if (await CompletarCostoDeCancelado(conexion, transaccion, negocioId, entradaId, numero, productoId.Value, costo))
+            await CambiarExistencias(conexion, transaccion, negocioId, productoId.Value, e => e.Completar(cantidad, costo));
         await RecordarPrecio(conexion, transaccion, negocioId, productoId.Value, proveedorId, costo, fecha);
-        await transaccion.CommitAsync();
         return ResultadoDeCosto.Hecho;
     }
 

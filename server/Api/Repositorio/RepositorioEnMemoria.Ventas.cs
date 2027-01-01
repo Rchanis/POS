@@ -18,6 +18,7 @@ public partial class RepositorioEnMemoria
             if (rechazo is null && !_documentos.Add((negocioId, venta.Numero))) rechazo = "numero_repetido";
             if (rechazo is not null) return Task.FromResult<string?>(rechazo);
 
+            SacarLoCancelado(encargo, venta);
             var usuario = _usuarios.Find(u => u.NegocioId == negocioId && u.Id == venta.VendidaPor)!.Nombre;
             _encargos[(negocioId, encargo.Id)] = encargo with
             {
@@ -28,7 +29,7 @@ public partial class RepositorioEnMemoria
                     ? [.. encargo.Devueltos.Append(devuelto with { Usuario = usuario }).OrderBy(d => d.DevueltoEn)]
                     : encargo.Devueltos,
             };
-            _clientes[(negocioId, cliente.Id)] = cliente with { Saldo = cliente.Saldo + venta.Fiado };
+            MoverSaldo(negocioId, cliente.Id, venta.Fiado);
             return Task.FromResult<string?>(null);
         }
     }

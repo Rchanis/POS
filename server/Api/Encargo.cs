@@ -28,6 +28,9 @@ public record Encargo(
     /// <summary>De lo más viejo a lo más nuevo.</summary>
     public IReadOnlyList<AnticipoDevuelto> Devueltos { get; init; } = [];
 
+    /// <summary>Nula si no se ha cancelado.</summary>
+    public Cancelacion? Cancelacion { get; init; }
+
     /// <summary>Lo que vale lo que falta entregar.</summary>
     public decimal PorEntregar => Lineas.Where(l => l.Estado.Abierta()).Sum(l => l.Total);
 
@@ -43,10 +46,19 @@ public record Encargo(
     public decimal Sobra => Math.Max(0, Dejado - PorEntregar);
 
     /// <summary>
-    /// El dinero del Cliente que queda en el Encargo: sus Anticipos, menos lo usado en entregas y lo devuelto. Negativo: dos
-    /// Cajas sin conexión usaron o devolvieron lo mismo, y eso falta cobrarlo.
+    /// El dinero del Cliente que queda en el Encargo: sus Anticipos, menos lo usado en entregas, lo devuelto y lo que se
+    /// quedó la tienda. Negativo: dos Cajas sin conexión usaron o devolvieron lo mismo, y eso falta cobrarlo.
     /// </summary>
-    public decimal Dejado =>
+    public decimal Dejado => SinUsar - Quedado;
+
+    /// <summary>
+    /// Lo que se quedó la tienda al cancelar: no es Venta ni mueve la Caja. Baja si una entrega sin conexión que llega
+    /// después usó ese dinero.
+    /// </summary>
+    public decimal Quedado =>
+        Cancelacion is { Destino: DestinoDelAnticipo.Quedarse, Monto: var monto } ? Math.Clamp(SinUsar, 0, monto) : 0;
+
+    private decimal SinUsar =>
         Anticipos.Sum(a => a.Monto) - Ventas.Sum(v => v.AnticipoUsado) - Devueltos.Sum(d => d.Monto);
 
     /// <summary>Lo que se usa de lo dejado al entregar algo que vale <paramref name="total"/>: todo lo que quepa.</summary>
@@ -63,6 +75,12 @@ public record LineaDeEncargo(
 {
     /// <summary>Lo que costó cada una, cuando llegó en un Viaje; nulo si no se sabe. No se promedia con el del Producto.</summary>
     public decimal? Costo { get; init; }
+
+    /// <summary>
+    /// Estaba en la tienda al cancelar y entró a Existencias en esa línea de la Entrada de la Cancelación. Sigue aquí si
+    /// después se supo que otra Caja ya la había entregado.
+    /// </summary>
+    public int? EntradaNumero { get; init; }
 
     public decimal Total => Math.Round(Cantidad * Precio, 2, MidpointRounding.AwayFromZero);
 

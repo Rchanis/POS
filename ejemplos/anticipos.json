@@ -11,7 +11,11 @@
     { "caso": "entregado y pagado", "lineas": [["1", "3240", "entregado"]], "anticipos": ["1470"], "usados": ["1470"], "porEntregar": "0", "falta": "0", "sobra": "0" },
     { "caso": "sobró al cerrar y ya se devolvió una parte", "lineas": [["1", "420", "entregado"]], "anticipos": ["500"], "usados": ["420"], "devueltos": ["30"], "porEntregar": "0", "falta": "0", "sobra": "50" },
     { "caso": "dos Cajas usaron el mismo Anticipo: falta cobrarlo", "lineas": [["1", "1000", "entregado"], ["1", "1000", "entregado"]], "anticipos": ["1000"], "usados": ["1000", "1000"], "porEntregar": "0", "falta": "1000", "sobra": "0" },
-    { "caso": "dos Cajas cobraron la misma línea: ese dinero es del Cliente", "lineas": [["1", "3240", "entregado"]], "anticipos": ["1470"], "usados": ["1470", "-1770"], "porEntregar": "0", "falta": "0", "sobra": "1770" }
+    { "caso": "dos Cajas cobraron la misma línea: ese dinero es del Cliente", "lineas": [["1", "3240", "entregado"]], "anticipos": ["1470"], "usados": ["1470", "-1770"], "porEntregar": "0", "falta": "0", "sobra": "1770" },
+    { "caso": "la tienda se quedó el Anticipo al cancelar", "lineas": [["1", "500", "cancelado"]], "anticipos": ["100", "50"], "quedarse": "150", "quedado": "150", "porEntregar": "0", "falta": "0", "sobra": "0" },
+    { "caso": "se lo quedó y después llegó otro Anticipo sin conexión: ese se devuelve", "lineas": [["1", "500", "cancelado"]], "anticipos": ["150", "70"], "quedarse": "150", "quedado": "150", "porEntregar": "0", "falta": "0", "sobra": "70" },
+    { "caso": "se lo quedó y después llegó una entrega que usó una parte", "lineas": [["1", "100", "entregado"]], "anticipos": ["150"], "usados": ["100"], "quedarse": "150", "quedado": "50", "porEntregar": "0", "falta": "0", "sobra": "0" },
+    { "caso": "se devolvió y después llegó una entrega que lo usó: falta cobrarlo", "lineas": [["1", "500", "entregado"]], "anticipos": ["150"], "usados": ["150"], "devueltos": ["150"], "porEntregar": "0", "falta": "150", "sobra": "0" }
   ],
   "entregas": [
     { "dejado": "1470", "total": "3240", "anticipo": "1470", "cobrar": "1770" },

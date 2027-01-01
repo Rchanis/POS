@@ -10,6 +10,9 @@ public record Cliente(Guid NegocioId, Guid Id, string Nombre, string Telefono)
     /// <summary>Lo que debe por Fiados. Negativo: Saldo a favor.</summary>
     public decimal Saldo { get; init; }
 
+    /// <summary>Lo que puede usar en otro Encargo, aunque no tenga "Puede fiar".</summary>
+    public decimal AFavor => Math.Max(0, -Saldo);
+
     /// <summary>Si fiarle <paramref name="monto"/> lo deja debiendo más de su Límite.</summary>
     public bool PasaDelLimite(decimal monto) => Saldo + monto > Limite;
 

@@ -36,7 +36,7 @@ public partial class RepositorioEnMemoria
                 var precioDeVenta = linea.Estado == EstadoDeLinea.Cancelado && linea.ProductoId is { } suyo
                     ? _productos[(negocioId, suyo)].Precio : linea.Precio;
                 cosas.Add(new CosaPorLlegar(cosa, linea.ProductoId, linea.Descripcion, linea.Cantidad, precioDeVenta,
-                        marca.ProveedorId, marca.Precio, CosaPorLlegar.DestinoDe(linea.Estado))
+                        marca.ProveedorId, marca.Precio, CosaPorLlegar.DestinoDe(linea.Estado, linea.EntradaNumero is not null))
                     .ComparadaCon(UltimoPrecio(negocioId, linea.ProductoId, marca.ProveedorId), linea.CostoEstimado));
                 continue;
             }
@@ -94,6 +94,8 @@ public partial class RepositorioEnMemoria
         }
         foreach (var cosa in llegada.DeEncargos)
         {
+            if (cosa.Costo is { } costo && LineaDe(negocioId, cosa.Cosa)?.EntradaNumero is { } numeroDeEntrada)
+                CompletarDeEntrada(negocioId, _encargos[(negocioId, cosa.Cosa.EncargoId!.Value)].Cancelacion!.Id, numeroDeEntrada, costo);
             CambiarLinea(negocioId, cosa.Cosa.EncargoId!.Value, cosa.Cosa.LineaId!.Value, l => l with
             {
                 Estado = cosa.Destino == Destino.Apartado ? EstadoDeLinea.Tienda : l.Estado,
@@ -135,39 +137,40 @@ public partial class RepositorioEnMemoria
         }
     }
 
-    /// <summary>Lo apartado que vino en un Viaje cerrado, del más nuevo al más viejo.</summary>
+    /// <summary>Lo apartado que vino en un Viaje cerrado y no entró a Existencias, del más nuevo al más viejo.</summary>
     private IEnumerable<(ViajeCerrado Viaje, Cosa Cosa, Marca Marca, LineaDeEncargo Linea)> ApartadoEnViajes(Guid negocioId) =>
         from viaje in Enumerable.Reverse(_viajesCerrados)
         where viaje.NegocioId == negocioId
         from cerrada in viaje.Lineas.Values
         where cerrada.Linea.Comprada && cerrada.EntradaNumero is null
         let linea = LineaDe(negocioId, cerrada.Linea.Cosa)
-        where linea is not null && linea.Estado.YaLlego()
+        where linea is not null && linea.Estado.YaLlego() && linea.EntradaNumero is null
         select (viaje, cerrada.Linea.Cosa, cerrada.Linea.Marca, linea);
 
     public Task<ResultadoDeCosto> CompletarCostoDeEntrada(Guid negocioId, Guid entradaId, int numero, decimal costo)
     {
-        lock (_candado)
-        {
-            var donde = _entradas.FindIndex(e => e.NegocioId == negocioId && e.Id == entradaId);
-            if (donde < 0 || numero < 1 || numero > _entradas[donde].Lineas.Count)
-                return Task.FromResult(ResultadoDeCosto.NoExiste);
-            var entrada = _entradas[donde];
-            var linea = entrada.Lineas[numero - 1];
-            if (linea.Costo is { } guardado)
-                return Task.FromResult(guardado == costo ? ResultadoDeCosto.Hecho : ResultadoDeCosto.YaTiene);
+        lock (_candado) return Task.FromResult(CompletarDeEntrada(negocioId, entradaId, numero, costo));
+    }
 
-            _entradas[donde] = entrada with
-            {
-                Lineas = [.. entrada.Lineas.Index().Select(l => l.Index == numero - 1 ? linea with { Costo = costo } : l.Item)],
-            };
-            if (_viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == entradaId) is { } viaje)
-                PonerPrecio(viaje, viaje.Lineas.Single(l => l.Value.EntradaNumero == numero).Key, costo);
-            var llave = (negocioId, linea.ProductoId);
+    private ResultadoDeCosto CompletarDeEntrada(Guid negocioId, Guid entradaId, int numero, decimal costo)
+    {
+        var donde = _entradas.FindIndex(e => e.NegocioId == negocioId && e.Id == entradaId);
+        if (donde < 0 || numero < 1 || numero > _entradas[donde].Lineas.Count) return ResultadoDeCosto.NoExiste;
+        var entrada = _entradas[donde];
+        var linea = entrada.Lineas[numero - 1];
+        if (linea.Costo is { } guardado) return guardado == costo ? ResultadoDeCosto.Hecho : ResultadoDeCosto.YaTiene;
+
+        _entradas[donde] = entrada with
+        {
+            Lineas = [.. entrada.Lineas.Index().Select(l => l.Index == numero - 1 ? linea with { Costo = costo } : l.Item)],
+        };
+        if (_viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == entradaId) is { } viaje)
+            PonerPrecio(viaje, viaje.Lineas.Single(l => l.Value.EntradaNumero == numero).Key, costo);
+        var llave = (negocioId, linea.ProductoId);
+        if (CompletarCostoDeCancelado(negocioId, entradaId, numero, linea.ProductoId, costo))
             _existencias[llave] = _existencias[llave].Completar(linea.Cantidad, costo);
-            RecordarPrecio(negocioId, linea.ProductoId, linea.ProveedorId, costo, entrada.Fecha);
-            return Task.FromResult(ResultadoDeCosto.Hecho);
-        }
+        RecordarPrecio(negocioId, linea.ProductoId, linea.ProveedorId, costo, entrada.Fecha);
+        return ResultadoDeCosto.Hecho;
     }
 
     public Task<ResultadoDeCosto> CompletarCostoDeEncargo(Guid negocioId, Guid encargoId, Guid lineaId, decimal costo)

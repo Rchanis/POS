@@ -18,6 +18,10 @@ public record Existencias(Guid ProductoId, decimal Cantidad, decimal? Costo, dec
         return costo is null ? todas : todas.Completar(cantidad, costo.Value);
     }
 
+    /// <summary>Sale algo sin cambiar el Costo promedio de lo demás.</summary>
+    public Existencias Sacar(decimal cantidad, bool sinCosto) =>
+        this with { Cantidad = Cantidad - cantidad, SinCosto = sinCosto ? SinCosto - cantidad : SinCosto };
+
     /// <summary>
     /// El Costo de una <paramref name="cantidad"/> que ya entró sin él: se promedia con las demás de este momento que sí lo
     /// tienen, y si no hay lo reemplaza.

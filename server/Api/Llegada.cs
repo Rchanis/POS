@@ -11,7 +11,7 @@ public enum Destino
     /// <summary>Para el Cliente que la encargó; no entra a Existencias.</summary>
     Apartado,
     Existencias,
-    /// <summary>Se marcó "Llegó" o se entregó antes: no se suma otra vez, solo guarda su Costo.</summary>
+    /// <summary>Se marcó "Llegó" o se entregó antes, o entró a Existencias al cancelarse: no se suma otra vez, solo guarda su Costo.</summary>
     YaEstaba,
 }
 
@@ -38,8 +38,9 @@ public record CosaPorLlegar(
             : costoEstimado is not null ? Pos.Referencia.CostoEstimado : null,
     };
 
-    public static Destino DestinoDe(EstadoDeLinea? deEncargo) => deEncargo switch
+    public static Destino DestinoDe(EstadoDeLinea? deEncargo, bool yaEntro) => deEncargo switch
     {
+        _ when yaEntro => Destino.YaEstaba,
         null or EstadoDeLinea.Cancelado => Destino.Existencias,
         EstadoDeLinea.Tienda or EstadoDeLinea.Entregado => Destino.YaEstaba,
         _ => Destino.Apartado,

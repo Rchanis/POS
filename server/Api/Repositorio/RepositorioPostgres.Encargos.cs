@@ -15,7 +15,8 @@ public partial class RepositorioPostgres
 
     private record FilaDeLineaDeEncargo(
         Guid EncargoId, Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio,
-        decimal? CostoEstimado, string? Enlace, Guid? FotoId, string Estado, decimal? Costo);
+        decimal? CostoEstimado, string? Enlace, Guid? FotoId, string Estado, decimal? Costo,
+        int? EntradaNumero);
 
     private record FilaDeCambio(Guid EncargoId, Guid LineaId, string Usuario, DateTime En, decimal Antes, decimal Despues);
 
@@ -134,7 +135,7 @@ public partial class RepositorioPostgres
         var lineas = (await conexion.QueryAsync<FilaDeLineaDeEncargo>(
             """
             select encargo_id, id, producto_id, descripcion, cantidad, precio, costo_estimado, enlace, foto_id, estado,
-              costo
+              costo, entrada_numero
             from encargo_linea
             where negocio_id = @negocioId and (@encargoId::uuid is null or encargo_id = @encargoId) order by orden
             """, cuales, transaccion)).ToLookup(l => l.EncargoId);
@@ -148,6 +149,7 @@ public partial class RepositorioPostgres
         var anticipos = await LeerAnticipos(conexion, transaccion, negocioId, encargoId);
         var ventas = await LeerVentas(conexion, transaccion, negocioId, encargoId);
         var devueltos = await LeerDevueltos(conexion, transaccion, negocioId, encargoId);
+        var cancelaciones = await LeerCancelaciones(conexion, transaccion, negocioId, encargoId);
         var codigos = await LeerCodigosDeLineas(conexion, transaccion, negocioId, encargoId);
 
         return
@@ -159,6 +161,7 @@ public partial class RepositorioPostgres
                     Enum.Parse<EstadoDeLinea>(l.Estado))
                 {
                     Costo = l.Costo,
+                    EntradaNumero = l.EntradaNumero,
                     Cambios = [.. cambios[(e.Id, l.Id)].Select(c => new CambioDePrecio(c.Usuario, c.En, c.Antes, c.Despues))],
                     Codigos = codigos.Contains((e.Id, l.Id)) ? [.. codigos[(e.Id, l.Id)]] : [],
                 }),
@@ -167,6 +170,7 @@ public partial class RepositorioPostgres
                 Anticipos = [.. anticipos[e.Id]],
                 Ventas = [.. ventas[e.Id]],
                 Devueltos = [.. devueltos[e.Id]],
+                Cancelacion = cancelaciones.GetValueOrDefault(e.Id),
             }),
         ];
     }

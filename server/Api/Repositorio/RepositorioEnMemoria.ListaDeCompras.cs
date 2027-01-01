@@ -83,5 +83,6 @@ public partial class RepositorioEnMemoria
         : null;
 
     private int ContarCompradas(Guid negocioId) => _delViaje.Count(l =>
-        l.Key.NegocioId == negocioId && l.Value.Comprada && !(LineaDe(negocioId, l.Key.Cosa)?.Estado.YaLlego() ?? false));
+        l.Key.NegocioId == negocioId && l.Value.Comprada
+        && !(LineaDe(negocioId, l.Key.Cosa) is { } linea && (linea.Estado.YaLlego() || linea.EntradaNumero is not null)));
 }

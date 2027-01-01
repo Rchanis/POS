@@ -60,13 +60,15 @@ public class Anticipos(Sesion sesion, IRepositorio repositorio)
         }
         var rechazo = await repositorio.CrearAnticipo(new(
             sesion.NegocioId, id, datos.EncargoId, datos.TurnoId, datos.Numero, datos.Monto, datos.Metodo, referencia,
-            datos.FotoId, sesion.Usuario.Id, NoFutura(datos.RecibidoEn), datos.Total, datos.Dejado), soloSiCabe: !deLaCola);
+            datos.FotoId, sesion.Usuario.Id, NoFutura(datos.RecibidoEn), datos.Total, datos.Dejado),
+            // Con Saldo a favor nadie ha entregado dinero: por la cola solo llega una repetición, y se revisa igual.
+            soloSiCabe: !deLaCola || datos.Metodo == MetodoDePago.SaldoAFavor);
         if (rechazo is not null) throw new Rechazo(rechazo);
     }
 
     public Task PedirComprobante(MetodoDePago metodo, bool pedir)
     {
-        Encargos.Exigir(metodo != MetodoDePago.Efectivo);
+        Encargos.Exigir(metodo is MetodoDePago.Tarjeta or MetodoDePago.Transferencia);
         return repositorio.PedirComprobante(sesion.NegocioId, metodo, pedir);
     }
 

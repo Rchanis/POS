@@ -56,7 +56,11 @@ public class Ventas(Sesion sesion, IRepositorio repositorio)
         }
 
         var en = Anticipos.NoFutura(datos.VendidaEn);
-        if (datos.Devuelto is { } d) Encargos.ExigirPrecio(d.Monto);
+        if (datos.Devuelto is { } d)
+        {
+            Encargos.ExigirPrecio(d.Monto);
+            Encargos.Exigir(d.Metodo != MetodoDePago.SaldoAFavor);
+        }
         var rechazo = await repositorio.CrearVenta(new(
             sesion.NegocioId, id, datos.EncargoId, turno.Id, datos.Numero, sesion.Usuario.Id, en,
             [.. datos.Lineas.Select(l => new LineaVendida(l.Id, l.Precio))], pagos)
@@ -74,6 +78,7 @@ public class Ventas(Sesion sesion, IRepositorio repositorio)
     public async Task Devolver(Guid id, DatosDeDevolucion datos, bool deLaCola)
     {
         Encargos.ExigirPrecio(datos.Monto);
+        Encargos.Exigir(datos.Metodo != MetodoDePago.SaldoAFavor); // eso solo pasa al cancelar
         var turno = await ElTurno(datos.TurnoId, deLaCola);
         var rechazo = await repositorio.DevolverAnticipo(new(
             sesion.NegocioId, id, datos.EncargoId, turno.Id, datos.Monto, datos.Metodo, sesion.Usuario.Id,
@@ -124,13 +129,7 @@ public static class RutasDeVentas
             Guid id, DatosDeVenta datos, Ventas ventas, Sesion sesion, IRepositorio repositorio) =>
         {
             await ventas.Entregar(id, datos, deLaCola: false);
-            var encargo = (await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == datos.EncargoId);
-            return new
-            {
-                Encargo = RutasDeEncargos.Vista(encargo, sesion.Usuario.Rol,
-                    await CodigosDelProveedor.SeVen(sesion, repositorio)),
-                Cliente = await ElCliente(encargo.ClienteId, sesion, repositorio),
-            };
+            return await EncargoYCliente(datos.EncargoId, sesion, repositorio);
         }).Requiere(Funcion.Encargos);
         negocio.MapPut("/anticipos-devueltos/{id:guid}", async (
             Guid id, DatosDeDevolucion datos, Ventas ventas, Sesion sesion, IRepositorio repositorio) =>
@@ -151,6 +150,17 @@ public static class RutasDeVentas
             await repositorio.GuardarLimiteBloquea(sesion.NegocioId, cambio.Bloquea);
             return cambio;
         }).SoloDueno();
+    }
+
+    /// <summary>Cómo quedaron los dos, para quien lo pidió.</summary>
+    internal static async Task<object> EncargoYCliente(Guid encargoId, Sesion sesion, IRepositorio repositorio)
+    {
+        var encargo = (await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == encargoId);
+        return new
+        {
+            Encargo = RutasDeEncargos.Vista(encargo, sesion.Usuario.Rol, await CodigosDelProveedor.SeVen(sesion, repositorio)),
+            Cliente = await ElCliente(encargo.ClienteId, sesion, repositorio),
+        };
     }
 
     /// <summary>Una Venta para la app. Sin Costo: por aquí también la ve el Cajero.</summary>
