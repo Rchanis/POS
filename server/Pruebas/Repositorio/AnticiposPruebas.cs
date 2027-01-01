@@ -151,7 +151,8 @@ public abstract class AnticiposPruebas(IAlmacen almacen)
     public void Cumple_los_ejemplos_de_lo_que_falta()
     {
         decimal D(JsonNode? n) => decimal.Parse(n!.GetValue<string>(), CultureInfo.InvariantCulture);
-        foreach (var e in JsonNode.Parse(File.ReadAllText(RutaDeEjemplos()))!["cuentas"]!.AsArray())
+        var ejemplos = JsonNode.Parse(File.ReadAllText(RutaDeEjemplos()))!;
+        foreach (var e in ejemplos["cuentas"]!.AsArray())
         {
             var encargo = new Encargo(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(), Hoy,
                 [.. e!["lineas"]!.AsArray().Select(l => new LineaDeEncargo(Guid.NewGuid(), null, "x", D(l![0]), D(l[1]),
@@ -160,11 +161,26 @@ public abstract class AnticiposPruebas(IAlmacen almacen)
                 Anticipos = [.. e["anticipos"]!.AsArray().Select(a => new Anticipo(Guid.NewGuid(), Guid.NewGuid(),
                     Guid.NewGuid(), Guid.NewGuid(), "C1-0001", D(a), MetodoDePago.Efectivo, null, null, Guid.NewGuid(),
                     Hoy, 0m, 0m))],
+                Ventas = [.. (e["usados"]?.AsArray() ?? []).Select(u => Entrega() with { AnticipoUsado = D(u) })],
+                Devueltos = [.. (e["devueltos"]?.AsArray() ?? []).Select(d => new AnticipoDevuelto(Guid.NewGuid(),
+                    Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), D(d), MetodoDePago.Efectivo, Guid.NewGuid(), Hoy))],
             };
             var caso = e["caso"]!.GetValue<string>();
             Assert.Equal((caso, D(e["porEntregar"]), D(e["falta"]), D(e["sobra"])),
                 (caso, encargo.PorEntregar, encargo.Falta, encargo.Sobra));
         }
+        foreach (var e in ejemplos["entregas"]!.AsArray())
+        {
+            var encargo = new Encargo(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(), Hoy, [])
+            {
+                Ventas = [Entrega() with { AnticipoUsado = -D(e!["dejado"]) }],
+            };
+            Assert.Equal(D(e["anticipo"]), encargo.AnticipoPara(D(e["total"])));
+            Assert.Equal(D(e["cobrar"]), D(e["total"]) - encargo.AnticipoPara(D(e["total"])));
+        }
+
+        static Venta Entrega() => new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "C1-0001",
+            Guid.NewGuid(), Hoy, [], []);
     }
 
     private static string RutaDeEjemplos([System.Runtime.CompilerServices.CallerFilePath] string aqui = "") =>

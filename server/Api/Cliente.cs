@@ -1,8 +1,15 @@
 namespace Pos;
 
-/// <summary>Persona que le compra al Negocio. El ticket de Clientes del MVP le agrega NIT o CUI, nota y Fiado.</summary>
+/// <summary>Persona que le compra al Negocio. El ticket de Clientes del MVP le agrega NIT o CUI y nota.</summary>
 public record Cliente(Guid NegocioId, Guid Id, string Nombre, string Telefono)
 {
+    /// <summary>Lo decide el Dueño.</summary>
+    public bool PuedeFiar { get; init; }
+    /// <summary>El de Fiado. Nulo: sin Límite.</summary>
+    public decimal? Limite { get; init; }
+    /// <summary>Lo que debe por Fiados. Negativo: Saldo a favor.</summary>
+    public decimal Saldo { get; init; }
+
     /// <summary>Para saber si un teléfono se repite: solo los dígitos, sin el 502 de Guatemala.</summary>
     public string TelefonoClave
     {
