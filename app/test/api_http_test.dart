@@ -522,4 +522,37 @@ void main() {
     ]);
     expect(lista.codigos['p1'], [const CodigoEnProveedor('ps', '0012')]);
   });
+
+  test('lee los Viajes anteriores y quita un gasto', () async {
+    late http.Request pedido;
+    const dinero =
+        '{"salidas":[{"id":"s1","monto":"500.25","en":"2026-12-30T18:00:00Z"}],'
+        '"gastos":[{"id":"g1","motivo":"Gasolina","monto":"150","en":"2026-12-30T18:00:00Z"}]}';
+    final viajes = await conRespuesta(
+      200,
+      '[{"id":"v1","llegoEl":"2026-12-31","cosas":[{"nombre":"Arroz 10 lb",'
+      '"paraLaTienda":true,"cantidad":"6","costo":"48","precioDeVenta":"58"},'
+      '{"nombre":"Café","paraLaTienda":false,"cantidad":"1","costo":null,'
+      '"precioDeVenta":"90"}],"dinero":$dinero}]',
+      (p) => pedido = p,
+    ).viajesAnteriores(dueno);
+
+    expect(pedido.url.path, '/negocios/n1/viajes');
+    final viaje = viajes.single;
+    expect(viaje.llegoEl, DateTime(2026, 12, 31));
+    expect(viaje.dinero.efectivo, Decimal.parse('500.25'));
+    expect(viaje.resumen.deLaTienda, Decimal.fromInt(60));
+    expect(viaje.resumen.ganancia, Decimal.fromInt(-90));
+    expect(viaje.resumen.sinPrecio, 1);
+
+    await conRespuesta(
+      200,
+      '{"id":"g1"}',
+      (p) => pedido = p,
+    ).quitarGasto(dueno, 'g1');
+    expect(
+      (pedido.method, pedido.url.path),
+      ('DELETE', '/negocios/n1/gastos/g1'),
+    );
+  });
 }

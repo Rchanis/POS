@@ -5,6 +5,7 @@ import '../caja/anticipo.dart';
 import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../caja/cola.dart';
+import '../caja/dinero_del_viaje.dart';
 import '../documentos.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
@@ -24,6 +25,8 @@ class ResumenDeCaja extends StatelessWidget {
     final textos = Textos.of(context);
     final estilos = Theme.of(context).textTheme;
     final conEncargos = caja.encendida(Funcion.encargos);
+    // Las que mueven la gaveta.
+    final conTurnos = conEncargos || caja.encendida(Funcion.compras);
     final registrada = caja.turnos.registrada;
     final abierto = caja.turnos.abierto;
     final deMas = caja.encargos.anticiposDeMas;
@@ -31,7 +34,7 @@ class ResumenDeCaja extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        if (registrada != null && (conEncargos || abierto != null)) ...[
+        if (registrada != null && (conTurnos || abierto != null)) ...[
           const SizedBox(height: 12),
           Text(registrada.nombre, style: estilos.titleMedium),
           Text(
@@ -103,7 +106,7 @@ class AbrirTurno extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
-    return _PedirMonto(
+    return PedirMonto(
       titulo: textos.abrirTurno,
       etiqueta: textos.fondoInicial,
       ayuda: textos.fondoInicialAyuda,
@@ -122,7 +125,7 @@ class _Cortar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
-    return _PedirMonto(
+    return PedirMonto(
       titulo: textos.corteDeCaja,
       etiqueta: textos.efectivoContado,
       ayuda: textos.corteAyuda,
@@ -132,13 +135,16 @@ class _Cortar extends StatelessWidget {
   }
 }
 
-class _PedirMonto extends StatefulWidget {
-  const _PedirMonto({
+/// Devuelve verdadero si lo guardó.
+class PedirMonto extends StatefulWidget {
+  const PedirMonto({
+    super.key,
     required this.titulo,
     required this.etiqueta,
     required this.ayuda,
     required this.boton,
     required this.guardar,
+    this.cero = true,
   });
 
   final String titulo;
@@ -147,11 +153,14 @@ class _PedirMonto extends StatefulWidget {
   final String boton;
   final Future<void> Function(Decimal monto) guardar;
 
+  /// Si se puede escribir 0.
+  final bool cero;
+
   @override
-  State<_PedirMonto> createState() => _PedirMontoState();
+  State<PedirMonto> createState() => _PedirMontoState();
 }
 
-class _PedirMontoState extends State<_PedirMonto> {
+class _PedirMontoState extends State<PedirMonto> {
   final _monto = TextEditingController();
   bool _guardando = false;
   String? _error;
@@ -179,7 +188,7 @@ class _PedirMontoState extends State<_PedirMonto> {
 
   @override
   Widget build(BuildContext context) {
-    final monto = leerNumero(_monto.text, cero: true);
+    final monto = leerNumero(_monto.text, cero: widget.cero);
     return Hoja(
       titulo: widget.titulo,
       error: _error,
@@ -250,10 +259,11 @@ class ResultadoDelCorte extends StatelessWidget {
         const Divider(),
         Text(textos.enEfectivo, style: tema.textTheme.titleSmall),
         Dato(textos.fondoInicial, quetzales(turno.fondoInicial)),
-        Dato(
-          textos.anticipos,
-          quetzales(turno.recibido(MetodoDePago.efectivo).$2),
-        ),
+        if (turno.recibido(MetodoDePago.efectivo)
+            case (final cuantos, final suma) when cuantos > 0)
+          Dato(textos.anticipos, quetzales(suma)),
+        if (turno.salidas.isNotEmpty)
+          Dato(textos.salidasDeEfectivo, quetzales(-turno.sacado)),
         Dato(textos.esperado, quetzales(corte.esperado)),
         Dato(textos.contado, quetzales(corte.contado)),
         if (otros.isNotEmpty) ...[
@@ -271,7 +281,7 @@ class ResultadoDelCorte extends StatelessWidget {
   }
 }
 
-/// Aperturas, Anticipos y Cortes que no subieron. Solo se reintentan: nunca se descartan.
+/// Aperturas, Anticipos, Salidas de efectivo y Cortes que no subieron. Solo se reintentan: nunca se descartan.
 class MovimientosFallidos extends StatelessWidget {
   const MovimientosFallidos({super.key, required this.caja});
 
@@ -317,6 +327,12 @@ class MovimientosFallidos extends StatelessWidget {
         return '${textos.abrirTurno} · ${cuando('abiertoEn')}';
       case 'corte':
         return '${textos.corteDeCaja} · ${cuando('cortadoEn')}';
+      case DineroDeCaja.tipoSalida:
+        return [
+          textos.salidaDeEfectivo,
+          quetzales(Decimal.parse(op.datos['monto'] as String)),
+          cuando('en'),
+        ].join(' · ');
       default:
         final anticipo = Anticipo.deLaCola(op);
         final encargo = caja.encargos.lista
