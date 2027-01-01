@@ -25,6 +25,9 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'entrada_invalida') => textos.errorEntradaInvalida,
   Rechazo(codigo: 'fecha_futura') => textos.errorFechaFutura,
   Rechazo(codigo: 'falta_nombre') => textos.errorFaltaNombre,
+  Rechazo(codigo: 'cambio_mas_nuevo') => textos.errorCambioMasNuevo,
+  Rechazo(codigo: 'ya_llego') => textos.errorYaLlego,
+  Rechazo(codigo: 'linea_desconocida') => textos.errorLineaDesconocida,
   Rechazo(codigo: 'producto_desconocido' || 'proveedor_desconocido') =>
     textos.errorNoEsDelNegocio,
   Rechazo(codigo: 'sin_caja' || 'caja_desconocida') => textos.noEsCaja,

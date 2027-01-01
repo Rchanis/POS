@@ -11,6 +11,7 @@ import 'encargos.dart';
 import 'entradas.dart';
 import 'hoja.dart';
 import 'inicio.dart';
+import 'lista_de_compras.dart';
 import 'turno.dart';
 import 'vender.dart';
 
@@ -168,6 +169,20 @@ class _MarcoState extends State<Marco> {
                   context,
                   _caja,
                   MovimientosFallidos(caja: _caja),
+                ),
+                child: Text(textos.ver),
+              ),
+            ),
+          if (_caja.compras.rechazados.length case final cuantos
+              when cuantos > 0)
+            Franja(
+              textos.comprasNoSubieron(cuantos),
+              falla: true,
+              accion: TextButton(
+                onPressed: () => abrirHoja<void>(
+                  context,
+                  _caja,
+                  ComprasRechazadas(caja: _caja),
                 ),
                 child: Text(textos.ver),
               ),

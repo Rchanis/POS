@@ -9,6 +9,7 @@ import 'api.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'id.dart';
+import 'lista_de_compras.dart';
 
 /// Lo que la Caja guarda en el dispositivo para funcionar sin conexión (ADR 0002).
 abstract interface class BaseLocal {
@@ -40,6 +41,10 @@ abstract interface class BaseLocal {
 
   /// Los cambios que se hagan dentro se guardan todos o ninguno, sin que otra ventana de la app se meta en medio.
   T juntos<T>(T Function() cambios);
+
+  /// Trae precios de compra: solo se guarda para un Dueño. Nulo si nunca ha bajado.
+  DatosDeLista? listaDeCompras(Usuario usuario);
+  void guardarListaDeCompras(Usuario usuario, DatosDeLista datos);
 
   /// Lo hecho sin conexión, en el orden en que se hizo, con lo rechazado.
   List<OperacionPendiente> cola(String negocioId);
@@ -166,6 +171,17 @@ class BaseLocalSqlite implements BaseLocal {
   @override
   void guardarCaja(String negocioId, CajaRegistrada caja) =>
       _guardar('caja/$negocioId', caja.aJson());
+
+  @override
+  DatosDeLista? listaDeCompras(Usuario usuario) =>
+      switch (_leer('lista_de_compras/${usuario.id}')) {
+        final Map<String, dynamic> datos => DatosDeLista.deJson(datos),
+        _ => null,
+      };
+
+  @override
+  void guardarListaDeCompras(Usuario usuario, DatosDeLista datos) =>
+      _guardar('lista_de_compras/${usuario.id}', datos.aJson());
 
   @override
   List<OperacionPendiente> cola(String negocioId) => [

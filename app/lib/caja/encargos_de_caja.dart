@@ -42,14 +42,15 @@ class EncargosDeCaja {
   Decimal? get porcentaje => _porcentaje;
 
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
+  /// Con lo que se acaba de marcar en la Lista de compras y los Anticipos que faltan por subir.
   List<Encargo> get lista {
     final pendientes = _caja.cola.de('anticipo');
     return [
-      for (final e in [
+      for (final e in _caja.compras.conLoMarcado([
         for (final op in _caja.cola.de(_tipo).reversed)
           if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
         ..._bajados,
-      ])
+      ]))
         pendientes.any((op) => op.datos['encargoId'] == e.id)
             ? e.conAnticipos([
                 ...e.anticipos,

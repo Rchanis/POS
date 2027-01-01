@@ -31,6 +31,7 @@ builder.Services.AddEncargos();
 builder.Services.AddAnticipos();
 builder.Services.AddScoped<Proveedores>();
 builder.Services.AddScoped<Entradas>();
+builder.Services.AddListaDeCompras();
 
 var app = builder.Build();
 
@@ -59,6 +60,7 @@ negocio.MapAnticipos();
 negocio.MapPost("/cola", (OperacionSubida[] operaciones, Cola cola) => cola.Subir(operaciones));
 negocio.MapProveedores();
 negocio.MapEntradas();
+negocio.MapListaDeCompras();
 
 app.Run();
 

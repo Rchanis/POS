@@ -22,6 +22,13 @@ class Proveedor {
   final String nombre;
   final String telefono;
   final String nota;
+
+  Map<String, dynamic> aJson() => {
+    'id': id,
+    'nombre': nombre,
+    'telefono': telefono,
+    'nota': nota,
+  };
 }
 
 /// Lo que un Producto tiene con uno de sus Proveedores.
@@ -53,6 +60,14 @@ class ProveedorDeProducto {
   /// Los dos son nulos si todavía no se le ha comprado.
   final Decimal? ultimoPrecio;
   final DateTime? ultimoPrecioFecha;
+
+  Map<String, dynamic> aJson() => {
+    'productoId': productoId,
+    'proveedorId': proveedorId,
+    'habitual': habitual,
+    'ultimoPrecio': ultimoPrecio?.toString(),
+    'ultimoPrecioFecha': ultimoPrecioFecha?.toIso8601String(),
+  };
 }
 
 /// Cuánto hay de un Producto y su Costo promedio.

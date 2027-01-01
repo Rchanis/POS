@@ -5,6 +5,7 @@ import '../caja/inventario.dart';
 import '../textos/textos.dart';
 import 'compras.dart';
 import 'con_panel.dart';
+import 'lista_de_compras.dart';
 import 'piezas.dart';
 
 /// Dónde se compra cada Producto: su Proveedor habitual y el último precio en cada uno.
@@ -82,9 +83,18 @@ class _ProductosYProveedoresState extends State<ProductosYProveedores> {
                 nombreDelProducto(textos, widget.caja, id),
                 style: estilos.titleMedium,
               ),
-              Text(textos.ultimoPrecioAyuda, style: estilos.bodyMedium),
+              MinimoDelProducto(
+                key: ValueKey(id),
+                caja: widget.caja,
+                productoId: id,
+              ),
             ],
           ),
+        ),
+        const Divider(),
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Text(textos.ultimoPrecioAyuda, style: estilos.bodyMedium),
         ),
         const Divider(),
         if (suyos.isEmpty) Vacio(textos.sinProveedor),

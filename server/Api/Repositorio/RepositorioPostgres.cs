@@ -58,11 +58,13 @@ public partial class RepositorioPostgres(NpgsqlDataSource fuente) : IRepositorio
         await using var transaccion = await conexion.BeginTransactionAsync();
         if (!encendida)
         {
-            // Espera a los Encargos que se están guardando y detiene a los que vienen (ver CrearEncargo).
+            // Espera a lo que se está guardando y detiene a lo que viene (ver CrearEncargo y CambiarLista).
             await conexion.ExecuteAsync(
                 "select 1 from negocio where id = @negocioId for update", new { negocioId }, transaccion);
             if (funcion == Funcion.Encargos
                 && await conexion.ExecuteScalarAsync<int>(ContarAbiertos, new { negocioId }, transaccion) > 0) return false;
+            if (funcion == Funcion.Compras
+                && await conexion.ExecuteScalarAsync<int>(ContarCompradas, new { negocioId }, transaccion) > 0) return false;
         }
         await conexion.ExecuteAsync(
             encendida
