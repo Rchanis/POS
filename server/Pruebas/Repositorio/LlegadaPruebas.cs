@@ -113,11 +113,11 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
 
         Assert.Equivalent(new CosaRecibida[]
         {
-            new(silla, 2m, 300m, 342m, 285m, Referencia.CostoEstimado),
-            new(arroz, 2m, 47m, 342m, 40m, Referencia.UltimoPrecio),
-            new(cancelado, 2m, 46m, 58m, 285m, Referencia.CostoEstimado),
-            new(deTienda, 6m, 48m, 58m, 40m, Referencia.UltimoPrecio),
-            new(cafe, 1.5m, 90m, 150m, null, null),
+            new(silla, "Silla", false, 2m, 300m, 342m, 285m, Referencia.CostoEstimado),
+            new(arroz, "Silla", false, 2m, 47m, 342m, 40m, Referencia.UltimoPrecio),
+            new(cancelado, "Silla", true, 2m, 46m, 58m, 285m, Referencia.CostoEstimado),
+            new(deTienda, "Arroz", true, 6m, 48m, 58m, 40m, Referencia.UltimoPrecio),
+            new(cafe, "Café", true, 1.5m, 90m, 150m, null, null),
         }, await _repositorio.Recibido(n.Id, viaje), strict: true);
         Assert.Empty(await _repositorio.Recibido(n.Id, Guid.NewGuid()));
     }

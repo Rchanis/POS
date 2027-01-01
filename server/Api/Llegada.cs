@@ -61,10 +61,10 @@ public record PorLlegar(Guid? ViajeId, IReadOnlyList<CosaPorLlegar> Cosas)
 
 /// <summary>
 /// Una cosa de un Viaje cerrado, con las cifras de ese momento; solo el Costo se completa después. Trae costos: nunca es
-/// para el Cajero.
+/// para el Cajero. ParaLaTienda: entró a Existencias, también si era de un Encargo cancelado.
 /// </summary>
 public record CosaRecibida(
-    Cosa Cosa, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, Referencia? Referencia);
+    Cosa Cosa, string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, Referencia? Referencia);
 
 /// <summary>Lo que hay que guardar al llegar un Viaje. La Entrada lleva el id del Viaje: uno no puede hacer dos.</summary>
 public record Llegada(

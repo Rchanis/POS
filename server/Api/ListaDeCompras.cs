@@ -260,6 +260,8 @@ public static class RutasDeListaDeCompras
                 Codigos = await CodigosDelProveedor.SeVen(sesion, repositorio)
                     ? await repositorio.CodigosDeProductos(sesion.NegocioId)
                     : new Dictionary<Guid, IReadOnlyList<CodigoEnProveedor>>(),
+                Dinero = RutasDeDineroDelViaje.Ver(
+                    viajeId is { } viaje ? await repositorio.DineroDelViaje(sesion.NegocioId, viaje) : new([], [])),
             };
         }).SoloDueno().Requiere(Funcion.Compras);
         negocio.MapPut("/lista-de-compras/cambios/{id:guid}", async (Guid id, DatosDeCambioDeLista datos, ListaDeCompras lista) =>
