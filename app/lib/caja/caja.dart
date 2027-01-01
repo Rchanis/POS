@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 import 'base_local.dart';
+import 'cola.dart';
 import 'encargos_de_caja.dart';
 import 'inventario.dart';
 
@@ -13,11 +14,16 @@ class Caja extends ChangeNotifier {
   final Api _api;
   final BaseLocal _base;
 
-  /// Clientes, Encargos y lo anotado sin conexión.
-  late final encargos = EncargosDeCaja(this, _api, _base, () {
+  /// Clientes y Encargos.
+  late final encargos = EncargosDeCaja(this, _api, _base, _cambio);
+
+  /// Lo hecho aquí que falta por subir.
+  late final cola = ColaDeCaja(this, _api, _base, _cambio);
+
+  void _cambio() {
     _bajada++;
     notifyListeners();
-  });
+  }
 
   /// Entradas, Existencias y Proveedores.
   late final inventario = Inventario(_api, this);
@@ -65,6 +71,7 @@ class Caja extends ChangeNotifier {
     final deEncargos = guardada == null ? await encargos.bajar(usuario) : null;
     if (entrada != _entrada) return; // ya se tocó a otro
     _usuario = usuario;
+    cola.leer();
     deEncargos == null ? encargos.abrir() : encargos.poner(deEncargos);
     _poner(configuracion, productos);
     if (guardada != null) await sincronizar();
@@ -75,6 +82,7 @@ class Caja extends ChangeNotifier {
     _usuario = null;
     _configuracion = null;
     _productos = [];
+    cola.leer();
     encargos.cerrar();
     inventario.borrador = null;
     notifyListeners();
@@ -88,9 +96,9 @@ class Caja extends ChangeNotifier {
   Future<void> sincronizar() async {
     final usuario = _usuario;
     if (usuario == null) return;
-    if (encargos.hayPorSubir) {
+    if (cola.hayPorSubir) {
       try {
-        await encargos.subir();
+        await cola.subir();
       } on SinConexion {
         if (_usuario != usuario) return;
         _sinConexion = true;

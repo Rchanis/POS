@@ -338,6 +338,23 @@ void main() {
     expect(caja.encargos.lista, isEmpty);
   });
 
+  testWidgets('lo que hizo fallar al servidor se ve y se puede reintentar', (
+    tester,
+  ) async {
+    final caja = await abrir(tester, cajero);
+    api.fallas = {'e9'};
+    await caja.encargos.anotar(encargo('e9', [EstadoDeLinea.pendiente]), {});
+    await tester.pumpAndSettle();
+
+    await tocar(tester, 'Ver');
+    expect(find.textContaining('El servidor falló con esto'), findsOneWidget);
+    api.fallas = {};
+    await tocar(tester, 'Reintentar');
+
+    expect(api.anotados.single.id, 'e9');
+    expect(find.textContaining('no se pudo subir'), findsNothing);
+  });
+
   testWidgets('el Dueño cambia el precio y queda en el historial', (
     tester,
   ) async {

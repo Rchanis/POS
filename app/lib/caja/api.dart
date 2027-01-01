@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:decimal/decimal.dart';
 
 import 'api_inventario.dart';
+import 'cola.dart';
 import 'encargo.dart';
 
 enum Rol { dueno, cajero }
@@ -195,6 +196,12 @@ abstract interface class Api implements ApiInventario {
 /// El servidor no contestó.
 class SinConexion implements Exception {
   const SinConexion();
+}
+
+/// El servidor contestó que falló con este pedido. Lo demás puede funcionar: la cola sigue con lo que
+/// viene detrás. Para el resto de la app es como no tener conexión.
+class FallaDelServidor extends SinConexion {
+  const FallaDelServidor();
 }
 
 /// El servidor dijo que no; la pantalla traduce el código.

@@ -466,7 +466,7 @@ class _Rechazado extends StatelessWidget {
         ),
       ),
     );
-    if (si ?? false) caja.encargos.descartar(encargo.id);
+    if (si ?? false) caja.cola.descartar(encargo.id);
   }
 
   @override
@@ -484,7 +484,7 @@ class _Rechazado extends StatelessWidget {
             spacing: 8,
             children: [
               OutlinedButton(
-                onPressed: () => caja.encargos.reintentar(encargo.id),
+                onPressed: () => caja.cola.reintentar(encargo.id),
                 child: Text(textos.reintentar),
               ),
               if (usuario.esDueno || usuario == op.usuario)

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'api.dart';
 import 'api_inventario_http.dart';
+import 'cola.dart';
 import 'encargo.dart';
 
 class ApiHttp with ApiInventarioHttp implements Api {
@@ -215,7 +216,11 @@ class ApiHttp with ApiInventarioHttp implements Api {
     } on TimeoutException {
       throw const SinConexion();
     }
-    if (respuesta.statusCode >= 500) throw const SinConexion();
+    // Estos los contesta quien está delante del servidor cuando no lo alcanza.
+    if (const {502, 503, 504}.contains(respuesta.statusCode)) {
+      throw const SinConexion();
+    }
+    if (respuesta.statusCode >= 500) throw const FallaDelServidor();
     if (respuesta.statusCode >= 400) {
       throw Rechazo(
         _codigo(utf8.decode(respuesta.bodyBytes, allowMalformed: true)),

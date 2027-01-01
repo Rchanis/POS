@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
+import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 
 import 'api_inventario_falsa.dart';
@@ -73,6 +74,12 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
   /// Con qué código se rechaza cada operación de la cola.
   Map<String, String> rechazosDeCola = {};
 
+  /// Operaciones y fotos con las que el servidor falla (500).
+  Set<String> fallas = {};
+
+  /// Con [fallas], si alcanza a guardar la operación antes de fallar.
+  bool fallaDespuesDeGuardar = false;
+
   /// Guarda lo que le llega, pero la respuesta se pierde.
   bool pierdeRespuestas = false;
 
@@ -127,6 +134,7 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
   Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo) async {
     _conexion();
     await demoraDeAnotar;
+    if (fallas.contains(encargo.id)) throw const FallaDelServidor();
     if (!encendidas.contains(Funcion.encargos)) {
       throw const Rechazo('funcion_apagada');
     }
@@ -191,6 +199,7 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
   @override
   Future<void> subirFoto(Usuario usuario, String id, Uint8List foto) async {
     _conexion();
+    if (fallas.contains(id)) throw const FallaDelServidor();
     fotos.putIfAbsent(id, () => foto);
   }
 
@@ -222,7 +231,11 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
     if (operacion.fotos.any((f) => !fotos.containsKey(f))) {
       return 'foto_desconocida';
     }
-    _guardarEncargo(operacion.id, operacion.datos);
+    final falla = fallas.contains(operacion.id);
+    if (operacion.tipo == 'encargo' && (!falla || fallaDespuesDeGuardar)) {
+      _guardarEncargo(operacion.id, operacion.datos);
+    }
+    if (falla) throw const FallaDelServidor();
     _responder();
     return null;
   }

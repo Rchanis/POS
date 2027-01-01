@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:decimal/decimal.dart';
 
 import 'api.dart';
+import 'cola.dart';
 
 /// Costo + porcentaje del Negocio, hacia arriba: al quetzal desde Q20 y a 50 centavos por debajo.
 Decimal precioSugerido(Decimal costo, Decimal porcentaje) {
@@ -274,28 +275,4 @@ class Encargo {
               LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),
           ],
         );
-}
-
-/// Algo hecho sin conexión que falta subir. Se sube a nombre de quien lo hizo.
-class OperacionPendiente {
-  const OperacionPendiente({
-    required this.id,
-    required this.usuario,
-    required this.tipo,
-    required this.datos,
-    this.fotos = const [],
-    this.rechazo,
-  });
-
-  /// También es el id de lo que crea.
-  final String id;
-  final Usuario usuario;
-  final String tipo;
-  final Map<String, dynamic> datos;
-
-  /// Las que deben subir antes.
-  final List<String> fotos;
-
-  /// Por qué el servidor no lo aceptó. No se vuelve a subir sola.
-  final String? rechazo;
 }

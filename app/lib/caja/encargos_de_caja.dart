@@ -5,13 +5,18 @@ import 'package:decimal/decimal.dart';
 import 'api.dart';
 import 'base_local.dart';
 import 'caja.dart';
+import 'cola.dart';
 import 'encargo.dart';
 
 typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
 
-/// La parte de la [Caja] que lleva Clientes, Encargos y la cola de lo anotado sin conexión.
+/// La parte de la [Caja] que lleva Clientes y Encargos.
 class EncargosDeCaja {
-  EncargosDeCaja(this._caja, this._api, this._base, this._avisar);
+  EncargosDeCaja(this._caja, this._api, this._base, this._avisar) {
+    _caja.cola.alSubir[_tipo] = _subido;
+  }
+
+  static const _tipo = 'encargo';
 
   final Caja _caja;
   final Api _api;
@@ -22,12 +27,7 @@ class EncargosDeCaja {
 
   List<Cliente> _clientes = [];
   List<Encargo> _bajados = [];
-  List<OperacionPendiente> _cola = [];
   Decimal? _porcentaje;
-  Future<void>? _subida;
-
-  /// Los que van ahora mismo por su ruta: la cola no los sube también.
-  final Set<String> _porSuRuta = {};
 
   Usuario get _usuario => _caja.usuario!;
 
@@ -41,21 +41,16 @@ class EncargosDeCaja {
 
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
   List<Encargo> get lista => [
-    for (final op in _cola.reversed)
+    for (final op in _caja.cola.de(_tipo).reversed)
       if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
     ..._bajados,
   ];
 
-  /// Los que el servidor no aceptó, aunque la Función ya esté apagada.
+  /// Los que no subieron, aunque la Función ya esté apagada.
   List<Encargo> get rechazados => [
     for (final e in lista)
       if (e.porSubir?.rechazo != null) e,
   ];
-
-  bool get hayPorSubir => _cola.any(_faltaSubir);
-
-  bool _faltaSubir(OperacionPendiente op) =>
-      op.rechazo == null && !_porSuRuta.contains(op.id);
 
   Encargo _deLaCola(OperacionPendiente op) {
     final e = Encargo.deJson({...op.datos, 'id': op.id});
@@ -74,13 +69,11 @@ class EncargosDeCaja {
     _clientes = _base.clientes(_usuario.negocioId);
     _bajados = _base.encargos(_usuario);
     _porcentaje = _base.porcentaje(_usuario);
-    _leerCola();
   }
 
   void cerrar() {
     _clientes = [];
     _bajados = [];
-    _cola = [];
     _porcentaje = null;
   }
 
@@ -103,96 +96,28 @@ class EncargosDeCaja {
     abrir();
   }
 
-  /// Sube la cola en orden, una sola vez a la vez. Lanza [SinConexion] si no llega.
-  Future<void> subir() =>
-      _subida ??= _subir(_usuario.negocioId).whenComplete(() {
-        _subida = null;
-      });
-
-  Future<void> _subir(String negocioId) async {
-    while (true) {
-      final op = _base.cola(negocioId).where(_faltaSubir).firstOrNull;
-      if (op == null) return;
-      String? rechazo;
-      try {
-        for (final id in op.fotos) {
-          final foto = _base.fotoPorSubir(id);
-          if (foto != null) await _api.subirFoto(op.usuario, id, foto);
-        }
-        rechazo = await _api.subirOperacion(op);
-      } on Rechazo catch (r) {
-        rechazo = r.codigo;
-      }
-      if (rechazo != null) {
-        _base.rechazar(op.id, rechazo);
-      } else {
-        // Primero se guarda como subido: así no desaparece si la app se cierra aquí.
-        final encargo = Encargo.deJson({...op.datos, 'id': op.id});
-        for (final u in {op.usuario, ?_caja.usuario}) {
-          if (u.negocioId == negocioId) _recordar(u, encargo.para(u));
-        }
-        _base.quitar(op.id);
-      }
-      _leerCola();
-      _avisar();
+  void _subido(OperacionPendiente op) {
+    final encargo = Encargo.deJson({...op.datos, 'id': op.id});
+    for (final u in {op.usuario, ?_caja.usuario}) {
+      if (u.negocioId == op.usuario.negocioId) _recordar(u, encargo.para(u));
     }
   }
 
-  /// Primero se guarda en el dispositivo, para no perderlo si la app se cierra. Con conexión va por
-  /// su ruta, que puede lanzar [Rechazo]; sin ella queda en la cola.
-  Future<void> anotar(Encargo encargo, Map<String, Uint8List> fotos) async {
+  /// Con conexión puede lanzar [Rechazo]; sin ella queda en la cola.
+  Future<void> anotar(Encargo encargo, Map<String, Uint8List> fotos) {
     final usuario = _usuario;
-    _base.encolar(
+    return _caja.cola.hacer(
       OperacionPendiente(
         id: encargo.id,
         usuario: usuario,
-        tipo: 'encargo',
+        tipo: _tipo,
         datos: encargo.datos(),
         fotos: [...fotos.keys],
       ),
-      fotos,
+      fotos: fotos,
+      ruta: () async =>
+          _recordar(usuario, await _api.anotarEncargo(usuario, encargo)),
     );
-    if (!_caja.sinConexion) {
-      _porSuRuta.add(encargo.id);
-      try {
-        for (final MapEntry(key: id, value: foto) in fotos.entries) {
-          await _api.subirFoto(usuario, id, foto);
-        }
-        _recordar(usuario, await _api.anotarEncargo(usuario, encargo));
-        _base.quitar(encargo.id);
-        return;
-      } on SinConexion {
-        // Quizá sí llegó y se perdió la respuesta: sigue en la cola con el mismo id.
-      } on Rechazo catch (r) {
-        // Si quien lo anotó ya salió no lo vería en su pantalla: queda a la vista en la cola.
-        _caja.usuario == usuario
-            ? _base.quitar(encargo.id)
-            : _base.rechazar(encargo.id, r.codigo);
-        rethrow;
-      } finally {
-        _porSuRuta.remove(encargo.id);
-        _leerCola();
-        _avisar();
-      }
-    }
-    _leerCola();
-    _avisar();
-    _caja.sincronizar().ignore();
-  }
-
-  /// Vuelve a subir uno que el servidor no aceptó.
-  Future<void> reintentar(String id) {
-    _base.rechazar(id, null);
-    _leerCola();
-    _avisar();
-    return _caja.sincronizar();
-  }
-
-  /// Borra del dispositivo uno que el servidor no aceptó.
-  void descartar(String id) {
-    _base.quitar(id);
-    _leerCola();
-    _avisar();
   }
 
   /// Pide conexión. Si el teléfono ya es de otro Cliente y no se dice [aunqueSeRepita],
@@ -254,10 +179,5 @@ class EncargosDeCaja {
     donde < 0 ? guardados.insert(0, encargo) : guardados[donde] = encargo;
     _base.guardarEncargos(usuario, guardados);
     if (_caja.usuario == usuario) _bajados = guardados;
-  }
-
-  void _leerCola() {
-    final usuario = _caja.usuario;
-    _cola = usuario == null ? [] : _base.cola(usuario.negocioId);
   }
 }
