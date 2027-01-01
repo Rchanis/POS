@@ -64,7 +64,8 @@ class _CambiarPrecioState extends State<_CambiarPrecio> {
   void initState() {
     super.initState();
     if (_actual() case (_, final linea)?) {
-      _precio.text = _caja.encargos.propuesto(linea)?.precio.toString() ?? '';
+      _precio.text =
+          _caja.encargos.propuesto(linea)?.precio.toStringAsFixed(2) ?? '';
     }
   }
 
@@ -233,7 +234,7 @@ class _CambiarPrecioState extends State<_CambiarPrecio> {
               onPressed: _guardando
                   ? null
                   : () {
-                      _precio.text = '$sugerido';
+                      _precio.text = sugerido.toStringAsFixed(2);
                       _escribir(linea);
                     },
               child: Text(textos.usarSugerido(quetzales(sugerido))),

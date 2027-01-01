@@ -135,7 +135,9 @@ void main() {
       expect(find.text('Para Marta Pérez'), findsOneWidget);
       expect(find.text('Falta 1 precio.'), findsOneWidget);
       expect(
-        find.text('Falta el precio. Escriba lo que dice el recibo.'),
+        find.text(
+          'Falta el precio. Escriba lo que dice el recibo. Antes costó Q124.95.',
+        ),
         findsOneWidget,
       );
       expect(find.textContaining('Gana'), findsNothing);
@@ -300,7 +302,7 @@ void main() {
       await abrir(tester, base: base);
       await revisar(tester);
       await tocar(tester, 'Cambiar precio');
-      expect(find.widgetWithText(TextField, '158'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '158.00'), findsOneWidget);
       await tocar(tester, 'Guardar precio');
       expect(guardada().precio, d('158'));
       expect(guardada().cambios.single.usuario, 'Ana');
@@ -402,7 +404,7 @@ void main() {
     await tester.runAsync(caja.sincronizar);
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextField, '129'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '129.00'), findsOneWidget);
     await tocar(tester, 'Ver');
     expect(find.text('Comprado: 2 × Silla · Q131.00 c/u'), findsOneWidget);
     expect(
@@ -412,7 +414,7 @@ void main() {
     expect(find.text('Quedó en Q129.00 c/u'), findsOneWidget);
     await tocar(tester, 'Usar mi precio');
     expect(api.delViaje[cosa]!.marca!.precio, d('131'));
-    expect(find.widgetWithText(TextField, '131'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '131.00'), findsOneWidget);
   });
 
   testWidgets('sin nada comprado lo dice, y el Cajero no lo tiene', (

@@ -142,7 +142,14 @@ class _Cosa extends StatelessWidget {
                 ],
               ),
               if (cosa.precio == null)
-                Text(textos.escribaElRecibo, style: estilos.bodyMedium)
+                Text(
+                  [
+                    textos.escribaElRecibo,
+                    if (cosa.precioAnterior case final antes?)
+                      textos.antesCosto(quetzales(antes)),
+                  ].join(' '),
+                  style: estilos.bodyMedium,
+                )
               else ...[
                 _cambio(textos, estilos),
                 ..._ganancias(context, textos),
@@ -266,7 +273,7 @@ class _CostoState extends State<_Costo> {
   /// Hay algo escrito aquí que no se ha guardado.
   bool _escrito = false;
 
-  String get _guardado => widget.cosa.precio?.toString() ?? '';
+  String get _guardado => widget.cosa.precio?.toStringAsFixed(2) ?? '';
 
   @override
   void initState() {
@@ -318,7 +325,6 @@ class _CostoState extends State<_Costo> {
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
-    final anterior = widget.cosa.precioAnterior;
     final invalido =
         _texto.text.trim().isNotEmpty && leerNumero(_texto.text) == null;
     return TextField(
@@ -331,9 +337,7 @@ class _CostoState extends State<_Costo> {
       onTapOutside: (_) => _foco.unfocus(),
       decoration: InputDecoration(
         labelText: textos.costoPagado,
-        hintText: anterior == null
-            ? 'Q'
-            : textos.antesCosto(quetzales(anterior)),
+        hintText: 'Q',
         errorText: invalido ? textos.numeroInvalido : null,
       ),
     );
