@@ -40,11 +40,12 @@ class EncargosDeCaja {
   Decimal? get porcentaje => _porcentaje;
 
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
-  List<Encargo> get lista => [
+  /// Con lo que se acaba de marcar en la Lista de compras.
+  List<Encargo> get lista => _caja.compras.conLoMarcado([
     for (final op in _caja.cola.de(_tipo).reversed)
       if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
     ..._bajados,
-  ];
+  ]);
 
   /// Los que no subieron, aunque la Función ya esté apagada.
   List<Encargo> get rechazados => [

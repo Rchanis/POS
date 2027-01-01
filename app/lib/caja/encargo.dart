@@ -164,6 +164,10 @@ class LineaDeEncargo {
 
   Decimal get total => (cantidad * precio).round(scale: 2);
 
+  LineaDeEncargo enEstado(EstadoDeLinea estado) => estado == this.estado
+      ? this
+      : LineaDeEncargo.deJson({...aJson(), 'estado': estado.name});
+
   /// Lo que se manda al anotar.
   Map<String, dynamic> datos() => {
     'id': id,
@@ -253,18 +257,20 @@ class Encargo {
     'lineas': [for (final l in lineas) l.aJson()],
   };
 
+  Encargo conLineas(List<LineaDeEncargo> lineas) => Encargo(
+    id: id,
+    clienteId: clienteId,
+    nota: nota,
+    anotadoEn: anotadoEn,
+    porSubir: porSubir,
+    lineas: lineas,
+  );
+
   /// Como lo ve [usuario]: el Cajero, sin costo estimado.
   Encargo para(Usuario usuario) => usuario.esDueno
       ? this
-      : Encargo(
-          id: id,
-          clienteId: clienteId,
-          nota: nota,
-          anotadoEn: anotadoEn,
-          porSubir: porSubir,
-          lineas: [
-            for (final l in lineas)
-              LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),
-          ],
-        );
+      : conLineas([
+          for (final l in lineas)
+            LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),
+        ]);
 }

@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../caja/caja.dart';
 import '../caja/inventario.dart';
 import '../textos/textos.dart';
-import 'con_panel.dart';
 import 'errores.dart';
+import 'lista_de_compras.dart';
 import 'piezas.dart';
 import 'productos_y_proveedores.dart';
 import 'proveedores.dart';
@@ -32,6 +32,12 @@ class _ComprasState extends State<Compras> {
   bool _guardando = false;
   late Future<DatosDeCompras> _datos = _pedir();
 
+  @override
+  void initState() {
+    super.initState();
+    widget.caja.sincronizar().ignore();
+  }
+
   Future<DatosDeCompras> _pedir() =>
       widget.caja.inventario.compras()..ignore(); // lo muestra Cargado
 
@@ -48,6 +54,7 @@ class _ComprasState extends State<Compras> {
       setState(() {
         _datos = SynchronousFuture(datos);
       });
+      widget.caja.sincronizar().ignore(); // la lista usa estos datos
       return true;
     } on Exception catch (error) {
       if (mounted) avisarError(context, error);
@@ -80,10 +87,7 @@ class _ComprasState extends State<Compras> {
           const Divider(),
           Expanded(
             child: switch (_paso) {
-              _Paso.comprar => PantallaConPanel(
-                contenido: Vacio(textos.comprasVacio),
-                panel: Vacio(textos.comprasPanelVacio),
-              ),
+              _Paso.comprar => ListaDeCompras(caja: widget.caja),
               _Paso.proveedores => _conDatos(
                 (datos) => Proveedores(
                   caja: widget.caja,

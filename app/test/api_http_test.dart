@@ -10,6 +10,7 @@ import 'package:pos/caja/api_http.dart';
 import 'package:pos/caja/api_inventario.dart';
 import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/lista_de_compras.dart';
 
 import 'api_falsa.dart';
 
@@ -227,6 +228,63 @@ void main() {
     expect(socio.ultimoPrecio, Decimal.parse('66.95'));
     expect(socio.ultimoPrecioFecha, DateTime(2026, 12, 28));
     expect(empresas.ultimoPrecio, isNull);
+  });
+
+  test('lee la Lista de compras, con lo que falta en nulo', () async {
+    final datos = await conRespuesta(
+      200,
+      '{"lineas":[{"encargoId":"e1","lineaId":"l1","productoId":null,'
+      '"marca":{"estado":"comprado","cantidad":"2","proveedorId":null,"precio":"285.50"},'
+      '"marcaEn":"2026-12-28T15:00:00Z","proveedorId":null,"proveedorEn":null,'
+      '"deLaTienda":null,"deLaTiendaEn":null}],'
+      '"proveedores":[],"deProductos":[],'
+      '"existencias":{"p1":"-2"},"minimos":{"p1":"4.000"}}',
+    ).listaDeCompras(dueno);
+
+    final silla = datos.lineas[cosaDeEncargo('e1', 'l1')]!;
+    expect(silla.comprada, isTrue);
+    expect(silla.marca!.precio, Decimal.parse('285.5'));
+    expect(silla.marca!.proveedorId, isNull);
+    expect(datos.existencias['p1'], Decimal.parse('-2'));
+    expect(datos.minimos['p1'], Decimal.fromInt(4));
+  });
+
+  test('manda un cambio de la lista con su hora y el Mínimo', () async {
+    final pedidos = <http.Request>[];
+    final api = conRespuesta(
+      200,
+      '{"encargoId":null,"lineaId":null,"productoId":"p1","marca":null,"marcaEn":null,'
+      '"proveedorId":null,"proveedorEn":null,'
+      '"deLaTienda":{"cantidad":"5","agregado":true},"deLaTiendaEn":"2026-12-28T15:00:00Z"}',
+      pedidos.add,
+    );
+
+    final linea = await api.cambiarLista(
+      dueno,
+      'x1',
+      CambioDeLista(
+        cosa: cosaDeLaTienda('p1'),
+        en: DateTime.utc(2026, 12, 28, 15),
+        deLaTienda: DeLaTienda(cantidad: Decimal.fromInt(5), agregado: true),
+      ),
+    );
+    await api.ponerMinimo(dueno, 'p1', null);
+
+    expect(linea.deLaTienda!.cantidad, Decimal.fromInt(5));
+    expect(pedidos.map((p) => '${p.method} ${p.url.path}'), [
+      'PUT /negocios/n1/lista-de-compras/cambios/x1',
+      'PUT /negocios/n1/productos/p1/minimo',
+    ]);
+    expect(jsonDecode(pedidos.first.body), {
+      'encargoId': null,
+      'lineaId': null,
+      'productoId': 'p1',
+      'en': '2026-12-28T15:00:00.000Z',
+      'marca': null,
+      'proveedorId': null,
+      'deLaTienda': {'cantidad': '5', 'agregado': true},
+    });
+    expect(jsonDecode(pedidos.last.body), {'minimo': null});
   });
 
   test('un rechazo trae su código', () {

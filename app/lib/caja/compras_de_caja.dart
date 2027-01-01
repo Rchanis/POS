@@ -1,0 +1,455 @@
+import 'package:decimal/decimal.dart';
+
+import 'api.dart';
+import 'api_inventario.dart';
+import 'base_local.dart';
+import 'caja.dart';
+import 'cola.dart';
+import 'encargo.dart';
+import 'id.dart';
+import 'lista_de_compras.dart';
+
+/// Un cambio a la lista que no subió.
+typedef CambioQueNoSubio = ({
+  OperacionPendiente op,
+  CambioDeLista cambio,
+  String? nombre,
+  Decimal? cantidad,
+});
+
+/// La parte de la [Caja] que lleva la Lista de compras. Trae precios de compra: para un Cajero no hay nada.
+class ComprasDeCaja {
+  ComprasDeCaja(this._caja, this._api, this._base, this._avisar) {
+    _caja.cola.alSubir[_tipo] = _subido;
+  }
+
+  static const _tipo = 'lista_de_compras';
+
+  final Caja _caja;
+  final Api _api;
+  final BaseLocal _base;
+
+  /// Algo cambió aquí: lo que venga bajando ya es viejo.
+  final void Function() _avisar;
+
+  DatosDeLista? _datos;
+
+  /// Los cambios que van por su ruta, de uno en uno: si se cruzaran, podría quedar el anterior.
+  final Set<String> _enCamino = {};
+  Future<void> _anterior = Future.value();
+
+  Usuario get _usuario => _caja.usuario!;
+
+  bool get _esDueno => _caja.usuario?.esDueno ?? false;
+
+  /// Lo que bajó; nulo para el Cajero, con Compras apagada o si todavía no baja.
+  DatosDeLista? get datos =>
+      _esDueno && _caja.encendida(Funcion.compras) ? _datos : null;
+
+  void abrir() => _datos = _esDueno ? _base.listaDeCompras(_usuario) : null;
+
+  void cerrar() => _datos = null;
+
+  /// Nulo si a este Usuario no le toca o si Compras está apagada.
+  Future<DatosDeLista?> bajar(
+    Usuario usuario,
+    Configuracion configuracion,
+  ) async {
+    if (!usuario.esDueno ||
+        !configuracion.funciones.contains(Funcion.compras)) {
+      return null;
+    }
+    try {
+      return await _api.listaDeCompras(usuario);
+    } on Rechazo catch (rechazo) {
+      if (rechazo.codigo != 'funcion_apagada') rethrow;
+      return null; // la apagaron en este momento
+    }
+  }
+
+  void poner(DatosDeLista datos) => _guardar(_usuario, datos);
+
+  void _guardar(Usuario usuario, DatosDeLista datos) {
+    _base.guardarListaDeCompras(usuario, datos);
+    if (_caja.usuario == usuario) _datos = datos;
+  }
+
+  /// Los de la cola que todavía cuentan, del más viejo al más nuevo.
+  List<(OperacionPendiente, CambioDeLista)> get _porSubir => [
+    for (final op in _caja.cola.de(_tipo))
+      if (op.rechazo == null || op.rechazo == fallaDelServidor)
+        (op, CambioDeLista.deJson(op.datos)),
+  ];
+
+  /// Algo espera en la cola: lo que siga también va por ella, para no llegar antes.
+  bool get _hayEnEspera => _porSubir.any((p) => !_enCamino.contains(p.$1.id));
+
+  /// Lo que bajó más lo hecho en este dispositivo.
+  Map<Cosa, LineaDelViaje> get _lineas {
+    final lineas = {...?datos?.lineas};
+    for (final (_, c) in _porSubir) {
+      lineas[c.cosa] = (lineas[c.cosa] ?? LineaDelViaje(c.cosa)).con(c);
+    }
+    return lineas;
+  }
+
+  /// Los Encargos con lo que este dispositivo ya sabe que se compró o se quitó.
+  List<Encargo> conLoMarcado(List<Encargo> encargos) {
+    if (datos == null) return encargos;
+    final lineas = _lineas;
+    LineaDeEncargo marcada(Encargo encargo, LineaDeEncargo linea) {
+      final marca = lineas[cosaDeEncargo(encargo.id, linea.id)]?.marca;
+      final seMueve =
+          linea.estado == EstadoDeLinea.pendiente ||
+          linea.estado == EstadoDeLinea.comprado;
+      if (marca == null || !seMueve) return linea;
+      return linea.enEstado(
+        marca.estado == EstadoEnLista.comprado
+            ? EstadoDeLinea.comprado
+            : EstadoDeLinea.pendiente,
+      );
+    }
+
+    return [
+      for (final e in encargos)
+        e.conLineas([for (final l in e.lineas) marcada(e, l)]),
+    ];
+  }
+
+  /// Toda la lista: primero lo de Encargos, del más viejo al más nuevo, y después lo de la tienda por nombre.
+  List<CosaPorComprar> get cosas {
+    final datos = this.datos;
+    if (datos == null) return const [];
+    final lineas = _lineas;
+    final porSubir = {for (final (_, c) in _porSubir) c.cosa};
+    return [
+      for (final e in _caja.encargos.lista.reversed)
+        if (e.porSubir?.rechazo == null ||
+            e.porSubir?.rechazo == fallaDelServidor)
+          for (final l in e.lineas) ?_deEncargo(datos, lineas, porSubir, e, l),
+      for (final p in _caja.productos) ?_deLaTienda(datos, lineas, porSubir, p),
+    ];
+  }
+
+  CosaPorComprar? _deEncargo(
+    DatosDeLista datos,
+    Map<Cosa, LineaDelViaje> lineas,
+    Set<Cosa> porSubir,
+    Encargo encargo,
+    LineaDeEncargo linea,
+  ) {
+    final cosa = cosaDeEncargo(encargo.id, linea.id);
+    final delViaje = lineas[cosa] ?? LineaDelViaje(cosa);
+    final porComprar =
+        linea.estado == EstadoDeLinea.pendiente ||
+        linea.estado == EstadoDeLinea.comprado;
+    // Con Encargos apagada solo queda lo comprado de uno cancelado, que ahora es para la tienda.
+    final va = _caja.encendida(Funcion.encargos)
+        ? porComprar || delViaje.comprada
+        : delViaje.comprada && linea.estado == EstadoDeLinea.cancelado;
+    if (!va) return null;
+    final proveedorId = _proveedor(datos, delViaje, linea.productoId);
+    return CosaPorComprar(
+      cosa: cosa,
+      nombre: linea.descripcion,
+      cantidad: linea.cantidad,
+      estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
+      proveedorId: proveedorId,
+      precio: delViaje.marca?.precio,
+      precioAnterior:
+          _ultimoPrecio(datos, linea.productoId, proveedorId) ??
+          linea.costoEstimado,
+      porSubir: porSubir.contains(cosa),
+      encargo: encargo,
+      linea: linea,
+    );
+  }
+
+  CosaPorComprar? _deLaTienda(
+    DatosDeLista datos,
+    Map<Cosa, LineaDelViaje> lineas,
+    Set<Cosa> porSubir,
+    Producto producto,
+  ) {
+    final cosa = cosaDeLaTienda(producto.id);
+    final delViaje = lineas[cosa] ?? LineaDelViaje(cosa);
+    final hay = datos.existencias[producto.id] ?? Decimal.zero;
+    final minimo = datos.minimos[producto.id];
+    final agregada = delViaje.deLaTienda?.agregado ?? false;
+    if (!existenciasBajas(hay, minimo) && !agregada && !delViaje.comprada) {
+      return null;
+    }
+    final proveedorId = _proveedor(datos, delViaje, producto.id);
+    return CosaPorComprar(
+      cosa: cosa,
+      nombre: producto.nombre,
+      cantidad:
+          delViaje.marca?.cantidad ??
+          delViaje.deLaTienda?.cantidad ??
+          cantidadSugerida(hay, minimo),
+      estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
+      proveedorId: proveedorId,
+      precio: delViaje.marca?.precio,
+      precioAnterior: _ultimoPrecio(datos, producto.id, proveedorId),
+      agregada: agregada,
+      porSubir: porSubir.contains(cosa),
+    );
+  }
+
+  /// Comprada: donde se compró. Si no, el elegido para este Viaje o el habitual.
+  String? _proveedor(
+    DatosDeLista datos,
+    LineaDelViaje delViaje,
+    String? productoId,
+  ) {
+    if (delViaje.comprada) return delViaje.marca!.proveedorId;
+    return delViaje.proveedorId ??
+        (productoId == null
+            ? null
+            : datos.proveedores
+                  .deProducto(productoId)
+                  .where((p) => p.habitual)
+                  .firstOrNull
+                  ?.proveedorId);
+  }
+
+  Decimal? _ultimoPrecio(
+    DatosDeLista datos,
+    String? productoId,
+    String? proveedorId,
+  ) => productoId == null
+      ? null
+      : datos.proveedores
+            .deProducto(productoId)
+            .where((p) => p.proveedorId == proveedorId)
+            .firstOrNull
+            ?.ultimoPrecio;
+
+  /// Las cosas de este Viaje por Proveedor, y al final las que no tienen. Sin lo que no había.
+  List<(Proveedor?, List<CosaPorComprar>)> get grupos {
+    final van = [
+      for (final c in cosas)
+        if (c.estado != EstadoEnLista.noHabia) c,
+    ];
+    return [
+      for (final proveedor in [...?datos?.proveedores.proveedores, null])
+        if ([
+              for (final c in van)
+                if (c.proveedorId == proveedor?.id) c,
+            ]
+            case final suyas when suyas.isNotEmpty)
+          (proveedor, suyas),
+    ];
+  }
+
+  /// Los Productos que se pueden agregar a mano.
+  List<Producto> get porAgregar {
+    final estan = {for (final c in cosas) c.cosa.productoId};
+    return [
+      for (final p in _caja.productos)
+        if (!estan.contains(p.id)) p,
+    ];
+  }
+
+  /// Marca como comprado, o corrige lo que ya estaba. Como todo cambio de la lista, se ve en seguida, funciona sin
+  /// conexión y, si el servidor contesta que no, lanza [Rechazo].
+  Future<void> comprar(
+    CosaPorComprar cosa, {
+    required Decimal cantidad,
+    required String? proveedorId,
+    Decimal? precio,
+  }) => _hacer(
+    cosa.cosa,
+    marca: Marca(
+      EstadoEnLista.comprado,
+      cantidad: cosa.linea == null ? cantidad : null,
+      proveedorId: proveedorId,
+      precio: precio,
+    ),
+  );
+
+  /// Queda para el próximo Viaje, sin marcarse como comprada.
+  Future<void> noHabia(CosaPorComprar cosa) =>
+      _hacer(cosa.cosa, marca: const Marca(EstadoEnLista.noHabia));
+
+  /// Quita la marca de comprado o de que no había.
+  Future<void> regresar(CosaPorComprar cosa) =>
+      _hacer(cosa.cosa, marca: const Marca(EstadoEnLista.porComprar));
+
+  /// Cambia, solo en este Viaje, dónde se compra y cuánto. La Cantidad de un Encargo no cambia.
+  Future<void> planear(
+    CosaPorComprar cosa, {
+    required Decimal cantidad,
+    required String? proveedorId,
+  }) async {
+    final otroProveedor = proveedorId != cosa.proveedorId;
+    final otraCantidad = cosa.linea == null && cantidad != cosa.cantidad;
+    if (!otroProveedor && !otraCantidad) return;
+    await _hacer(
+      cosa.cosa,
+      proveedorId: otroProveedor ? proveedorId : null,
+      deLaTienda: otraCantidad
+          ? DeLaTienda(cantidad: cantidad, agregado: cosa.agregada)
+          : null,
+    );
+  }
+
+  Future<void> agregar(String productoId) {
+    final cosa = cosaDeLaTienda(productoId);
+    return _hacer(
+      cosa,
+      deLaTienda: const DeLaTienda(agregado: true),
+      // Si antes no había, vuelve a estar por comprar.
+      marca: _lineas[cosa]?.marca?.estado == EstadoEnLista.noHabia
+          ? const Marca(EstadoEnLista.porComprar)
+          : null,
+    );
+  }
+
+  /// Solo deshace [agregar]: lo que está en o bajo su Mínimo sigue en la lista.
+  Future<void> quitarDeLaLista(CosaPorComprar cosa) =>
+      _hacer(cosa.cosa, deLaTienda: const DeLaTienda(agregado: false));
+
+  Future<void> _hacer(
+    Cosa cosa, {
+    Marca? marca,
+    String? proveedorId,
+    DeLaTienda? deLaTienda,
+  }) {
+    final usuario = _usuario;
+    final cambio = CambioDeLista(
+      cosa: cosa,
+      en: _momentoPara(cosa),
+      marca: marca,
+      proveedorId: proveedorId,
+      deLaTienda: deLaTienda,
+    );
+    final op = OperacionPendiente(
+      id: nuevoId(),
+      usuario: usuario,
+      tipo: _tipo,
+      datos: cambio.aJson(),
+    );
+    final esperaAlgo =
+        _hayEnEspera ||
+        _caja.encargos.lista.any(
+          (e) => e.id == cosa.encargoId && e.porSubir != null,
+        );
+    final hecho = _caja.cola
+        .hacer(op, ruta: esperaAlgo ? null : () => _porSuRuta(op, cambio))
+        .whenComplete(() => _enCamino.remove(op.id));
+    // Se ve sin esperar al servidor: ya está guardado en el dispositivo.
+    _caja.cola.leer();
+    _avisar();
+    return hecho;
+  }
+
+  /// La hora de este dispositivo, pero siempre después de lo que aquí se veía, por si algún reloj está mal.
+  DateTime _momentoPara(Cosa cosa) {
+    final ahora = DateTime.now().toUtc();
+    final visto = _lineas[cosa];
+    final ultimo = [
+      ?visto?.marcaEn,
+      ?visto?.proveedorEn,
+      ?visto?.deLaTiendaEn,
+    ].fold(ahora, (a, b) => b.isAfter(a) ? b : a);
+    return ultimo == ahora
+        ? ahora
+        : ultimo.add(const Duration(milliseconds: 1));
+  }
+
+  Future<void> _porSuRuta(OperacionPendiente op, CambioDeLista cambio) {
+    _enCamino.add(op.id);
+    final turno = _anterior.then((_) async {
+      try {
+        if (_caja.sinConexion || _hayEnEspera) throw const SinConexion();
+        final linea = await _api.cambiarLista(op.usuario, op.id, cambio);
+        _recordar(op.usuario, linea);
+        _quitarReemplazadas(op, cambio);
+      } on SinConexion {
+        _enCamino.remove(op.id); // ahora espera en la cola
+        rethrow;
+      }
+    });
+    _anterior = turno.then((_) {}, onError: (_) {});
+    return turno;
+  }
+
+  void _subido(OperacionPendiente op) {
+    final cambio = CambioDeLista.deJson(op.datos);
+    final antes = _base.listaDeCompras(op.usuario)?.lineas[cambio.cosa];
+    _recordar(op.usuario, (antes ?? LineaDelViaje(cambio.cosa)).con(cambio));
+    _quitarReemplazadas(op, cambio);
+  }
+
+  void _recordar(Usuario usuario, LineaDelViaje linea) {
+    for (final u in {usuario, ?_caja.usuario}) {
+      if (!u.esDueno || u.negocioId != usuario.negocioId) continue;
+      if (_base.listaDeCompras(u) case final guardados?) {
+        _guardar(u, guardados.conLinea(linea));
+      }
+    }
+  }
+
+  /// Lo que antes no subió de la misma cosa ya no hace falta: se volvió a marcar.
+  void _quitarReemplazadas(OperacionPendiente op, CambioDeLista cambio) {
+    for (final vieja in _base.cola(op.usuario.negocioId)) {
+      if (vieja.id == op.id) return;
+      if (vieja.tipo == _tipo &&
+          cambio.reemplazaA(CambioDeLista.deJson(vieja.datos))) {
+        _base.quitar(vieja.id);
+      }
+    }
+  }
+
+  /// Los que no subieron, aunque Compras ya esté apagada.
+  List<CambioQueNoSubio> get rechazados {
+    if (!_esDueno) return const [];
+    return [
+      for (final op in _caja.cola.de(_tipo))
+        if (op.rechazo != null) _queNoSubio(op),
+    ];
+  }
+
+  CambioQueNoSubio _queNoSubio(OperacionPendiente op) {
+    final cambio = CambioDeLista.deJson(op.datos);
+    final linea = _caja.encargos.lista
+        .where((e) => e.id == cambio.cosa.encargoId)
+        .expand((e) => e.lineas)
+        .where((l) => l.id == cambio.cosa.lineaId)
+        .firstOrNull;
+    final producto = _caja.productos
+        .where((p) => p.id == cambio.cosa.productoId)
+        .firstOrNull;
+    return (
+      op: op,
+      cambio: cambio,
+      nombre: linea?.descripcion ?? producto?.nombre,
+      cantidad:
+          linea?.cantidad ??
+          cambio.marca?.cantidad ??
+          cambio.deLaTienda?.cantidad,
+    );
+  }
+
+  /// Vuelve a intentar uno que no subió. Si perdió contra un cambio más nuevo, lo hace de nuevo, ahora.
+  Future<void> reintentar(CambioQueNoSubio fallido) {
+    if (fallido.op.rechazo != 'cambio_mas_nuevo') {
+      return _caja.cola.reintentar(fallido.op.id);
+    }
+    final CambioDeLista(:cosa, :marca) = fallido.cambio;
+    final hecho = _hacer(cosa, marca: marca);
+    _caja.cola.descartar(fallido.op.id);
+    return hecho;
+  }
+
+  /// Nulo lo quita. Pide conexión.
+  Future<void> ponerMinimo(String productoId, Decimal? minimo) async {
+    final usuario = _usuario;
+    await _api.ponerMinimo(usuario, productoId, minimo);
+    if (_base.listaDeCompras(usuario) case final guardados?) {
+      _guardar(usuario, guardados.conMinimo(productoId, minimo));
+    }
+    _avisar();
+  }
+}

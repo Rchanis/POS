@@ -9,8 +9,9 @@ import 'api.dart';
 import 'api_inventario_http.dart';
 import 'cola.dart';
 import 'encargo.dart';
+import 'lista_de_compras.dart';
 
-class ApiHttp with ApiInventarioHttp implements Api {
+class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
 

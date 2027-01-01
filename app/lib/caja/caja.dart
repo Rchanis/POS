@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'api.dart';
 import 'base_local.dart';
 import 'cola.dart';
+import 'compras_de_caja.dart';
 import 'encargos_de_caja.dart';
 import 'inventario.dart';
+import 'lista_de_compras.dart';
 
 /// Motor de la Caja: lo que pasa en el dispositivo, debajo de la pantalla.
 /// Avisa a las pantallas cuando algo cambia.
@@ -19,6 +21,9 @@ class Caja extends ChangeNotifier {
 
   /// Lo hecho aquí que falta por subir.
   late final cola = ColaDeCaja(this, _api, _base, _cambio);
+
+  /// La Lista de compras.
+  late final compras = ComprasDeCaja(this, _api, _base, _cambio);
 
   void _cambio() {
     _bajada++;
@@ -69,10 +74,14 @@ class Caja extends ChangeNotifier {
         ? (guardada, _base.productos(usuario.negocioId))
         : await _bajar(usuario);
     final deEncargos = guardada == null ? await encargos.bajar(usuario) : null;
+    final deCompras = guardada == null
+        ? await compras.bajar(usuario, configuracion)
+        : null;
     if (entrada != _entrada) return; // ya se tocó a otro
     _usuario = usuario;
     cola.leer();
     deEncargos == null ? encargos.abrir() : encargos.poner(deEncargos);
+    deCompras == null ? compras.abrir() : compras.poner(deCompras);
     _poner(configuracion, productos);
     if (guardada != null) await sincronizar();
   }
@@ -84,6 +93,7 @@ class Caja extends ChangeNotifier {
     _productos = [];
     cola.leer();
     encargos.cerrar();
+    compras.cerrar();
     inventario.borrador = null;
     notifyListeners();
   }
@@ -91,7 +101,7 @@ class Caja extends ChangeNotifier {
   Future<(Configuracion, List<Producto>)> _bajar(Usuario usuario) async =>
       (await _api.configuracion(usuario), await _api.productos(usuario));
 
-  /// Sube lo pendiente y baja la configuración, el catálogo y los Encargos.
+  /// Sube lo pendiente y baja la configuración, el catálogo, los Encargos y la Lista de compras.
   /// Sin conexión sigue con lo que hay.
   Future<void> sincronizar() async {
     final usuario = _usuario;
@@ -110,9 +120,13 @@ class Caja extends ChangeNotifier {
     final bajada = ++_bajada;
     (Configuracion, List<Producto>)? nueva;
     DatosDeEncargos? deEncargos;
+    DatosDeLista? deCompras;
+    var completa = false;
     try {
       nueva = await _bajar(usuario);
       deEncargos = await encargos.bajar(usuario);
+      deCompras = await compras.bajar(usuario, nueva.$1);
+      completa = true;
     } on SinConexion {
       // Sigue con la guardada.
     } on Rechazo {
@@ -120,8 +134,9 @@ class Caja extends ChangeNotifier {
       return;
     }
     if (bajada != _bajada) return; // ya hay otra más nueva, o salió
-    _sinConexion = deEncargos == null;
+    _sinConexion = !completa;
     if (deEncargos != null) encargos.poner(deEncargos);
+    if (deCompras != null) compras.poner(deCompras);
     nueva == null ? notifyListeners() : _poner(nueva.$1, nueva.$2);
   }
 

@@ -45,6 +45,7 @@ public partial class RepositorioEnMemoria : IRepositorio
         lock (_candado)
         {
             if (!encendida && funcion == Funcion.Encargos && ContarAbiertos(negocioId) > 0) return Task.FromResult(false);
+            if (!encendida && funcion == Funcion.Compras && ContarCompradas(negocioId) > 0) return Task.FromResult(false);
             if (encendida) _funciones.Add((negocioId, funcion));
             else _funciones.Remove((negocioId, funcion));
             return Task.FromResult(true);

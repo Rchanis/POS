@@ -4,8 +4,10 @@ import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/lista_de_compras.dart';
 
 import 'api_inventario_falsa.dart';
+import 'api_lista_falsa.dart';
 
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
 const cajero = Usuario(
@@ -16,7 +18,7 @@ const cajero = Usuario(
 );
 
 /// La API en memoria. Con [conectada] en falso, todo falla como sin internet.
-class ApiFalsa with ApiInventarioFalsa implements Api {
+class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
   @override
   bool conectada = true;
   @override
@@ -64,6 +66,7 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
   ];
 
   /// Como los guarda el servidor, con costo.
+  @override
   List<Encargo> anotados = [];
   Map<String, Uint8List> fotos = {};
   Decimal porcentaje = Decimal.fromInt(20);
@@ -206,6 +209,13 @@ class ApiFalsa with ApiInventarioFalsa implements Api {
     final falla = fallas.contains(operacion.id);
     if (operacion.tipo == 'encargo' && (!falla || fallaDespuesDeGuardar)) {
       _guardarEncargo(operacion.id, operacion.datos);
+    }
+    if (operacion.tipo == 'lista_de_compras' && !falla) {
+      final rechazo = aplicarALaLista(
+        operacion.id,
+        CambioDeLista.deJson(operacion.datos),
+      );
+      if (rechazo != null) return rechazo;
     }
     if (falla) throw const FallaDelServidor();
     _responder();

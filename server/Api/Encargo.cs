@@ -8,6 +8,8 @@ public static class EstadosDeLinea
     /// <summary>Un Encargo está abierto mientras le quede una línea abierta.</summary>
     public static bool Abierta(this EstadoDeLinea estado) =>
         estado is not (EstadoDeLinea.Entregado or EstadoDeLinea.Cancelado);
+
+    public static bool YaLlego(this EstadoDeLinea estado) => estado is EstadoDeLinea.Tienda or EstadoDeLinea.Entregado;
 }
 
 /// <summary>Lo que un Cliente pide y el Negocio todavía no le entrega. No es una Venta ni toca Existencias.</summary>
