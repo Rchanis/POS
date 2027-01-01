@@ -15,6 +15,7 @@ import 'cola.dart';
 import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'viaje.dart';
 
 class ApiHttp
@@ -24,6 +25,7 @@ class ApiHttp
         ApiDeViajeHttp,
         ApiDeDineroHttp,
         ApiDeCodigosHttp,
+        ApiDeConfirmadosHttp,
         ApiDeVentasHttp
     implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})

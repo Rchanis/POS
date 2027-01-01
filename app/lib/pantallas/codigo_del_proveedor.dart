@@ -8,6 +8,7 @@ import '../caja/caja.dart';
 import '../caja/codigos_del_proveedor.dart';
 import '../caja/lista_de_compras.dart';
 import '../textos/textos.dart';
+import 'confirmar_precio.dart';
 import 'errores.dart';
 import 'hoja.dart';
 import 'piezas.dart';
@@ -100,7 +101,8 @@ class _CodigoDelProveedorState extends State<CodigoDelProveedor> {
   }
 }
 
-/// El código de una cosa en un Proveedor, con su botón para ponerlo o cambiarlo. Nada si no se pueden ver.
+/// El código de una cosa en un Proveedor, con sus botones para ponerlo o cambiarlo, buscarlo y confirmar el precio.
+/// Nada si no se pueden ver.
 class CodigoEditable extends StatelessWidget {
   const CodigoEditable({
     super.key,
@@ -123,21 +125,33 @@ class CodigoEditable extends StatelessWidget {
       if (proveedor == null) return const SizedBox.shrink();
       final textos = Textos.of(context);
       final codigo = caja.codigos.en(cosa, proveedor.id);
-      return Wrap(
-        spacing: 8,
-        runSpacing: 6,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (codigo != null) CodigoDelProveedor(codigo),
-          TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-            onPressed: () => abrirHoja<void>(
-              context,
-              caja,
-              _PonerCodigo(caja: caja, cosa: cosa, proveedor: proveedor),
-            ),
-            child: Text(
-              codigo == null ? textos.agregarCodigo : textos.cambiarCodigo,
-            ),
+          CodigoYPrecio(caja: caja, cosa: cosa, proveedorId: proveedor.id),
+          Wrap(
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                onPressed: () => abrirHoja<void>(
+                  context,
+                  caja,
+                  _PonerCodigo(caja: caja, cosa: cosa, proveedor: proveedor),
+                ),
+                child: Text(
+                  codigo == null ? textos.agregarCodigo : textos.cambiarCodigo,
+                ),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                onPressed: () => abrirHoja<void>(
+                  context,
+                  caja,
+                  ConfirmarPrecio(caja: caja, cosa: cosa, proveedor: proveedor),
+                ),
+                child: Text(textos.confirmarPrecio),
+              ),
+            ],
           ),
         ],
       );

@@ -2,7 +2,7 @@ namespace Pos.Repositorio;
 
 public partial interface IRepositorio
 {
-    /// <summary>Crea o corrige.</summary>
+    /// <summary>Crea o corrige. Sin Busqueda deja la que tenía; vacía la quita.</summary>
     Task GuardarProveedor(Proveedor proveedor);
     /// <summary>Por nombre.</summary>
     Task<IReadOnlyList<Proveedor>> Proveedores(Guid negocioId);

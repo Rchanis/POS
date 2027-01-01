@@ -649,4 +649,39 @@ void main() {
       ('DELETE', '/negocios/n1/gastos/g1'),
     );
   });
+
+  test('confirma un precio y lo baja exacto, con su fecha', () async {
+    final pedidos = <http.Request>[];
+    ApiHttp api(String cuerpo) => conRespuesta(200, cuerpo, pedidos.add);
+    const deLaSilla =
+        '{"encargoId":"e1","lineaId":"l1","productoId":null,"proveedorId":"ps",'
+        '"precio":"300.10","en":"2026-12-30T16:00:00.1234567Z","hasta":null}';
+
+    final confirmado = await api(deLaSilla)
+        .confirmarPrecio(dueno, cosaDeEncargo('e1', 'l1'), 'ps', d('300.10'));
+    await api(deLaSilla)
+        .confirmarPrecio(dueno, cosaDeLaTienda('p1'), 'ps', d('42.1'));
+    final lista = await conRespuesta(
+      200,
+      '{"lineas":[],"deProductos":[],"existencias":{},"minimos":{},"codigos":{},'
+      '"proveedores":[{"id":"ps","nombre":"Socio","telefono":"","nota":"",'
+      '"busqueda":"https://ejemplo.com/{codigo}"}],"confirmados":[$deLaSilla]}',
+    ).listaDeCompras(dueno);
+
+    expect(pedidos.map((p) => '${p.method} ${p.url.path} ${p.body}'), [
+      'POST /negocios/n1/encargos/e1/lineas/l1/precios-confirmados/ps {"precio":"300.1"}',
+      'POST /negocios/n1/productos/p1/precios-confirmados/ps {"precio":"42.1"}',
+    ]);
+    expect(confirmado.precio, d('300.10'));
+    // Lo guardado en el dispositivo se lee igual.
+    for (final leida in [lista, DatosDeLista.deJson(lista.aJson())]) {
+      expect(leida.confirmados.single.aJson(), confirmado.aJson());
+      expect(
+        leida.proveedores.proveedores.single.busqueda,
+        'https://ejemplo.com/{codigo}',
+      );
+    }
+  });
 }
+
+Decimal d(String monto) => Decimal.parse(monto);

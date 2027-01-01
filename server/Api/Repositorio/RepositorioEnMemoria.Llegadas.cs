@@ -27,6 +27,9 @@ public partial class RepositorioEnMemoria
     {
         if (!_viajesAbiertos.TryGetValue(negocioId, out var viajeId)) return new(null, []);
         var cosas = new List<CosaPorLlegar>();
+        var confirmados = _funciones.Contains((negocioId, Funcion.CodigosDelProveedor)) ? LeerConfirmados(negocioId) : [];
+        decimal? AlComprar(LineaDelViaje linea) => PrecioConfirmado.AlComprar(
+            confirmados, DondeSeConfirma(negocioId, linea.Cosa), linea.Marca!.ProveedorId, linea.CompradoEn);
         foreach (var ((negocio, cosa), delViaje) in _delViaje)
         {
             if (negocio != negocioId || !delViaje.Comprada) continue;
@@ -37,13 +40,13 @@ public partial class RepositorioEnMemoria
                     ? _productos[(negocioId, suyo)].Precio : linea.Precio;
                 cosas.Add(new CosaPorLlegar(cosa, linea.ProductoId, linea.Descripcion, linea.Cantidad, precioDeVenta,
                         marca.ProveedorId, marca.Precio, CosaPorLlegar.DestinoDe(linea.Estado))
-                    .ComparadaCon(UltimoPrecio(negocioId, linea.ProductoId, marca.ProveedorId), linea.CostoEstimado));
+                    .ComparadaCon(AlComprar(delViaje), UltimoPrecio(negocioId, linea.ProductoId, marca.ProveedorId), linea.CostoEstimado));
                 continue;
             }
             var producto = _productos[(negocioId, cosa.ProductoId!.Value)];
             cosas.Add(new CosaPorLlegar(cosa, producto.Id, producto.Nombre, marca.Cantidad!.Value, producto.Precio,
                     marca.ProveedorId, marca.Precio, Destino.Existencias)
-                .ComparadaCon(UltimoPrecio(negocioId, producto.Id, marca.ProveedorId), null));
+                .ComparadaCon(AlComprar(delViaje), UltimoPrecio(negocioId, producto.Id, marca.ProveedorId), null));
         }
         return new(viajeId, [.. cosas.OrderBy(c => c.Nombre, StringComparer.Ordinal)]);
     }

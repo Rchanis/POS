@@ -6,6 +6,7 @@ import 'package:pos/caja/dinero_del_viaje.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/inventario.dart';
 import 'package:pos/caja/lista_de_compras.dart';
+import 'package:pos/caja/precio_confirmado.dart';
 
 /// Lo de la Lista de compras de ApiFalsa. Las reglas finas se prueban en el servidor.
 mixin ApiDeListaFalsa implements ApiDeLista {
@@ -19,6 +20,7 @@ mixin ApiDeListaFalsa implements ApiDeLista {
   bool get conCodigos;
   Map<String, List<CodigoEnProveedor>> get codigos;
   DineroDelViaje dineroDe(String? viajeId);
+  List<PrecioConfirmado> get confirmados;
 
   Map<String, Decimal> minimos = {};
 
@@ -97,6 +99,7 @@ mixin ApiDeListaFalsa implements ApiDeLista {
       minimos: {...minimos},
       codigos: conCodigos ? codigos : const {},
       dinero: dineroDe(viajeId),
+      confirmados: conCodigos ? confirmados : const [],
     );
   }
 

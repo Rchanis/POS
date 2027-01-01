@@ -17,7 +17,7 @@ public partial class RepositorioPostgres
     private const string ColumnasDelViaje =
         """
         v.encargo_id, v.linea_id, v.producto_id, v.estado, v.cantidad_comprada, v.proveedor_comprado_id, v.precio,
-        v.marca_en, v.proveedor_id, v.proveedor_en, v.cantidad, v.agregado, v.de_la_tienda_en
+        v.marca_en, v.comprado_en, v.proveedor_id, v.proveedor_en, v.cantidad, v.agregado, v.de_la_tienda_en
         """;
 
     private const string LeerDeUnViaje =
@@ -25,13 +25,14 @@ public partial class RepositorioPostgres
 
     private record FilaDelViaje(
         Guid? EncargoId, Guid? LineaId, Guid? ProductoId, string? Estado, decimal? CantidadComprada,
-        Guid? ProveedorCompradoId, decimal? Precio, DateTime? MarcaEn, Guid? ProveedorId, DateTime? ProveedorEn,
-        decimal? Cantidad, bool? Agregado, DateTime? DeLaTiendaEn)
+        Guid? ProveedorCompradoId, decimal? Precio, DateTime? MarcaEn, DateTime? CompradoEn, Guid? ProveedorId,
+        DateTime? ProveedorEn, decimal? Cantidad, bool? Agregado, DateTime? DeLaTiendaEn)
     {
         public LineaDelViaje Linea => new(new Cosa(EncargoId, LineaId, ProductoId))
         {
             Marca = Estado is null ? null : new(Enum.Parse<EstadoEnLista>(Estado), CantidadComprada, ProveedorCompradoId, Precio),
             MarcaEn = MarcaEn,
+            CompradoEn = CompradoEn,
             ProveedorId = ProveedorId,
             ProveedorEn = ProveedorEn,
             DeLaTienda = Agregado is { } agregado ? new(Cantidad, agregado) : null,
@@ -146,12 +147,15 @@ public partial class RepositorioPostgres
         conexion.ExecuteAsync(
             """
             insert into viaje_linea (negocio_id, viaje_id, encargo_id, linea_id, producto_id, estado, cantidad_comprada,
-              proveedor_comprado_id, precio, marca_en, proveedor_id, proveedor_en, cantidad, agregado, de_la_tienda_en)
+              proveedor_comprado_id, precio, marca_en, comprado_en, proveedor_id, proveedor_en, cantidad, agregado,
+              de_la_tienda_en)
             values (@negocioId, @viajeId, @EncargoId, @LineaId, @ProductoId, @Estado, @CantidadComprada,
-              @ProveedorCompradoId, @Precio, @MarcaEn, @ProveedorId, @ProveedorEn, @Cantidad, @Agregado, @DeLaTiendaEn)
+              @ProveedorCompradoId, @Precio, @MarcaEn, @CompradoEn, @ProveedorId, @ProveedorEn, @Cantidad, @Agregado,
+              @DeLaTiendaEn)
             on conflict (negocio_id, viaje_id, encargo_id, linea_id, producto_id) do update
             set estado = excluded.estado, cantidad_comprada = excluded.cantidad_comprada,
               proveedor_comprado_id = excluded.proveedor_comprado_id, precio = excluded.precio, marca_en = excluded.marca_en,
+              comprado_en = excluded.comprado_en,
               proveedor_id = excluded.proveedor_id, proveedor_en = excluded.proveedor_en, cantidad = excluded.cantidad,
               agregado = excluded.agregado, de_la_tienda_en = excluded.de_la_tienda_en
             """,
@@ -167,6 +171,7 @@ public partial class RepositorioPostgres
                 ProveedorCompradoId = linea.Marca?.ProveedorId,
                 linea.Marca?.Precio,
                 linea.MarcaEn,
+                linea.CompradoEn,
                 linea.ProveedorId,
                 linea.ProveedorEn,
                 linea.DeLaTienda?.Cantidad,

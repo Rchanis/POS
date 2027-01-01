@@ -8,9 +8,11 @@ import '../caja/caja.dart';
 import '../caja/codigos_del_proveedor.dart';
 import '../caja/encargo.dart';
 import '../caja/id.dart';
+import '../caja/lista_de_compras.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'codigo_del_proveedor.dart';
+import 'confirmar_precio.dart';
 import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
@@ -367,11 +369,16 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
             ),
             Text(textos.precioCadaUno(quetzales(linea.precio))),
             if (widget.caja.codigos.seVen)
-              for (final c in linea.codigos)
+              for (final c in linea.codigos) ...[
                 CodigoDelProveedor(
                   c.codigo,
                   proveedor: widget.caja.codigos.proveedor(c.proveedorId),
                 ),
+                BuscarCodigo(
+                  proveedor: widget.caja.codigos.proveedor(c.proveedorId),
+                  codigo: c.codigo,
+                ),
+              ],
           ],
         ),
       ),
@@ -440,8 +447,20 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
             elegida: _proveedorId,
             alElegir: (id) => setState(() => _proveedorId = id),
           ),
+          BuscarCodigo(
+            proveedor: widget.caja.codigos.proveedor(_proveedorId ?? ''),
+            codigo: _codigo.text.trim(),
+          ),
         ],
       ],
+      if (_producto case final producto? when widget.caja.codigos.seVen)
+        for (final c in widget.caja.codigos.deProducto(producto.id))
+          CodigoYPrecio(
+            caja: widget.caja,
+            cosa: cosaDeLaTienda(producto.id),
+            proveedorId: c.proveedorId,
+            conNombre: true,
+          ),
       if (_producto == null) ...[
         _campo(
           _enlace,

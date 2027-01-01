@@ -11,7 +11,9 @@ public partial class RepositorioEnMemoria
     {
         lock (_candado)
         {
-            _proveedores[(proveedor.NegocioId, proveedor.Id)] = proveedor;
+            var llave = (proveedor.NegocioId, proveedor.Id);
+            var busqueda = proveedor.Busqueda ?? _proveedores.GetValueOrDefault(llave)?.Busqueda;
+            _proveedores[llave] = proveedor with { Busqueda = busqueda == "" ? null : busqueda };
             return Task.CompletedTask;
         }
     }

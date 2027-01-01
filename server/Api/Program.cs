@@ -36,6 +36,7 @@ builder.Services.AddListaDeCompras();
 builder.Services.AddScoped<Llegadas>();
 builder.Services.AddDineroDelViaje();
 builder.Services.AddScoped<CodigosDelProveedor>();
+builder.Services.AddScoped<PreciosConfirmados>();
 
 var app = builder.Build();
 
@@ -70,6 +71,7 @@ negocio.MapListaDeCompras();
 negocio.MapLlegadas();
 negocio.MapDineroDelViaje();
 negocio.MapCodigosDelProveedor();
+negocio.MapPreciosConfirmados();
 
 app.Run();
 

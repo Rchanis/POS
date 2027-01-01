@@ -10,10 +10,11 @@ public partial class RepositorioPostgres
         await using var conexion = await fuente.OpenConnectionAsync();
         await conexion.ExecuteAsync(
             """
-            insert into proveedor (negocio_id, id, nombre, telefono, nota)
-            values (@NegocioId, @Id, @Nombre, @Telefono, @Nota)
+            insert into proveedor (negocio_id, id, nombre, telefono, nota, busqueda)
+            values (@NegocioId, @Id, @Nombre, @Telefono, @Nota, nullif(@Busqueda, ''))
             on conflict (negocio_id, id) do update
-            set nombre = excluded.nombre, telefono = excluded.telefono, nota = excluded.nota
+            set nombre = excluded.nombre, telefono = excluded.telefono, nota = excluded.nota,
+              busqueda = nullif(coalesce(@Busqueda, proveedor.busqueda), '')
             """, proveedor);
     }
 
@@ -21,7 +22,7 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         var proveedores = await conexion.QueryAsync<Proveedor>(
-            "select negocio_id, id, nombre, telefono, nota from proveedor where negocio_id = @negocioId",
+            "select negocio_id, id, nombre, telefono, nota, busqueda from proveedor where negocio_id = @negocioId",
             new { negocioId });
         return [.. proveedores.OrderBy(p => p.Nombre, StringComparer.Ordinal)];
     }

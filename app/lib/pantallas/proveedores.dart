@@ -4,9 +4,11 @@ import '../caja/api_inventario.dart';
 import '../caja/caja.dart';
 import '../caja/id.dart';
 import '../caja/inventario.dart';
+import '../caja/precio_confirmado.dart';
 import '../textos/textos.dart';
 import 'compras.dart';
 import 'con_panel.dart';
+import 'confirmar_precio.dart';
 import 'piezas.dart';
 
 /// A quién se le compra, con sus datos y su último precio en cada Producto.
@@ -31,6 +33,10 @@ class _ProveedoresState extends State<Proveedores> {
   String _nombre = '';
   String _telefono = '';
   String _nota = '';
+  String _busqueda = '';
+
+  /// La que tenía al abrirlo.
+  String _busquedaGuardada = '';
 
   /// Uno nuevo lleva su id desde que se empieza, para que reintentar no lo duplique.
   void _abrir(Proveedor proveedor) => setState(() {
@@ -38,6 +44,7 @@ class _ProveedoresState extends State<Proveedores> {
     _nombre = proveedor.nombre;
     _telefono = proveedor.telefono;
     _nota = proveedor.nota;
+    _busqueda = _busquedaGuardada = proveedor.busqueda ?? '';
   });
 
   Future<void> _guardar() async {
@@ -46,6 +53,7 @@ class _ProveedoresState extends State<Proveedores> {
       nombre: _nombre,
       telefono: _telefono,
       nota: _nota,
+      busqueda: _busqueda.trim() == _busquedaGuardada ? null : _busqueda.trim(),
     );
     final guardado = await widget.cambiar(
       () => widget.caja.inventario.guardarProveedor(widget.datos, proveedor),
@@ -96,6 +104,10 @@ class _ProveedoresState extends State<Proveedores> {
 
   Widget _formulario(Textos textos, String id) {
     final estilos = Theme.of(context).textTheme;
+    final conBusqueda = widget.caja.codigos.seVen;
+    final busqueda = _busqueda.trim();
+    final busquedaBien =
+        !conBusqueda || busqueda.isEmpty || busquedaValida(busqueda);
     final yaEsta = widget.datos.proveedores.any((p) => p.id == id);
     final suyos = [
       for (final p in widget.datos.deProductos)
@@ -129,9 +141,17 @@ class _ProveedoresState extends State<Proveedores> {
                 inicial: _nota,
                 alCambiar: (texto) => _nota = texto,
               ),
+              if (conBusqueda)
+                CampoDeBusqueda(
+                  nombre: _nombre,
+                  inicial: _busqueda,
+                  alCambiar: (texto) => setState(() => _busqueda = texto),
+                ),
               BotonDePie(
                 texto: textos.guardar,
-                alTocar: _nombre.trim() == '' ? null : _guardar,
+                alTocar: _nombre.trim() == '' || !busquedaBien
+                    ? null
+                    : _guardar,
               ),
             ],
           ),

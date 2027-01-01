@@ -1,0 +1,51 @@
+{
+  "validas": [
+    "https://www.pricesmart.com/es-gt/producto/x/{codigo}",
+    "HTTPS://Mayoreo.ejemplo.com/buscar?q={codigo}&orden=precio",
+    "https://mayoreo.ejemplo.com:8443/a/{codigo}#precio",
+    "https://ejemplo.com?q={codigo}",
+    "https://ejemplo.com/b%C3%BAsqueda/búsqueda/{codigo}"
+  ],
+  "invalidas": [
+    "http://ejemplo.com/{codigo}",
+    "ftp://ejemplo.com/{codigo}",
+    "javascript:alert('{codigo}')",
+    "//ejemplo.com/{codigo}",
+    "ejemplo.com/{codigo}",
+    "https:ejemplo.com/{codigo}",
+    "https:///{codigo}",
+    "https://ejemplo.com/",
+    "https://ejemplo.com/{CODIGO}",
+    "https://ejemplo.com/{otro}",
+    "https://{codigo}",
+    "https://{codigo}/x",
+    "https://{codigo}.ejemplo.com/x",
+    "https://{codigo}.ejemplo.com/{codigo}",
+    "https://ejemplo.com{codigo}/",
+    "https://ejemplo.com:{codigo}/",
+    "https://ana@ejemplo.com/{codigo}",
+    "https://ana:clave@ejemplo.com/{codigo}",
+    "https://{codigo}@ejemplo.com/{codigo}",
+    "https://ejemplo.com\\@otro.com/{codigo}",
+    "https://ejemplo.com/a b/{codigo}",
+    "https://ejemplo.com/\n{codigo}",
+    "https://ejemplo.com/%{codigo}",
+    "https://ejemplo.com/%2{codigo}"
+  ],
+  "armadas": [
+    { "direccion": "https://www.pricesmart.com/es-gt/producto/x/{codigo}", "codigo": "0012345", "enlace": "https://www.pricesmart.com/es-gt/producto/x/0012345" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "a/b", "enlace": "https://ejemplo.com/p/a%2Fb" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "../../x", "enlace": "https://ejemplo.com/p/..%2F..%2Fx" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "1?a=2", "enlace": "https://ejemplo.com/p/1%3Fa%3D2" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "1#2", "enlace": "https://ejemplo.com/p/1%232" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "50%", "enlace": "https://ejemplo.com/p/50%25" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "%2F", "enlace": "https://ejemplo.com/p/%252F" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "a b", "enlace": "https://ejemplo.com/p/a%20b" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "Ñandú", "enlace": "https://ejemplo.com/p/%C3%91and%C3%BA" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "\\@otro.com", "enlace": "https://ejemplo.com/p/%5C%40otro.com" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "{codigo}", "enlace": "https://ejemplo.com/p/%7Bcodigo%7D" },
+    { "direccion": "https://ejemplo.com/b?q={codigo}&o=1", "codigo": "1&o=2+3", "enlace": "https://ejemplo.com/b?q=1%26o%3D2%2B3&o=1" },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": ".", "enlace": null },
+    { "direccion": "https://ejemplo.com/p/{codigo}", "codigo": "..", "enlace": null }
+  ]
+}

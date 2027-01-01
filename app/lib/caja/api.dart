@@ -10,6 +10,7 @@ import 'cola.dart';
 import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'viaje.dart';
 
 enum Rol { dueno, cajero }
@@ -177,6 +178,7 @@ abstract interface class Api
         ApiDeViaje,
         ApiDeDinero,
         ApiDeCodigos,
+        ApiDeConfirmados,
         ApiDeVentas {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
