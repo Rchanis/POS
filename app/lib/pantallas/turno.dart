@@ -5,6 +5,7 @@ import '../caja/anticipo.dart';
 import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../caja/cola.dart';
+import '../caja/venta.dart';
 import '../documentos.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
@@ -92,6 +93,16 @@ class ResumenDeCaja extends StatelessWidget {
     if (guardado != true || turno?.corte == null || !context.mounted) return;
     await abrirHoja<void>(context, caja, ResultadoDelCorte(turno: turno!));
   }
+}
+
+/// Para recibir o devolver dinero: sin Turno abierto pide primero el Fondo inicial. Falso si no quedó abierto.
+Future<bool> pedirTurno(BuildContext context, Caja caja) async {
+  if (caja.turnos.registrada == null) {
+    avisar(context, Textos.of(context).noEsCaja);
+    return false;
+  }
+  if (caja.turnos.abierto != null) return true;
+  return await abrirHoja<bool>(context, caja, AbrirTurno(caja: caja)) ?? false;
 }
 
 /// Devuelve verdadero si lo abrió.
@@ -220,10 +231,33 @@ class ResultadoDelCorte extends StatelessWidget {
     final tema = Theme.of(context);
     final corte = turno.corte!;
     final diferencia = corte.diferencia;
-    final otros = [
-      for (final m in MetodoDePago.values)
-        if (m != MetodoDePago.efectivo) (m, turno.recibido(m)),
-    ].where((m) => m.$2.$1 > 0);
+    final devuelto = turno.devuelto(MetodoDePago.efectivo).$2;
+    const otros = [MetodoDePago.tarjeta, MetodoDePago.transferencia];
+    // Lo que no está en la gaveta: título y, por método, cuántos y cuánto.
+    final fuera = [
+      (
+        textos.ventasConOtros,
+        [
+          for (final f in FormaDePago.values)
+            if (f != FormaDePago.efectivo)
+              (nombreDeForma(textos, f), turno.cobrado(f)),
+        ],
+      ),
+      (
+        textos.otrosMetodos,
+        [
+          for (final m in otros)
+            (nombreDelMetodo(textos, m), turno.recibido(m)),
+        ],
+      ),
+      (
+        textos.devueltosConOtros,
+        [
+          for (final m in otros)
+            (nombreDelMetodo(textos, m), turno.devuelto(m)),
+        ],
+      ),
+    ].where((g) => g.$2.any((m) => m.$2.$1 > 0));
     return Hoja(
       titulo: textos.corteDeCaja,
       contenido: [
@@ -250,28 +284,30 @@ class ResultadoDelCorte extends StatelessWidget {
         const Divider(),
         Text(textos.enEfectivo, style: tema.textTheme.titleSmall),
         Dato(textos.fondoInicial, quetzales(turno.fondoInicial)),
+        Dato(textos.ventas, quetzales(turno.cobrado(FormaDePago.efectivo).$2)),
         Dato(
           textos.anticipos,
           quetzales(turno.recibido(MetodoDePago.efectivo).$2),
         ),
+        if (devuelto > Decimal.zero)
+          Dato(textos.anticiposDevueltos, quetzales(-devuelto)),
         Dato(textos.esperado, quetzales(corte.esperado)),
         Dato(textos.contado, quetzales(corte.contado)),
-        if (otros.isNotEmpty) ...[
+        for (final (titulo, metodos) in fuera) ...[
           const Divider(),
-          Text(textos.otrosMetodos, style: tema.textTheme.titleSmall),
-          for (final (metodo, (cuantos, suma)) in otros)
-            Dato(
-              textos.metodoConCuantos(nombreDelMetodo(textos, metodo), cuantos),
-              quetzales(suma),
-            ),
-          Text(textos.otrosMetodosAyuda, style: tema.textTheme.bodyMedium),
+          Text(titulo, style: tema.textTheme.titleSmall),
+          for (final (metodo, (cuantos, suma)) in metodos)
+            if (cuantos > 0)
+              Dato(textos.metodoConCuantos(metodo, cuantos), quetzales(suma)),
         ],
+        if (fuera.isNotEmpty)
+          Text(textos.otrosMetodosAyuda, style: tema.textTheme.bodyMedium),
       ],
     );
   }
 }
 
-/// Aperturas, Anticipos y Cortes que no subieron. Solo se reintentan: nunca se descartan.
+/// Aperturas, Anticipos, entregas, devoluciones y Cortes que no subieron. Solo se reintentan: nunca se descartan.
 class MovimientosFallidos extends StatelessWidget {
   const MovimientosFallidos({super.key, required this.caja});
 
@@ -318,13 +354,26 @@ class MovimientosFallidos extends StatelessWidget {
       case 'corte':
         return '${textos.corteDeCaja} · ${cuando('cortadoEn')}';
       default:
-        final anticipo = Anticipo.deLaCola(op);
+        final (que, monto) = switch (op.tipo) {
+          'venta' => (
+            textos.ticketNumero(Venta.deLaCola(op).numero),
+            Venta.deLaCola(op).total,
+          ),
+          'devolucion_de_anticipo' => (
+            textos.anticipoDevuelto,
+            AnticipoDevuelto.deLaCola(op)!.monto,
+          ),
+          _ => (
+            textos.anticipoNumero(Anticipo.deLaCola(op).numero),
+            Anticipo.deLaCola(op).monto,
+          ),
+        };
         final encargo = caja.encargos.lista
             .where((e) => e.id == op.datos['encargoId'])
             .firstOrNull;
         return [
-          textos.anticipoNumero(anticipo.numero),
-          quetzales(anticipo.monto),
+          que,
+          quetzales(monto),
           if (encargo != null) nombreDelCliente(caja, encargo),
         ].join(' · ');
     }
@@ -387,27 +436,13 @@ class _EsteDispositivoState extends State<EsteDispositivo> {
             Text(textos.pedirComprobanteAyuda, style: estilos.bodyMedium),
             for (final m in MetodoDePago.values)
               if (m != MetodoDePago.efectivo)
-                MergeSemantics(
+                Interruptor(
                   key: ValueKey('comprobante-${m.name}'),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          nombreDelMetodo(textos, m),
-                          style: estilos.titleSmall,
-                        ),
-                      ),
-                      Switch(
-                        value: caja.configuracion!.conComprobante.contains(m),
-                        activeTrackColor: Theme.of(context)
-                            .colorScheme
-                            .tertiary,
-                        onChanged: _guardando
-                            ? null
-                            : (v) => _hacer(() => caja.pedirComprobante(m, v)),
-                      ),
-                    ],
-                  ),
+                  nombre: nombreDelMetodo(textos, m),
+                  encendido: caja.configuracion!.conComprobante.contains(m),
+                  alCambiar: _guardando
+                      ? null
+                      : (v) => _hacer(() => caja.pedirComprobante(m, v)),
                 ),
           ],
         ],

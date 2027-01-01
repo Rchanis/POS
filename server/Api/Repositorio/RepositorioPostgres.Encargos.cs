@@ -26,14 +26,15 @@ public partial class RepositorioPostgres
         // De uno en uno por Negocio, para que dos no registren el mismo teléfono a la vez.
         await conexion.ExecuteAsync(
             "select 1 from negocio where id = @NegocioId for no key update", cliente, transaccion);
-        var guardado = await conexion.QueryFirstOrDefaultAsync<Cliente>(
+        var guardado = await conexion.QueryFirstOrDefaultAsync<Guid?>(
             """
-            select negocio_id, id, nombre, telefono from cliente
+            select id from cliente
             where negocio_id = @NegocioId and (id = @Id or (telefono_clave = @TelefonoClave and not @aunqueSeRepita))
             order by id = @Id desc
             """,
             new { cliente.NegocioId, cliente.Id, cliente.TelefonoClave, aunqueSeRepita }, transaccion);
-        if (guardado is not null) return guardado;
+        if (guardado is not null)
+            return (await LeerClientes(conexion, transaccion, cliente.NegocioId, guardado)).Single();
         await conexion.ExecuteAsync(
             """
             insert into cliente (negocio_id, id, nombre, telefono, telefono_clave)
@@ -46,9 +47,7 @@ public partial class RepositorioPostgres
     public async Task<IReadOnlyList<Cliente>> Clientes(Guid negocioId)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
-        var clientes = await conexion.QueryAsync<Cliente>(
-            "select negocio_id, id, nombre, telefono from cliente where negocio_id = @negocioId", new { negocioId });
-        return [.. clientes.OrderBy(c => c.Nombre, StringComparer.Ordinal)];
+        return [.. (await LeerClientes(conexion, null, negocioId, null)).OrderBy(c => c.Nombre, StringComparer.Ordinal)];
     }
 
     public async Task GuardarFoto(Foto foto)
@@ -147,6 +146,8 @@ public partial class RepositorioPostgres
             where c.negocio_id = @negocioId and (@encargoId::uuid is null or c.encargo_id = @encargoId) order by c.numero
             """, cuales, transaccion)).ToLookup(c => (c.EncargoId, c.LineaId));
         var anticipos = await LeerAnticipos(conexion, transaccion, negocioId, encargoId);
+        var ventas = await LeerVentas(conexion, transaccion, negocioId, encargoId);
+        var devueltos = await LeerDevueltos(conexion, transaccion, negocioId, encargoId);
         var codigos = await LeerCodigosDeLineas(conexion, transaccion, negocioId, encargoId);
 
         return
@@ -164,6 +165,8 @@ public partial class RepositorioPostgres
             ])
             {
                 Anticipos = [.. anticipos[e.Id]],
+                Ventas = [.. ventas[e.Id]],
+                Devueltos = [.. devueltos[e.Id]],
             }),
         ];
     }

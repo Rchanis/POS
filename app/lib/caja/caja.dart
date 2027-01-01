@@ -7,6 +7,7 @@ import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'compras_de_caja.dart';
 import 'encargos_de_caja.dart';
+import 'entregas.dart';
 import 'inventario.dart';
 import 'lista_de_compras.dart';
 import 'precio_confirmado.dart';
@@ -26,6 +27,9 @@ class Caja extends ChangeNotifier {
 
   /// La serie de esta Caja, su Turno, los Anticipos y el Corte.
   late final turnos = TurnosDeCaja(this, _api, _base, _cambio);
+
+  /// Entregar y cobrar Encargos, y el Fiado.
+  late final entregas = EntregasDeCaja(this, _api, _cambio);
 
   /// Lo hecho aquí que falta por subir.
   late final cola = ColaDeCaja(this, _api, _base, _cambio);
@@ -184,13 +188,11 @@ class Caja extends ChangeNotifier {
     final estados = await _api.cambiarFuncion(usuario, funcion, encendida);
     if (_usuario != usuario) return estados;
     _poner(
-      Configuracion(
-        negocio: _configuracion!.negocio,
+      _configuracion!.con(
         funciones: {
           for (final e in estados)
             if (e.encendida) e.funcion,
         },
-        conComprobante: _configuracion!.conComprobante,
       ),
     );
     // Mientras estaba apagada bajó todo sin códigos.
@@ -203,12 +205,14 @@ class Caja extends ChangeNotifier {
     final usuario = _usuario!;
     final metodos = await _api.pedirComprobante(usuario, metodo, pedir);
     if (_usuario != usuario) return;
-    _poner(
-      Configuracion(
-        negocio: _configuracion!.negocio,
-        funciones: _configuracion!.funciones,
-        conComprobante: metodos,
-      ),
-    );
+    _poner(_configuracion!.con(conComprobante: metodos));
+  }
+
+  /// Solo el Dueño. Pide conexión.
+  Future<void> cambiarLimiteBloquea(bool bloquea) async {
+    final usuario = _usuario!;
+    await _api.cambiarLimiteBloquea(usuario, bloquea);
+    if (_usuario != usuario) return;
+    _poner(_configuracion!.con(limiteBloquea: bloquea));
   }
 }

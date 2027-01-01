@@ -6,6 +6,7 @@ import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'errores.dart';
+import 'fiado.dart';
 import 'turno.dart';
 
 /// Solo el Dueño. Pide conexión.
@@ -89,6 +90,8 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
                 ),
                 if (widget.caja.encendida(Funcion.encargos))
                   _Porcentaje(caja: widget.caja),
+                if (widget.caja.encendida(Funcion.encargos))
+                  ReglaDelLimite(caja: widget.caja),
                 EsteDispositivo(caja: widget.caja),
               ],
             ),

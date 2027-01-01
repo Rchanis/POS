@@ -4,6 +4,7 @@ import 'package:decimal/decimal.dart';
 
 import 'anticipo.dart';
 import 'api_inventario.dart';
+import 'api_ventas.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
@@ -58,6 +59,7 @@ class Configuracion {
     required this.negocio,
     required this.funciones,
     this.conComprobante = const {},
+    this.limiteBloquea = false,
   });
 
   factory Configuracion.deJson(Map<String, dynamic> json) => Configuracion(
@@ -70,6 +72,7 @@ class Configuracion {
       for (final m in json['conComprobante'] as List? ?? [])
         MetodoDePago.values.byName(m as String),
     },
+    limiteBloquea: json['limiteBloquea'] as bool? ?? false,
   );
 
   final String negocio;
@@ -80,10 +83,25 @@ class Configuracion {
   /// Los métodos para los que el Dueño pide Comprobante de pago.
   final Set<MetodoDePago> conComprobante;
 
+  /// Con conexión no se puede pasar del Límite de Fiado; en falso, solo se avisa.
+  final bool limiteBloquea;
+
+  Configuracion con({
+    Set<Funcion>? funciones,
+    Set<MetodoDePago>? conComprobante,
+    bool? limiteBloquea,
+  }) => Configuracion(
+    negocio: negocio,
+    funciones: funciones ?? this.funciones,
+    conComprobante: conComprobante ?? this.conComprobante,
+    limiteBloquea: limiteBloquea ?? this.limiteBloquea,
+  );
+
   Map<String, dynamic> aJson() => {
     'negocio': negocio,
     'funciones': [for (final f in funciones) f.name],
     'conComprobante': [for (final m in conComprobante) m.name],
+    'limiteBloquea': limiteBloquea,
   };
 }
 
@@ -158,7 +176,8 @@ abstract interface class Api
         ApiDeLista,
         ApiDeViaje,
         ApiDeCodigos,
-        ApiDeConfirmados {
+        ApiDeConfirmados,
+        ApiDeVentas {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

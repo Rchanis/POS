@@ -11,11 +11,17 @@ import 'encargo.dart';
 import 'id.dart';
 
 /// La parte de la [Caja] que lleva su serie, su Turno, los Anticipos y el Corte. Registrarla pide conexión;
-/// lo demás no.
+/// lo demás no. EntregasDeCaja usa su [guardar] y su [deshacer] para lo que entrega y devuelve en el Turno.
 class TurnosDeCaja {
   TurnosDeCaja(this._caja, this._api, this._base, this._avisar);
 
-  static const _tipos = ['turno', 'anticipo', 'corte'];
+  static const _tipos = [
+    'turno',
+    'anticipo',
+    'venta',
+    'devolucion_de_anticipo',
+    'corte',
+  ];
   static final _maximo = Decimal.fromInt(1000000000);
 
   final Caja _caja;
@@ -29,9 +35,10 @@ class TurnosDeCaja {
   CajaRegistrada? get registrada => _base.caja(_negocio);
 
   /// Nulo: no hay Turno abierto.
-  Turno? get abierto => _abiertoEn(registrada);
+  Turno? get abierto => abiertoEn(registrada);
 
-  Turno? _abiertoEn(CajaRegistrada? caja) =>
+  /// El de una copia recién leída, para cambiarla dentro de [guardar].
+  Turno? abiertoEn(CajaRegistrada? caja) =>
       caja?.turno?.corte == null ? caja?.turno : null;
 
   /// Lo que no subió. No se descarta: es dinero que sí se recibió o se contó, y quizá ya llegó.
@@ -56,8 +63,8 @@ class TurnosDeCaja {
   Future<void> abrir(Decimal fondoInicial) async {
     _revisar(fondoInicial >= Decimal.zero && _enCentavos(fondoInicial));
     await _caja.cola.hacer(
-      _guardar((caja) {
-        if (_abiertoEn(caja) != null) throw const Rechazo('turno_abierto');
+      guardar((caja) {
+        if (abiertoEn(caja) != null) throw const Rechazo('turno_abierto');
         final turno = Turno(
           id: nuevoId(),
           usuario: _caja.usuario!.nombre,
@@ -66,7 +73,7 @@ class TurnosDeCaja {
         );
         return (
           caja.con(turno: turno),
-          _operacion(
+          operacion(
             turno.id,
             'turno',
             {
@@ -92,10 +99,7 @@ class TurnosDeCaja {
   }) async {
     final usuario = _caja.usuario!;
     final encargo = _caja.encargos.lista.firstWhere((e) => e.id == encargoId);
-    if (encargo.porSubir?.rechazo case final rechazo?
-        when rechazo != fallaDelServidor) {
-      throw const Rechazo('encargo_no_subio');
-    }
+    revisarQueSubio(encargo);
     _revisar(monto > Decimal.zero && _enCentavos(monto));
     if (monto > encargo.falta) throw const Rechazo('anticipo_de_mas');
     if (referencia == null &&
@@ -105,10 +109,11 @@ class TurnosDeCaja {
     }
     if (foto != null) revisarFoto(foto);
 
+    final porLaCola = _caja.encargos.conAlgoPorSubir(encargoId);
     final fotos = {nuevoId(): ?foto};
     late Anticipo anticipo;
-    final op = _guardar((caja) {
-      final turno = _abiertoEn(caja);
+    final op = guardar((caja) {
+      final turno = abiertoEn(caja);
       if (turno == null) throw const Rechazo('sin_turno');
       final conNumero = caja.con(ultimoNumero: caja.ultimoNumero + 1);
       anticipo = Anticipo(
@@ -127,7 +132,7 @@ class TurnosDeCaja {
         conNumero.con(
           turno: turno.con(anticipos: [...turno.anticipos, anticipo]),
         ),
-        _operacion(
+        operacion(
           anticipo.id,
           'anticipo',
           {
@@ -145,38 +150,52 @@ class TurnosDeCaja {
     await _caja.cola.hacer(
       op,
       fotos: fotos,
-      ruta: () async {
-        final encargo = await _api.recibirAnticipo(op);
-        // El servidor sabe de lo que otra Caja recibió: el documento lleva su total y lo dejado.
-        anticipo = encargo.anticipos.firstWhere((a) => a.id == op.id);
-        _caja.encargos.recordar(usuario, encargo);
-        _caja.encargos.recordarAnticipo(op);
-      },
+      // Con algo de este Encargo sin subir, el servidor haría otra cuenta: este sube detrás.
+      ruta: porLaCola
+          ? null
+          : () async {
+              final encargo = await _api.recibirAnticipo(op);
+              // El servidor sabe de lo que otra Caja recibió: el documento lleva su total y lo dejado.
+              anticipo = encargo.anticipos.firstWhere((a) => a.id == op.id);
+              _caja.encargos.recordar(usuario, encargo);
+              _caja.encargos.recordarAnticipo(op);
+            },
       // Con un número repetido no: se volvería a dar el mismo. Queda a la vista entre lo que no subió.
       deshacer: (codigo) =>
           codigo != 'numero_repetido' &&
-          _deshacer(op.usuario.negocioId, anticipo),
+          deshacer(
+            op.usuario.negocioId,
+            op.datos['turnoId'] as String,
+            numero: anticipo.numero,
+            sin: (turno) => turno.con(
+              anticipos: [
+                for (final a in turno.anticipos)
+                  if (a.id != op.id) a,
+              ],
+            ),
+          ),
     );
     return anticipo;
   }
 
-  /// Quita un Anticipo que el servidor no aceptó y libera su número. Falso si ya no se puede sin dejar un hueco en
-  /// la serie o cambiar un Corte.
-  bool _deshacer(String negocioId, Anticipo anticipo) {
+  /// Quita del Turno algo que el servidor no aceptó, como queda con [sin], y libera su [numero] si llevaba uno. Falso si
+  /// ya no se puede sin dejar un hueco en la serie o cambiar un Corte.
+  bool deshacer(
+    String negocioId,
+    String turnoId, {
+    required Turno Function(Turno turno) sin,
+    String? numero,
+  }) {
     final caja = _base.caja(negocioId)!;
-    final turno = _abiertoEn(caja);
-    if (caja.numero != anticipo.numero ||
-        turno == null ||
-        turno.anticipos.lastOrNull?.id != anticipo.id) {
+    final turno = abiertoEn(caja);
+    if (turno?.id != turnoId || (numero != null && caja.numero != numero)) {
       return false;
     }
     _base.guardarCaja(
       negocioId,
       caja.con(
-        ultimoNumero: caja.ultimoNumero - 1,
-        turno: turno.con(
-          anticipos: turno.anticipos.sublist(0, turno.anticipos.length - 1),
-        ),
+        ultimoNumero: caja.ultimoNumero - (numero == null ? 0 : 1),
+        turno: sin(turno!),
       ),
     );
     return true;
@@ -186,8 +205,8 @@ class TurnosDeCaja {
     _revisar(contado >= Decimal.zero && _enCentavos(contado));
     late CorteDeCaja corte;
     await _caja.cola.hacer(
-      _guardar((caja) {
-        final turno = _abiertoEn(caja);
+      guardar((caja) {
+        final turno = abiertoEn(caja);
         if (turno == null) throw const Rechazo('sin_turno');
         corte = CorteDeCaja(
           id: nuevoId(),
@@ -198,7 +217,7 @@ class TurnosDeCaja {
         );
         return (
           caja.con(turno: turno.con(corte: corte)),
-          _operacion(
+          operacion(
             corte.id,
             'corte',
             {
@@ -215,8 +234,16 @@ class TurnosDeCaja {
     return corte;
   }
 
+  /// No se recibe dinero por un Encargo que el servidor no quiso. Lanza [Rechazo].
+  void revisarQueSubio(Encargo encargo) {
+    if (encargo.porSubir?.rechazo case final rechazo?
+        when rechazo != fallaDelServidor) {
+      throw const Rechazo('encargo_no_subio');
+    }
+  }
+
   /// Lee la Caja, la cambia y encola la operación, todo o nada: un cierre a medias no salta ni repite un número.
-  OperacionPendiente _guardar(
+  OperacionPendiente guardar(
     (CajaRegistrada, OperacionPendiente) Function(CajaRegistrada caja) cambio, [
     Map<String, Uint8List> fotos = const {},
   ]) => _base.juntos(() {
@@ -228,7 +255,7 @@ class TurnosDeCaja {
     return op;
   });
 
-  OperacionPendiente _operacion(
+  OperacionPendiente operacion(
     String id,
     String tipo,
     Map<String, dynamic> datos, {
