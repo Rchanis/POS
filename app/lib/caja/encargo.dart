@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'cola.dart';
 
@@ -190,6 +191,7 @@ class Encargo {
     required this.clienteId,
     required this.anotadoEn,
     required this.lineas,
+    this.anticipos = const [],
     this.nota,
     this.porSubir,
   });
@@ -203,6 +205,10 @@ class Encargo {
       for (final l in json['lineas'] as List)
         LineaDeEncargo.deJson(l as Map<String, dynamic>),
     ],
+    anticipos: [
+      for (final a in json['anticipos'] as List? ?? [])
+        Anticipo.deJson(a as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -210,6 +216,9 @@ class Encargo {
   final String? nota;
   final DateTime anotadoEn;
   final List<LineaDeEncargo> lineas;
+
+  /// Del más viejo al más nuevo, con los que faltan por subir.
+  final List<Anticipo> anticipos;
 
   /// La operación que lo lleva al servidor, mientras siga en este dispositivo.
   final OperacionPendiente? porSubir;
@@ -239,6 +248,19 @@ class Encargo {
   Decimal get totalPorEntregar =>
       _abiertas.fold(Decimal.zero, (suma, l) => suma + l.total);
 
+  /// El dinero del Cliente que tiene el Negocio por este Encargo.
+  Decimal get dejado => anticipos.fold(Decimal.zero, (s, a) => s + a.monto);
+
+  /// Lo que falta pagar. El único lugar que lo calcula en la app; en el servidor es Encargo.Falta, y
+  /// `ejemplos/anticipos.json` prueba los dos.
+  Decimal get falta => _noNegativo(totalPorEntregar - dejado);
+
+  /// Lo que el Cliente dejó de más: bajó el precio, o dos Cajas recibieron Anticipos sin conexión.
+  Decimal get sobra => _noNegativo(dejado - totalPorEntregar);
+
+  static Decimal _noNegativo(Decimal monto) =>
+      monto < Decimal.zero ? Decimal.zero : monto;
+
   /// Lo que se manda al anotar, por la ruta o por la cola.
   Map<String, dynamic> datos() => {
     'clienteId': clienteId,
@@ -251,7 +273,18 @@ class Encargo {
     ...datos(),
     'id': id,
     'lineas': [for (final l in lineas) l.aJson()],
+    'anticipos': [for (final a in anticipos) a.aJson()],
   };
+
+  Encargo conAnticipos(List<Anticipo> anticipos) => Encargo(
+    id: id,
+    clienteId: clienteId,
+    nota: nota,
+    anotadoEn: anotadoEn,
+    lineas: lineas,
+    anticipos: anticipos,
+    porSubir: porSubir,
+  );
 
   /// Como lo ve [usuario]: el Cajero, sin costo estimado.
   Encargo para(Usuario usuario) => usuario.esDueno
@@ -262,6 +295,7 @@ class Encargo {
           nota: nota,
           anotadoEn: anotadoEn,
           porSubir: porSubir,
+          anticipos: anticipos,
           lineas: [
             for (final l in lineas)
               LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),

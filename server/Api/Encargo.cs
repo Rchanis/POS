@@ -16,6 +16,23 @@ public record Encargo(
     IReadOnlyList<LineaDeEncargo> Lineas)
 {
     public const decimal PorcentajeSugeridoInicial = 20m;
+
+    /// <summary>Del más viejo al más nuevo.</summary>
+    public IReadOnlyList<Anticipo> Anticipos { get; init; } = [];
+
+    /// <summary>Lo que vale lo que falta entregar.</summary>
+    public decimal PorEntregar => Lineas.Where(l => l.Estado.Abierta()).Sum(l => l.Total);
+
+    /// <summary>
+    /// Lo que falta pagar. El único lugar que lo calcula en el servidor; en la app es Encargo.falta, y
+    /// ejemplos/anticipos.json prueba los dos.
+    /// </summary>
+    public decimal Falta => Math.Max(0, PorEntregar - Dejado);
+
+    /// <summary>Lo que el Cliente dejó de más: bajó el precio, o dos Cajas recibieron Anticipos sin conexión.</summary>
+    public decimal Sobra => Math.Max(0, Dejado - PorEntregar);
+
+    private decimal Dejado => Anticipos.Sum(a => a.Monto);
 }
 
 /// <summary>
@@ -26,6 +43,8 @@ public record LineaDeEncargo(
     Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio, decimal? CostoEstimado,
     string? Enlace, Guid? FotoId, EstadoDeLinea Estado)
 {
+    public decimal Total => Math.Round(Cantidad * Precio, 2, MidpointRounding.AwayFromZero);
+
     /// <summary>Del más viejo al más nuevo.</summary>
     public IReadOnlyList<CambioDePrecio> Cambios { get; init; } = [];
 }

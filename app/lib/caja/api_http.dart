@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:decimal/decimal.dart';
 import 'package:http/http.dart' as http;
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'api_inventario_http.dart';
 import 'cola.dart';
@@ -117,6 +118,38 @@ class ApiHttp with ApiInventarioHttp implements Api {
       delNegocio(usuario, 'PUT', 'porcentaje-sugerido', {
         'porcentaje': '$porcentaje',
       });
+
+  @override
+  Future<CajaRegistrada> registrarCaja(Usuario usuario, String id) async =>
+      CajaRegistrada.deJson(
+        await delNegocio(usuario, 'PUT', 'cajas/$id') as Map<String, dynamic>,
+      );
+
+  @override
+  Future<Set<MetodoDePago>> pedirComprobante(
+    Usuario usuario,
+    MetodoDePago metodo,
+    bool pedir,
+  ) async => {
+    for (final m in await delNegocio(
+      usuario,
+      'PUT',
+      'metodos-de-pago/${metodo.name}',
+      {'pideComprobante': pedir},
+    ) as List)
+      MetodoDePago.values.byName(m as String),
+  };
+
+  @override
+  Future<Encargo> recibirAnticipo(OperacionPendiente anticipo) async =>
+      Encargo.deJson(
+        await delNegocio(
+          anticipo.usuario,
+          'PUT',
+          'anticipos/${anticipo.id}',
+          anticipo.datos,
+        ) as Map<String, dynamic>,
+      );
 
   @override
   Future<String?> subirOperacion(OperacionPendiente operacion) async {

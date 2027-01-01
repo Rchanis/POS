@@ -99,11 +99,11 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
         throw new Rechazo("foto_invalida", StatusCodes.Status400BadRequest);
     }
 
-    private static void ExigirPrecio(decimal precio) =>
+    internal static void ExigirPrecio(decimal precio) =>
         Exigir(precio is > 0 and < Maximo && decimal.Round(precio, 2) == precio);
 
     /// <summary>Sin espacios de más; un texto vacío es inválido y uno que falta es nulo.</summary>
-    private static string? Texto(string? texto, int largo)
+    internal static string? Texto(string? texto, int largo)
     {
         if (texto is null) return null;
         texto = texto.Trim();
@@ -111,7 +111,7 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
         return texto;
     }
 
-    private static void Exigir(bool cumple)
+    internal static void Exigir(bool cumple)
     {
         if (!cumple) throw new Rechazo("datos_invalidos", StatusCodes.Status400BadRequest);
     }
@@ -189,7 +189,7 @@ public static class RutasDeEncargos
 
     private record PorcentajeSugerido(decimal Porcentaje);
 
-    private static async Task<object> Uno(Guid id, Sesion sesion, IRepositorio repositorio) =>
+    internal static async Task<object> Uno(Guid id, Sesion sesion, IRepositorio repositorio) =>
         Vista((await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == id), sesion.Usuario.Rol);
 
     private static object Vista(Cliente c) => new { c.Id, c.Nombre, c.Telefono };
@@ -213,6 +213,19 @@ public static class RutasDeEncargos
             l.FotoId,
             l.Estado,
             l.Cambios,
+        }),
+        Anticipos = e.Anticipos.Select(a => new
+        {
+            a.Id,
+            a.Numero,
+            a.Monto,
+            a.Metodo,
+            a.Referencia,
+            a.FotoId,
+            a.Usuario,
+            a.RecibidoEn,
+            a.Total,
+            a.Dejado,
         }),
     };
 }

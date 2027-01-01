@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'turno.dart';
 
 class Inicio extends StatelessWidget {
   const Inicio({super.key, required this.caja});
@@ -21,6 +22,7 @@ class Inicio extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(fecha(DateTime.now()), style: estilos.bodyMedium),
+        ResumenDeCaja(caja: caja),
       ],
     );
   }

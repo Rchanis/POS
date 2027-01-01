@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'base_local.dart';
 import 'cola.dart';
 import 'encargos_de_caja.dart';
 import 'inventario.dart';
+import 'turnos.dart';
 
 /// Motor de la Caja: lo que pasa en el dispositivo, debajo de la pantalla.
 /// Avisa a las pantallas cuando algo cambia.
@@ -16,6 +18,9 @@ class Caja extends ChangeNotifier {
 
   /// Clientes y Encargos.
   late final encargos = EncargosDeCaja(this, _api, _base, _cambio);
+
+  /// La serie de esta Caja, su Turno, los Anticipos y el Corte.
+  late final turnos = TurnosDeCaja(this, _api, _base, _cambio);
 
   /// Lo hecho aquí que falta por subir.
   late final cola = ColaDeCaja(this, _api, _base, _cambio);
@@ -154,8 +159,23 @@ class Caja extends ChangeNotifier {
           for (final e in estados)
             if (e.encendida) e.funcion,
         },
+        conComprobante: _configuracion!.conComprobante,
       ),
     );
     return estados;
+  }
+
+  /// Solo el Dueño. Pide conexión.
+  Future<void> pedirComprobante(MetodoDePago metodo, bool pedir) async {
+    final usuario = _usuario!;
+    final metodos = await _api.pedirComprobante(usuario, metodo, pedir);
+    if (_usuario != usuario) return;
+    _poner(
+      Configuracion(
+        negocio: _configuracion!.negocio,
+        funciones: _configuracion!.funciones,
+        conComprobante: metodos,
+      ),
+    );
   }
 }

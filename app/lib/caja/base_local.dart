@@ -4,9 +4,11 @@ import 'dart:typed_data';
 import 'package:decimal/decimal.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'cola.dart';
 import 'encargo.dart';
+import 'id.dart';
 
 /// Lo que la Caja guarda en el dispositivo para funcionar sin conexión (ADR 0002).
 abstract interface class BaseLocal {
@@ -28,6 +30,16 @@ abstract interface class BaseLocal {
   void guardarEncargos(Usuario usuario, List<Encargo> encargos);
   Decimal? porcentaje(Usuario usuario);
   void guardarPorcentaje(Usuario usuario, Decimal porcentaje);
+
+  /// El id de este dispositivo; nace la primera vez que se pide.
+  String dispositivo();
+
+  /// Nulo: este dispositivo no es una Caja de ese Negocio.
+  CajaRegistrada? caja(String negocioId);
+  void guardarCaja(String negocioId, CajaRegistrada caja);
+
+  /// Los cambios que se hagan dentro se guardan todos o ninguno, sin que otra ventana de la app se meta en medio.
+  T juntos<T>(T Function() cambios);
 
   /// Lo hecho sin conexión, en el orden en que se hizo, con lo rechazado.
   List<OperacionPendiente> cola(String negocioId);
@@ -51,6 +63,7 @@ class BaseLocalSqlite implements BaseLocal {
   BaseLocalSqlite.enMemoria() : this._(sqlite3.openInMemory());
 
   BaseLocalSqlite._(this._base) {
+    _base.execute('pragma busy_timeout = 5000');
     _base.execute(
       'create table if not exists copia (clave text primary key, datos text not null)',
     );
@@ -138,6 +151,23 @@ class BaseLocalSqlite implements BaseLocal {
       _guardar('porcentaje/${usuario.id}', '$porcentaje');
 
   @override
+  String dispositivo() => juntos(() {
+    final id = _leer('dispositivo') as String? ?? nuevoId();
+    _guardar('dispositivo', id);
+    return id;
+  });
+
+  @override
+  CajaRegistrada? caja(String negocioId) => switch (_leer('caja/$negocioId')) {
+    final Map<String, dynamic> datos => CajaRegistrada.deJson(datos),
+    _ => null,
+  };
+
+  @override
+  void guardarCaja(String negocioId, CajaRegistrada caja) =>
+      _guardar('caja/$negocioId', caja.aJson());
+
+  @override
   List<OperacionPendiente> cola(String negocioId) => [
     for (final fila in _base.select(
       'select * from cola where negocio_id = ? order by orden',
@@ -157,7 +187,7 @@ class BaseLocalSqlite implements BaseLocal {
 
   @override
   void encolar(OperacionPendiente operacion, Map<String, Uint8List> fotos) =>
-      _juntos(() {
+      juntos(() {
         _base.execute(
           'insert into cola (id, negocio_id, usuario, tipo, datos, fotos) '
           'values (?, ?, ?, ?, ?, ?) on conflict (id) do nothing',
@@ -184,7 +214,7 @@ class BaseLocalSqlite implements BaseLocal {
       _base.execute('update cola set rechazo = ? where id = ?', [codigo, id]);
 
   @override
-  void quitar(String id) => _juntos(() {
+  void quitar(String id) => juntos(() {
     _base.execute('delete from foto_por_subir where operacion_id = ?', [id]);
     _base.execute('delete from cola where id = ?', [id]);
   });
@@ -196,11 +226,14 @@ class BaseLocalSqlite implements BaseLocal {
           ]).firstOrNull?['datos']
           as Uint8List?;
 
-  void _juntos(void Function() cambios) {
-    _base.execute('begin');
+  @override
+  T juntos<T>(T Function() cambios) {
+    if (!_base.autocommit) return cambios(); // ya va dentro de otro
+    _base.execute('begin immediate');
     try {
-      cambios();
+      final resultado = cambios();
       _base.execute('commit');
+      return resultado;
     } on Object {
       _base.execute('rollback');
       rethrow;
