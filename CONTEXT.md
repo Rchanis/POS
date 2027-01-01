@@ -252,6 +252,10 @@ _Avoid_: Distribuidor, vendedor, tienda
 Código con el que un Proveedor identifica un Producto en su propio sistema (el número de artículo de PriceSmart); sirve para encontrarlo y confirmar su precio con ese Proveedor, y puede ser distinto en cada uno.
 _Avoid_: Código de barras, SKU, código interno
 
+**Precio confirmado**:
+Lo que el Dueño vio que cuesta algo con un Proveedor, con su fecha y sin comprarlo todavía; sirve para comparar cuando se compre, no cambia el Costo ni el último precio pagado, y deja de usarse al registrar un precio pagado en ese Proveedor.
+_Avoid_: Cotización, precio de lista
+
 ### Inventario
 
 **Existencias**:

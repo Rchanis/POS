@@ -151,7 +151,8 @@ class LineaDelViaje {
   final Marca? marca;
   final DateTime? marcaEn;
 
-  /// Desde cuándo está comprada con ese Proveedor, aunque después se corrija el precio. Nulo si no lo está.
+  /// Desde cuándo está comprada con ese Proveedor, aunque el Proveedor se diga después o se corrija el
+  /// precio. Nulo si no lo está.
   final DateTime? compradoEn;
 
   /// Con quién se va a comprar en este Viaje, si se cambió.
@@ -170,7 +171,11 @@ class LineaDelViaje {
     compradoEn: switch (cambio.marca) {
       null => compradoEn,
       Marca(estado: EstadoEnLista.comprado, :final proveedorId) =>
-        comprada && proveedorId == marca!.proveedorId ? compradoEn : cambio.en,
+        comprada &&
+                (marca!.proveedorId == null ||
+                    marca!.proveedorId == proveedorId)
+            ? compradoEn
+            : cambio.en,
       _ => null,
     },
     proveedorId: cambio.proveedorId ?? proveedorId,

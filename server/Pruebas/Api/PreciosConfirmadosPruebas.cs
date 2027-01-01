@@ -104,7 +104,7 @@ public abstract class PreciosConfirmadosPruebas(IAlmacen almacen) : IDisposable
     public async Task Solo_acepta_una_direccion_https_con_el_codigo_donde_no_cambia_el_servidor()
     {
         var t = await Nuevo();
-        var casos = JsonDocument.Parse(await File.ReadAllTextAsync(RutaDeEjemplos())).RootElement;
+        var casos = JsonDocument.Parse(await File.ReadAllTextAsync(RutaDeEjemplos("busqueda.json"))).RootElement;
 
         foreach (var valida in casos.GetProperty("validas").EnumerateArray().Select(c => c.GetString()!))
         {
@@ -235,8 +235,30 @@ public abstract class PreciosConfirmadosPruebas(IAlmacen almacen) : IDisposable
         Assert.DoesNotContain("ejemplo.com", texto);
     }
 
-    private static string RutaDeEjemplos([System.Runtime.CompilerServices.CallerFilePath] string aqui = "") =>
-        Path.Combine(Path.GetDirectoryName(aqui)!, "..", "..", "..", "ejemplos", "busqueda.json");
+    [Fact]
+    public void Lo_comprado_se_compara_con_el_que_dicen_los_ejemplos()
+    {
+        var (cosa, proveedorId) = (Cosa.DeLaTienda(Guid.NewGuid()), Guid.NewGuid());
+        var ejemplos = JsonDocument.Parse(File.ReadAllText(RutaDeEjemplos("precio-confirmado.json"))).RootElement;
+        Assert.NotEqual(0, ejemplos.GetArrayLength());
+        foreach (var e in ejemplos.EnumerateArray())
+        {
+            var confirmados = e.GetProperty("confirmados").EnumerateArray().Select(c => new PrecioConfirmado(
+                cosa, proveedorId, Monto(c.GetProperty("precio"))!.Value, c.GetProperty("en").GetDateTime(), Guid.NewGuid(),
+                c.GetProperty("hasta").Deserialize<DateTime?>()));
+            Assert.Equal(
+                (e.GetProperty("caso").GetString(), Monto(e.GetProperty("seComparaCon"))),
+                (e.GetProperty("caso").GetString(), PrecioConfirmado.AlComprar(
+                    confirmados, cosa, proveedorId, e.GetProperty("compradoEn").GetDateTime())));
+        }
+
+        static decimal? Monto(JsonElement texto) => texto.GetString() is { } monto
+            ? decimal.Parse(monto, System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
+    private static string RutaDeEjemplos(
+        string archivo, [System.Runtime.CompilerServices.CallerFilePath] string aqui = "") =>
+        Path.Combine(Path.GetDirectoryName(aqui)!, "..", "..", "..", "ejemplos", archivo);
 
     private static async Task Bien(HttpResponseMessage respuesta) =>
         Assert.True(respuesta.IsSuccessStatusCode, await respuesta.Content.ReadAsStringAsync());

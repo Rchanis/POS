@@ -61,7 +61,7 @@ public record LineaDelViaje(Cosa Cosa)
 {
     public Marca? Marca { get; init; }
     public DateTime? MarcaEn { get; init; }
-    /// <summary>Desde cuándo está comprada con ese Proveedor, aunque después se corrija lo demás. Nula si no lo está.</summary>
+    /// <summary>Desde cuándo está comprada con ese Proveedor, aunque el Proveedor se diga después o se corrija lo demás. Nula si no lo está.</summary>
     public DateTime? CompradoEn { get; init; }
     public Guid? ProveedorId { get; init; }
     public DateTime? ProveedorEn { get; init; }
@@ -83,7 +83,7 @@ public record LineaDelViaje(Cosa Cosa)
                 if (Comprada && marca.Estado != EstadoEnLista.Comprado && deEncargo is { } estado && estado.YaLlego())
                     return (this, ResultadoDeCambio.YaLlego);
                 DateTime? compradoEn = marca.Estado != EstadoEnLista.Comprado ? null
-                    : Comprada && marca.ProveedorId == Marca?.ProveedorId ? CompradoEn : en;
+                    : Comprada && (Marca?.ProveedorId is null || marca.ProveedorId == Marca.ProveedorId) ? CompradoEn : en;
                 nueva = nueva with { Marca = marca, MarcaEn = en, CompradoEn = compradoEn };
             }
             else if (marca.Estado == EstadoEnLista.Comprado && !Comprada)

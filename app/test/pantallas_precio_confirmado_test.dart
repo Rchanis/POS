@@ -255,6 +255,36 @@ void main() {
     expect(abiertos, hasLength(1));
   });
 
+  testWidgets('lo confirmado sirve de costo estimado al cambiar el precio', (
+    tester,
+  ) async {
+    final caja = await abrir(tester, pantalla: 'Encargos');
+    await caja.confirmados.confirmar(silla, 'ps', d('300'));
+    await tocar(tester, 'Marta Pérez');
+    await tocar(tester, 'Cambiar precio');
+    expect(find.text('Confirmado hoy: Q300.00'), findsWidgets);
+    expect(find.textContaining('Gana Q42.00'), findsOneWidget);
+  });
+
+  testWidgets('al cotizar se busca antes de poner el precio', (tester) async {
+    await abrir(tester, pantalla: 'Encargos');
+    await tocar(tester, 'Nuevo Encargo');
+    await tester.enterText(
+      find.widgetWithText(TextField, '¿Qué quiere?'),
+      'Mesa',
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Código del proveedor (opcional)'),
+      '77',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(buscar), findsNothing);
+    await tocar(tester, 'PriceSmart socio');
+    await tocar(tester, buscar);
+    expect('${abiertos.single}', 'https://ejemplo.com/p/77');
+  });
+
   testWidgets('propone la dirección de PriceSmart sin guardarla sola', (
     tester,
   ) async {

@@ -150,6 +150,20 @@ public abstract class PreciosConfirmadosPruebas(IAlmacen almacen)
     }
 
     [Fact]
+    public void Decir_despues_donde_se_compro_no_la_vuelve_una_compra_nueva()
+    {
+        LineaDelViaje Comprada(LineaDelViaje antes, int horas, Guid? donde) => antes.Con(
+            new(antes.Cosa, El30.AddHours(horas)) { Marca = new(EstadoEnLista.Comprado, ProveedorId: donde) },
+            El30.AddDays(1), null).Linea;
+
+        var sinDecir = Comprada(new(Cosa.DeLaTienda(Guid.NewGuid())), 0, null);
+        var dicho = Comprada(sinDecir, 1, Guid.NewGuid());
+
+        Assert.Equal(El30, dicho.CompradoEn);
+        Assert.Equal(El30.AddHours(2), Comprada(dicho, 2, Guid.NewGuid()).CompradoEn);
+    }
+
+    [Fact]
     public async Task El_Proveedor_guarda_su_direccion_de_busqueda_y_corregir_lo_demas_no_la_quita()
     {
         const string direccion = "https://ejemplo.com/{codigo}";

@@ -66,6 +66,18 @@ class PrecioConfirmado {
   /// Cuándo una Entrada o un Viaje que llegó registró lo pagado: desde ahí ya no se usa.
   final DateTime? hasta;
 
+  /// De los de una cosa en un Proveedor, con cuál se compara lo comprado: el último de antes de la compra que todavía
+  /// se usaba. Los casos están en ejemplos/precio-confirmado.json; en el servidor es AlComprar.
+  static PrecioConfirmado? alComprar(
+    Iterable<PrecioConfirmado> confirmados,
+    DateTime compradoEn,
+  ) => confirmados
+      .where(
+        (c) =>
+            !c.en.isAfter(compradoEn) && (c.hasta?.isAfter(compradoEn) ?? true),
+      )
+      .lastOrNull;
+
   Map<String, dynamic> aJson() => {
     ...cosaAJson(cosa),
     'proveedorId': proveedorId,
@@ -100,18 +112,12 @@ class ConfirmadosDeCaja {
     return pagado ? null : ultimo;
   }
 
-  /// Con el que se compara algo ya comprado: el último de antes de la compra que todavía se usaba. Como AlComprar en el
-  /// servidor.
+  /// Con el que se compara algo ya comprado.
   PrecioConfirmado? alComprar(
     Cosa cosa,
     String? proveedorId,
     DateTime compradoEn,
-  ) => _de(cosa, proveedorId)
-      .where(
-        (c) =>
-            !c.en.isAfter(compradoEn) && (c.hasta?.isAfter(compradoEn) ?? true),
-      )
-      .lastOrNull;
+  ) => PrecioConfirmado.alComprar(_de(cosa, proveedorId), compradoEn);
 
   /// Pide conexión.
   Future<void> confirmar(Cosa cosa, String proveedorId, Decimal precio) =>

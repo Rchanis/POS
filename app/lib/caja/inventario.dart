@@ -149,6 +149,8 @@ class Inventario extends ChangeNotifier {
         proveedorId: conCompras ? borrador.proveedorId : null,
       );
       if (this.borrador == borrador) this.borrador = null;
+      // La lista muestra con qué precio se compara.
+      if (conCompras) _caja.sincronizar().ignore();
       return guardada;
     } finally {
       _guardando = false;

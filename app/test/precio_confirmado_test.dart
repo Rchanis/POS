@@ -8,6 +8,7 @@ import 'package:pos/caja/api_inventario.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/inventario.dart';
 import 'package:pos/caja/lista_de_compras.dart';
 import 'package:pos/caja/precio_confirmado.dart';
 import 'package:pos/caja/revision_de_precios.dart';
@@ -261,6 +262,71 @@ void main() {
 
     expect(vigente(cafe), '150');
     expect(anterior('l1'), ('130', Referencia.confirmado));
+  });
+
+  test('se compara con el que dicen los ejemplos', () {
+    final ejemplos = jsonDecode(
+      File('../ejemplos/precio-confirmado.json').readAsStringSync(),
+    ) as List;
+    expect(ejemplos, isNotEmpty);
+    for (final e in ejemplos.cast<Map<String, dynamic>>()) {
+      final confirmados = [
+        for (final c in (e['confirmados'] as List).cast<Map<String, dynamic>>())
+          PrecioConfirmado(
+            cosa: cafe,
+            proveedorId: 'ps',
+            precio: d(c['precio'] as String),
+            en: DateTime.parse(c['en'] as String),
+            hasta: DateTime.tryParse(c['hasta'] as String? ?? ''),
+          ),
+      ];
+      final esperado = e['seComparaCon'] as String?;
+      expect(
+        PrecioConfirmado.alComprar(
+          confirmados,
+          DateTime.parse(e['compradoEn'] as String),
+        )?.precio,
+        esperado == null ? null : d(esperado),
+        reason: e['caso'] as String,
+      );
+    }
+  });
+
+  test('decir después dónde se compró no la vuelve una compra nueva', () {
+    final en = DateTime.utc(2026, 12, 30, 16);
+    LineaDelViaje comprada(LineaDelViaje antes, int horas, String? donde) =>
+        antes.con(
+          CambioDeLista(
+            cosa: cafe,
+            en: en.add(Duration(hours: horas)),
+            marca: Marca(EstadoEnLista.comprado, proveedorId: donde),
+          ),
+        );
+    final sinDecir = comprada(LineaDelViaje(cafe), 0, null);
+    final dicho = comprada(sinDecir, 1, 'ps');
+    expect(dicho.compradoEn, en);
+    expect(
+      comprada(dicho, 2, 'pb').compradoEn,
+      en.add(const Duration(hours: 2)),
+    );
+  });
+
+  test('una Entrada baja enseguida lo que dejó de usarse', () async {
+    await caja.entrar(dueno);
+    await confirmar(cafe, '130');
+    // El servidor lo cierra al registrar la Entrada.
+    api.confirmados = [
+      PrecioConfirmado(
+        cosa: cafe,
+        proveedorId: 'ps',
+        precio: d('130'),
+        en: DateTime.utc(2026, 12, 30),
+        hasta: DateTime.utc(2026, 12, 31),
+      ),
+    ];
+    await caja.inventario.registrar(BorradorDeEntrada()..proveedorId = 'ps');
+    await pumpEventQueue();
+    expect(vigente(cafe), isNull);
   });
 
   test('lo que dejó de usarse solo cuenta para lo comprado antes', () async {

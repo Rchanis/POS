@@ -35,4 +35,4 @@ Las pruebas del servidor usan el PostgreSQL de `tools/pg.sh`, o el de la variabl
 - **En la app:** la lógica va en el motor (`caja/caja.dart`) y se prueba con `ApiFalsa`; las pantallas preguntan `caja.encendida(Funcion.x)` antes de mostrar algo de una Función. Los textos van en `textos/textos_es.arb` y los montos y fechas pasan por `formato.dart`.
 - **Un mensaje de WhatsApp:** `abrirMensaje` (`pantallas/mensaje.dart`) lo muestra para corregirlo y abre el chat. Lo envía la persona, y la app nunca dice que se envió.
 - **Dinero:** `decimal` en el servidor, `Decimal` en la app y texto (`"1234.50"`) en el JSON.
-- **Una regla que está en la app y en el servidor:** sus ejemplos van una sola vez en `ejemplos/` y las pruebas de los dos lados los leen (`ejemplos/encargos.json`, `ejemplos/busqueda.json`).
+- **Una regla que está en la app y en el servidor:** sus ejemplos van una sola vez en `ejemplos/` y las pruebas de los dos lados los leen (`ejemplos/encargos.json`, `ejemplos/busqueda.json`, `ejemplos/precio-confirmado.json`).

@@ -12,8 +12,8 @@ public record PrecioConfirmado(
     Cosa Cosa, Guid ProveedorId, decimal Precio, DateTime En, Guid UsuarioId, DateTime? Hasta = null)
 {
     /// <summary>
-    /// Con cuál se compara algo comprado: el último de antes de la compra que todavía se usaba. Como alComprar en la app
-    /// (precio_confirmado.dart).
+    /// Con cuál se compara algo comprado: el último de antes de la compra que todavía se usaba. Los casos están en
+    /// ejemplos/precio-confirmado.json; en la app es alComprar (precio_confirmado.dart).
     /// </summary>
     public static decimal? AlComprar(
         IEnumerable<PrecioConfirmado> confirmados, Cosa cosa, Guid? proveedorId, DateTime? compradoEn) => confirmados
