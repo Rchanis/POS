@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_inventario.dart';
+import 'package:pos/caja/codigos_del_proveedor.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/inventario.dart';
 import 'package:pos/caja/lista_de_compras.dart';
@@ -14,6 +15,8 @@ mixin ApiDeListaFalsa implements ApiDeLista {
   List<Proveedor> get susProveedores;
   List<ProveedorDeProducto> get deProductos;
   List<Existencias> get loQueHay;
+  bool get conCodigos;
+  Map<String, List<CodigoEnProveedor>> get codigos;
 
   Map<String, Decimal> minimos = {};
   final delViaje = <Cosa, LineaDelViaje>{};
@@ -34,9 +37,16 @@ mixin ApiDeListaFalsa implements ApiDeLista {
     final antes = delViaje[cambio.cosa] ?? LineaDelViaje(cambio.cosa);
     if (cambio.marca case final marca?
         when antes.marcaEn?.isAfter(cambio.en) ?? false) {
-      if (marca.estado != EstadoEnLista.comprado || antes.comprada) return null;
-      _aplicados.remove(id);
-      return 'cambio_mas_nuevo';
+      final comprado = marca.estado == EstadoEnLista.comprado;
+      final rechazo = comprado && !antes.comprada
+          ? 'cambio_mas_nuevo'
+          : comprado &&
+                marca.precio != null &&
+                marca.precio != antes.marca!.precio
+          ? 'otro_precio_mas_nuevo'
+          : null;
+      if (rechazo != null) _aplicados.remove(id);
+      return rechazo;
     }
     final linea = delViaje[cambio.cosa] = antes.con(cambio);
     anotados = [
@@ -68,6 +78,7 @@ mixin ApiDeListaFalsa implements ApiDeLista {
       proveedores: DatosDeCompras(susProveedores, deProductos),
       existencias: {for (final e in loQueHay) e.productoId: e.cantidad},
       minimos: {...minimos},
+      codigos: conCodigos ? codigos : const {},
     );
   }
 

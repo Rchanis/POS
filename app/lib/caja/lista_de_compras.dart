@@ -2,8 +2,10 @@ import 'package:decimal/decimal.dart';
 
 import 'api.dart';
 import 'api_inventario.dart';
+import 'codigos_del_proveedor.dart';
 import 'encargo.dart';
 import 'inventario.dart';
+import 'revision_de_precios.dart';
 
 /// Una cosa de la Lista de compras: una línea de un Encargo, o un Producto para la tienda.
 typedef Cosa = ({String? encargoId, String? lineaId, String? productoId});
@@ -177,6 +179,7 @@ class DatosDeLista {
     this.proveedores = const DatosDeCompras([], []),
     this.existencias = const {},
     this.minimos = const {},
+    this.codigos = const {},
   });
 
   factory DatosDeLista.deJson(Map<String, dynamic> json) => DatosDeLista(
@@ -189,6 +192,12 @@ class DatosDeLista {
     ),
     existencias: _cantidades(json['existencias']),
     minimos: _cantidades(json['minimos']),
+    codigos: {
+      // Falta en lo que guardó una versión anterior de la app.
+      for (final MapEntry(:key, :value)
+          in (json['codigos'] as Map<String, dynamic>? ?? const {}).entries)
+        key: _lista(value, CodigoEnProveedor.deJson),
+    },
   );
 
   /// Solo lo que alguien cambió en el Viaje abierto.
@@ -201,6 +210,9 @@ class DatosDeLista {
   /// Por id de Producto; el que falta no tiene Mínimo.
   final Map<String, Decimal> minimos;
 
+  /// Por id de Producto. Se leen con CodigosDeCaja, que sabe quién los ve.
+  final Map<String, List<CodigoEnProveedor>> codigos;
+
   DatosDeLista conLinea(LineaDelViaje linea) =>
       _con(lineas: {...lineas, linea.cosa: linea});
 
@@ -210,14 +222,27 @@ class DatosDeLista {
       ..addAll({productoId: ?minimo}),
   );
 
+  DatosDeLista conCodigoDeProducto(
+    String productoId,
+    String proveedorId,
+    String? codigo,
+  ) => _con(
+    codigos: {
+      ...codigos,
+      productoId: conCodigo(codigos[productoId] ?? [], proveedorId, codigo),
+    },
+  );
+
   DatosDeLista _con({
     Map<Cosa, LineaDelViaje>? lineas,
     Map<String, Decimal>? minimos,
+    Map<String, List<CodigoEnProveedor>>? codigos,
   }) => DatosDeLista(
     lineas: lineas ?? this.lineas,
     proveedores: proveedores,
     existencias: existencias,
     minimos: minimos ?? this.minimos,
+    codigos: codigos ?? this.codigos,
   );
 
   Map<String, dynamic> aJson() => {
@@ -226,6 +251,9 @@ class DatosDeLista {
     'deProductos': [for (final p in proveedores.deProductos) p.aJson()],
     'existencias': existencias.map((id, c) => MapEntry(id, '$c')),
     'minimos': minimos.map((id, c) => MapEntry(id, '$c')),
+    'codigos': codigos.map(
+      (id, suyos) => MapEntry(id, [for (final c in suyos) c.aJson()]),
+    ),
   };
 }
 
@@ -246,9 +274,12 @@ class CosaPorComprar {
     required this.nombre,
     required this.cantidad,
     required this.estado,
+    required this.precioDeVenta,
     this.proveedorId,
     this.precio,
     this.precioAnterior,
+    this.codigo,
+    this.referencia,
     this.agregada = false,
     this.porSubir = false,
     this.encargo,
@@ -269,6 +300,15 @@ class CosaPorComprar {
   /// El último en ese Proveedor o, si no hay, el costo estimado del Encargo.
   final Decimal? precioAnterior;
 
+  /// El de [proveedorId], si tiene y lo puede ver este Usuario.
+  final String? codigo;
+
+  /// De dónde sale [precioAnterior]; nulo si no hay.
+  final Referencia? referencia;
+
+  /// Por cada uno: el precio al Cliente o, si es para la tienda, el de venta.
+  final Decimal precioDeVenta;
+
   /// Para la tienda, agregada a mano.
   final bool agregada;
 
@@ -280,6 +320,23 @@ class CosaPorComprar {
   final LineaDeEncargo? linea;
 
   bool get comprada => estado == EstadoEnLista.comprado;
+
+  /// De quién son sus códigos: del Producto o, si no lo es, de la línea de su Encargo.
+  Cosa get conCodigos => switch (linea?.productoId) {
+    final productoId? => cosaDeLaTienda(productoId),
+    null => cosa,
+  };
+
+  /// Falso también si su Encargo se canceló: ahora es para la tienda.
+  bool get delCliente =>
+      linea != null && linea!.estado != EstadoDeLinea.cancelado;
+
+  Revision get revision => Revision(
+    cantidad: cantidad,
+    precioDeVenta: precioDeVenta,
+    pagado: comprada ? precio : null,
+    anterior: precioAnterior,
+  );
 
   /// Ya está en la tienda o se entregó: no se quita de comprado.
   bool get yaLlego => switch (linea?.estado) {

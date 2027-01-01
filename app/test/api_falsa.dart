@@ -7,6 +7,7 @@ import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
 
+import 'api_codigos_falsa.dart';
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
 import 'api_ventas_falsa.dart';
@@ -21,7 +22,11 @@ const cajero = Usuario(
 
 /// La API en memoria. Con [conectada] en falso, todo falla como sin internet.
 class ApiFalsa
-    with ApiInventarioFalsa, ApiDeListaFalsa, ApiDeVentasFalsa
+    with
+        ApiInventarioFalsa,
+        ApiDeCodigosFalsa,
+        ApiDeListaFalsa,
+        ApiDeVentasFalsa
     implements Api {
   @override
   bool conectada = true;
@@ -138,7 +143,7 @@ class ApiFalsa
   @override
   Future<List<Encargo>> encargos(Usuario usuario) async {
     _conexion();
-    return [for (final e in anotados) e.para(usuario)];
+    return [for (final e in anotados) e.para(usuario, conCodigos: conCodigos)];
   }
 
   @override
@@ -151,7 +156,9 @@ class ApiFalsa
     }
     _guardarEncargo(encargo.id, encargo.datos());
     _responder();
-    return anotados.firstWhere((e) => e.id == encargo.id).para(usuario);
+    return anotados
+        .firstWhere((e) => e.id == encargo.id)
+        .para(usuario, conCodigos: conCodigos);
   }
 
   @override
@@ -160,12 +167,18 @@ class ApiFalsa
     String encargoId,
     String lineaId,
     Decimal precio,
+    Decimal antes,
   ) async {
     _conexion();
     if (rechazo case final codigo?) throw Rechazo(codigo);
     final json = anotados.firstWhere((e) => e.id == encargoId).aJson();
     for (final l in json['lineas'] as List<Map<String, dynamic>>) {
       if (l['id'] != lineaId) continue;
+      if (const ['entregado', 'cancelado'].contains(l['estado'])) {
+        throw const Rechazo('linea_cerrada');
+      }
+      if (l['precio'] == '$precio') continue;
+      if (l['precio'] != '$antes') throw const Rechazo('precio_ya_cambio');
       (l['cambios'] as List).add({
         'usuario': usuario.nombre,
         'en': '2027-01-09T16:00:00Z',
@@ -176,7 +189,7 @@ class ApiFalsa
     }
     final nuevo = Encargo.deJson(json);
     anotados = [for (final e in anotados) e.id == encargoId ? nuevo : e];
-    return nuevo.para(usuario);
+    return nuevo.para(usuario, conCodigos: conCodigos);
   }
 
   /// Lo que se espera antes de contestar "Llegó".
@@ -204,7 +217,7 @@ class ApiFalsa
     linea['estado'] = 'tienda';
     final nuevo = Encargo.deJson(json);
     anotados = [for (final e in anotados) e.id == encargoId ? nuevo : e];
-    return nuevo.para(usuario);
+    return nuevo.para(usuario, conCodigos: conCodigos);
   }
 
   @override
@@ -336,7 +349,7 @@ class ApiFalsa
     _responder();
     return anotados
         .firstWhere((e) => e.id == encargo.id)
-        .para(anticipo.usuario);
+        .para(anticipo.usuario, conCodigos: conCodigos);
   }
 
   String? _abrirTurno(OperacionPendiente op) {

@@ -33,6 +33,7 @@ builder.Services.AddVentas();
 builder.Services.AddScoped<Proveedores>();
 builder.Services.AddScoped<Entradas>();
 builder.Services.AddListaDeCompras();
+builder.Services.AddScoped<CodigosDelProveedor>();
 
 var app = builder.Build();
 
@@ -64,6 +65,7 @@ negocio.MapPost("/cola", (OperacionSubida[] operaciones, Cola cola) => cola.Subi
 negocio.MapProveedores();
 negocio.MapEntradas();
 negocio.MapListaDeCompras();
+negocio.MapCodigosDelProveedor();
 
 app.Run();
 

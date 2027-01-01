@@ -10,12 +10,13 @@ import 'anticipo.dart';
 import 'api.dart';
 import 'api_inventario_http.dart';
 import 'api_ventas_http.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
 
 class ApiHttp
-    with ApiInventarioHttp, ApiDeListaHttp, ApiDeVentasHttp
+    with ApiInventarioHttp, ApiDeListaHttp, ApiDeCodigosHttp, ApiDeVentasHttp
     implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
@@ -87,12 +88,13 @@ class ApiHttp
     String encargoId,
     String lineaId,
     Decimal precio,
+    Decimal antes,
   ) async => Encargo.deJson(
     await delNegocio(
       usuario,
       'PUT',
       'encargos/$encargoId/lineas/$lineaId/precio',
-      {'precio': '$precio'},
+      {'precio': '$precio', 'antes': '$antes'},
     ) as Map<String, dynamic>,
   );
 

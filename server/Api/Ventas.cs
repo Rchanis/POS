@@ -127,7 +127,8 @@ public static class RutasDeVentas
             var encargo = (await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == datos.EncargoId);
             return new
             {
-                Encargo = RutasDeEncargos.Vista(encargo, sesion.Usuario.Rol),
+                Encargo = RutasDeEncargos.Vista(encargo, sesion.Usuario.Rol,
+                    await CodigosDelProveedor.SeVen(sesion, repositorio)),
                 Cliente = await ElCliente(encargo.ClienteId, sesion, repositorio),
             };
         }).Requiere(Funcion.Encargos);

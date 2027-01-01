@@ -9,8 +9,9 @@ import 'lista_de_compras.dart';
 import 'piezas.dart';
 import 'productos_y_proveedores.dart';
 import 'proveedores.dart';
+import 'revision_de_precios.dart';
 
-enum _Paso { comprar, proveedores, productos }
+enum _Paso { comprar, revisar, proveedores, productos }
 
 /// Hace un cambio y pone en pantalla cómo quedó; falso si no se pudo, y ya lo dijo.
 typedef Cambiar = Future<bool> Function(
@@ -77,6 +78,7 @@ class _ComprasState extends State<Compras> {
             child: Opciones(
               opciones: [
                 (_Paso.comprar, textos.comprar),
+                (_Paso.revisar, _revisar(textos)),
                 (_Paso.proveedores, textos.proveedores),
                 (_Paso.productos, textos.productos),
               ],
@@ -88,6 +90,7 @@ class _ComprasState extends State<Compras> {
           Expanded(
             child: switch (_paso) {
               _Paso.comprar => ListaDeCompras(caja: widget.caja),
+              _Paso.revisar => RevisionDePrecios(caja: widget.caja),
               _Paso.proveedores => _conDatos(
                 (datos) => Proveedores(
                   caja: widget.caja,
@@ -107,6 +110,13 @@ class _ComprasState extends State<Compras> {
         ],
       ),
     );
+  }
+
+  String _revisar(Textos textos) {
+    final faltan = preciosQueFaltan(widget.caja.compras.cosas);
+    return faltan == 0
+        ? textos.revisarPrecios
+        : textos.revisarPreciosFaltan(faltan);
   }
 
   Widget _conDatos(Widget Function(DatosDeCompras) construir) =>

@@ -8,6 +8,7 @@ import 'base_local.dart';
 import 'caja.dart';
 import 'cola.dart';
 import 'encargo.dart';
+import 'revision_de_precios.dart';
 import 'venta.dart';
 
 typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
@@ -65,7 +66,7 @@ class EncargosDeCaja {
       for (final e in _caja.compras.conLoMarcado([
         for (final op in _caja.cola.de(_tipo).reversed)
           if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
-        ..._bajados,
+        for (final e in _bajados) _comoSeVe(e),
       ]))
         pendientes
             .where((op) => op.datos['encargoId'] == e.id)
@@ -104,6 +105,9 @@ class EncargosDeCaja {
       if (e.dejado < Decimal.zero || (!e.abierto && e.dejado > Decimal.zero)) e,
   ];
 
+  Encargo _comoSeVe(Encargo encargo) =>
+      encargo.para(_usuario, conCodigos: _caja.codigos.seVen);
+
   /// Los que no subieron, aunque la Función ya esté apagada.
   List<Encargo> get rechazados => [
     for (final e in lista)
@@ -112,14 +116,16 @@ class EncargosDeCaja {
 
   Encargo _deLaCola(OperacionPendiente op) {
     final e = Encargo.deJson({...op.datos, 'id': op.id});
-    return Encargo(
-      id: e.id,
-      clienteId: e.clienteId,
-      nota: e.nota,
-      anotadoEn: e.anotadoEn,
-      lineas: e.lineas,
-      porSubir: op,
-    ).para(_usuario);
+    return _comoSeVe(
+      Encargo(
+        id: e.id,
+        clienteId: e.clienteId,
+        nota: e.nota,
+        anotadoEn: e.anotadoEn,
+        lineas: e.lineas,
+        porSubir: op,
+      ),
+    );
   }
 
   /// Lo que quedó guardado en el dispositivo para quien entra.
@@ -197,19 +203,75 @@ class EncargosDeCaja {
     return cliente;
   }
 
-  /// Solo el Dueño. Pide conexión.
+  /// Solo el Dueño. Pide conexión. Se rechaza si el precio ya no es el de [vista], la línea como se
+  /// veía al decidir.
   Future<void> cambiarPrecio(
     String encargoId,
-    String lineaId,
+    LineaDeEncargo vista,
     Decimal precio,
   ) async {
     final usuario = _usuario;
     recordar(
       usuario,
-      await _api.cambiarPrecio(usuario, encargoId, lineaId, precio),
+      await _api.cambiarPrecio(
+        usuario,
+        encargoId,
+        vista.id,
+        precio,
+        vista.precio,
+      ),
+    );
+    _guardarPropuesto(usuario, vista.id, null);
+    _avisar();
+  }
+
+  /// El código de algo que no es Producto. Nulo lo quita. Solo el Dueño. Pide conexión.
+  Future<void> ponerCodigo(
+    String encargoId,
+    String lineaId,
+    String proveedorId,
+    String? codigo,
+  ) async {
+    final usuario = _usuario;
+    recordar(
+      usuario,
+      await _api.ponerCodigoDeLinea(
+        usuario,
+        encargoId,
+        lineaId,
+        proveedorId,
+        codigo,
+      ),
     );
     _avisar();
   }
+
+  /// Lo que se escribió para [linea] y no se ha guardado. Nulo si no hay o si ya es su precio.
+  PrecioPropuesto? propuesto(LineaDeEncargo linea) {
+    final propuesto = _base.preciosPropuestos(_usuario)[linea.id];
+    return propuesto?.precio == linea.precio ? null : propuesto;
+  }
+
+  /// Recuerda en el dispositivo un precio sin cambiar el del Cliente; nulo lo olvida.
+  /// No avisa a las pantallas: se llama con cada tecla.
+  void proponer(LineaDeEncargo linea, Decimal? precio) => _guardarPropuesto(
+    _usuario,
+    linea.id,
+    precio == null
+        ? null
+        : PrecioPropuesto(precio: precio, sobre: linea.precio),
+  );
+
+  void _guardarPropuesto(
+    Usuario usuario,
+    String lineaId,
+    PrecioPropuesto? propuesto,
+  ) => _base.guardarPreciosPropuestos(
+    usuario,
+    {..._base.preciosPropuestos(usuario)}
+      ..remove(lineaId)
+      ..addAll({lineaId: ?propuesto}),
+  );
 
   /// Aparta una cosa que ya llegó. Pide conexión.
   Future<void> marcarLlego(String encargoId, String lineaId) async {

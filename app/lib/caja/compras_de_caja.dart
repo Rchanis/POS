@@ -4,10 +4,12 @@ import 'api.dart';
 import 'api_inventario.dart';
 import 'base_local.dart';
 import 'caja.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'id.dart';
 import 'lista_de_compras.dart';
+import 'revision_de_precios.dart';
 
 /// Un cambio a la lista que no subió.
 typedef CambioQueNoSubio = ({
@@ -148,7 +150,14 @@ class ComprasDeCaja {
         ? porComprar || delViaje.comprada
         : delViaje.comprada && linea.estado == EstadoDeLinea.cancelado;
     if (!va) return null;
-    final proveedorId = _proveedor(datos, delViaje, linea.productoId);
+    final proveedorId =
+        _proveedor(datos, delViaje, linea.productoId) ??
+        // De algo que no es Producto solo se sabe dónde tiene código.
+        (delViaje.comprada ? null : linea.codigos.firstOrNull?.proveedorId);
+    final ultimo = _ultimoPrecio(datos, linea.productoId, proveedorId);
+    final producto = linea.estado == EstadoDeLinea.cancelado
+        ? _caja.productos.where((p) => p.id == linea.productoId).firstOrNull
+        : null;
     return CosaPorComprar(
       cosa: cosa,
       nombre: linea.descripcion,
@@ -156,9 +165,18 @@ class ComprasDeCaja {
       estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
       proveedorId: proveedorId,
       precio: delViaje.marca?.precio,
-      precioAnterior:
-          _ultimoPrecio(datos, linea.productoId, proveedorId) ??
-          linea.costoEstimado,
+      precioAnterior: ultimo ?? linea.costoEstimado,
+      referencia: ultimo != null
+          ? Referencia.ultimoPrecio
+          : linea.costoEstimado != null
+          ? Referencia.costoEstimado
+          : null,
+      // Cancelado y del catálogo: se vende como lo demás de la tienda.
+      precioDeVenta: producto?.precio ?? linea.precio,
+      codigo: _codigo(switch (linea.productoId) {
+        final id? => _caja.codigos.deProducto(id),
+        null => linea.codigos,
+      }, proveedorId),
       porSubir: porSubir.contains(cosa),
       encargo: encargo,
       linea: linea,
@@ -180,6 +198,7 @@ class ComprasDeCaja {
       return null;
     }
     final proveedorId = _proveedor(datos, delViaje, producto.id);
+    final ultimo = _ultimoPrecio(datos, producto.id, proveedorId);
     return CosaPorComprar(
       cosa: cosa,
       nombre: producto.nombre,
@@ -190,7 +209,10 @@ class ComprasDeCaja {
       estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
       proveedorId: proveedorId,
       precio: delViaje.marca?.precio,
-      precioAnterior: _ultimoPrecio(datos, producto.id, proveedorId),
+      precioAnterior: ultimo,
+      referencia: ultimo == null ? null : Referencia.ultimoPrecio,
+      precioDeVenta: producto.precio,
+      codigo: _codigo(_caja.codigos.deProducto(producto.id), proveedorId),
       agregada: agregada,
       porSubir: porSubir.contains(cosa),
     );
@@ -212,6 +234,9 @@ class ComprasDeCaja {
                   .firstOrNull
                   ?.proveedorId);
   }
+
+  String? _codigo(List<CodigoEnProveedor> codigos, String? proveedorId) =>
+      codigos.where((c) => c.proveedorId == proveedorId).firstOrNull?.codigo;
 
   Decimal? _ultimoPrecio(
     DatosDeLista datos,
@@ -434,7 +459,10 @@ class ComprasDeCaja {
 
   /// Vuelve a intentar uno que no subió. Si perdió contra un cambio más nuevo, lo hace de nuevo, ahora.
   Future<void> reintentar(CambioQueNoSubio fallido) {
-    if (fallido.op.rechazo != 'cambio_mas_nuevo') {
+    if (!const {
+      'cambio_mas_nuevo',
+      'otro_precio_mas_nuevo',
+    }.contains(fallido.op.rechazo)) {
       return _caja.cola.reintentar(fallido.op.id);
     }
     final CambioDeLista(:cosa, :marca) = fallido.cambio;
@@ -451,5 +479,25 @@ class ComprasDeCaja {
       _guardar(usuario, guardados.conMinimo(productoId, minimo));
     }
     _avisar();
+  }
+
+  /// El código de un Producto en un Proveedor. Nulo lo quita. Pide conexión.
+  Future<void> ponerCodigo(
+    String productoId,
+    String proveedorId,
+    String? codigo,
+  ) async {
+    final usuario = _usuario;
+    await _api.ponerCodigoDeProducto(usuario, productoId, proveedorId, codigo);
+    if (_base.listaDeCompras(usuario) case final guardados?) {
+      _guardar(
+        usuario,
+        guardados.conCodigoDeProducto(productoId, proveedorId, codigo),
+      );
+    }
+    _avisar();
+    _caja
+        .sincronizar()
+        .ignore(); // quizá ese Proveedor es nuevo para el Producto
   }
 }

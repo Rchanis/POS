@@ -55,7 +55,7 @@ public record Encargo(
 
 /// <summary>
 /// Una cosa del Encargo. Sin ProductoId es algo descrito con palabras; con él, Descripcion es el nombre que tenía.
-/// El CostoEstimado no lo ve el Cajero.
+/// El CostoEstimado y los Codigos no los ve el Cajero.
 /// </summary>
 public record LineaDeEncargo(
     Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio, decimal? CostoEstimado,
@@ -66,11 +66,23 @@ public record LineaDeEncargo(
     /// <summary>Del más viejo al más nuevo.</summary>
     public IReadOnlyList<CambioDePrecio> Cambios { get; init; } = [];
 
+    /// <summary>A lo más uno por Proveedor. Siempre vacío si es un Producto: los códigos son del Producto.</summary>
+    public IReadOnlyList<CodigoEnProveedor> Codigos { get; init; } = [];
+
     /// <summary>El de ahora o uno de antes.</summary>
     public bool TuvoElPrecio(decimal precio) =>
         precio == Precio || Cambios.Any(c => c.Antes == precio || c.Despues == precio);
 }
 
 public record CambioDePrecio(string Usuario, DateTime En, decimal Antes, decimal Despues);
+
+public enum ResultadoDePrecio
+{
+    Hecho,
+    /// <summary>No hay una línea abierta así.</summary>
+    LineaCerrada,
+    /// <summary>Otro lo cambió después de que esta persona lo vio. No se guardó.</summary>
+    YaCambio,
+}
 
 public record Foto(Guid NegocioId, Guid Id, string Tipo, byte[] Datos);

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'anticipo.dart';
 import 'api.dart';
 import 'base_local.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'compras_de_caja.dart';
 import 'encargos_de_caja.dart';
@@ -33,6 +34,9 @@ class Caja extends ChangeNotifier {
 
   /// La Lista de compras.
   late final compras = ComprasDeCaja(this, _api, _base, _cambio);
+
+  /// Los Códigos del proveedor.
+  late final codigos = CodigosDeCaja(this);
 
   void _cambio() {
     _bajada++;
@@ -172,6 +176,7 @@ class Caja extends ChangeNotifier {
     bool encendida,
   ) async {
     final usuario = _usuario!;
+    final teniaCodigos = codigos.seVen;
     final estados = await _api.cambiarFuncion(usuario, funcion, encendida);
     if (_usuario != usuario) return estados;
     _poner(
@@ -182,6 +187,8 @@ class Caja extends ChangeNotifier {
         },
       ),
     );
+    // Mientras estaba apagada bajó todo sin códigos.
+    if (!teniaCodigos && codigos.seVen) sincronizar().ignore();
     return estados;
   }
 

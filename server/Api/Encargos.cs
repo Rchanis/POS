@@ -11,10 +11,11 @@ public record DatosDeEncargo(
 
 public record DatosDeLinea(
     Guid Id, string Descripcion, decimal Cantidad, decimal Precio, Guid? ProductoId = null,
-    decimal? CostoEstimado = null, string? Enlace = null, Guid? FotoId = null);
+    decimal? CostoEstimado = null, string? Enlace = null, Guid? FotoId = null,
+    IReadOnlyList<CodigoEnProveedor>? Codigos = null);
 
 /// <summary>Reglas para registrar Clientes y anotar Encargos.</summary>
-public class Encargos(Sesion sesion, IRepositorio repositorio)
+public class Encargos(Sesion sesion, IRepositorio repositorio, CodigosDelProveedor codigos)
 {
     private const decimal Maximo = 1_000_000_000m;
     private const int FotoMaxima = 5 * 1024 * 1024;
@@ -53,7 +54,10 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
                     && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
                 throw new Rechazo("enlace_invalido");
             lineas.Add(new(l.Id, l.ProductoId, Texto(l.Descripcion, 500)!, l.Cantidad, l.Precio, l.CostoEstimado, enlace,
-                l.FotoId, EstadoDeLinea.Pendiente));
+                l.FotoId, EstadoDeLinea.Pendiente)
+            {
+                Codigos = await codigos.AlAnotar(l),
+            });
         }
 
         // La hora es la del dispositivo, porque pudo anotarse sin conexión; un reloj adelantado no cuenta.
@@ -63,12 +67,13 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
         if (!await repositorio.CrearEncargo(encargo, soloSiEstaEncendida: !deLaCola)) throw new Rechazo("funcion_apagada");
     }
 
-    public async Task CambiarPrecio(Guid encargoId, Guid lineaId, decimal precio)
+    public async Task CambiarPrecio(Guid encargoId, Guid lineaId, decimal precio, decimal? antes)
     {
         ExigirPrecio(precio);
-        if (!await repositorio.CambiarPrecio(
-                sesion.NegocioId, encargoId, lineaId, precio, sesion.Usuario.Id, DateTime.UtcNow))
-            throw new Rechazo("linea_cerrada");
+        var resultado = await repositorio.CambiarPrecio(
+            sesion.NegocioId, encargoId, lineaId, precio, antes, sesion.Usuario.Id, DateTime.UtcNow);
+        if (resultado == ResultadoDePrecio.LineaCerrada) throw new Rechazo("linea_cerrada");
+        if (resultado == ResultadoDePrecio.YaCambio) throw new Rechazo("precio_ya_cambio");
     }
 
     public async Task MarcarLlego(Guid encargoId, Guid lineaId)
@@ -165,7 +170,10 @@ public static class RutasDeEncargos
                 : throw new Rechazo("foto_desconocida", StatusCodes.Status404NotFound));
 
         negocio.MapGet("/encargos", async (Sesion sesion, IRepositorio repositorio) =>
-            (await repositorio.Encargos(sesion.NegocioId)).Select(e => Vista(e, sesion.Usuario.Rol)));
+        {
+            var conCodigos = await CodigosDelProveedor.SeVen(sesion, repositorio);
+            return (await repositorio.Encargos(sesion.NegocioId)).Select(e => Vista(e, sesion.Usuario.Rol, conCodigos));
+        });
         negocio.MapPut("/encargos/{id:guid}", async (
             Guid id, DatosDeEncargo datos, Encargos encargos, Sesion sesion, IRepositorio repositorio) =>
         {
@@ -175,7 +183,7 @@ public static class RutasDeEncargos
         negocio.MapPut("/encargos/{id:guid}/lineas/{lineaId:guid}/precio", async (
             Guid id, Guid lineaId, NuevoPrecio nuevo, Encargos encargos, Sesion sesion, IRepositorio repositorio) =>
         {
-            await encargos.CambiarPrecio(id, lineaId, nuevo.Precio);
+            await encargos.CambiarPrecio(id, lineaId, nuevo.Precio, nuevo.Antes);
             return await Uno(id, sesion, repositorio);
         }).SoloDueno().Requiere(Funcion.Encargos);
         // También el Cajero: la respuesta no lleva costos.
@@ -197,12 +205,14 @@ public static class RutasDeEncargos
         }).SoloDueno();
     }
 
-    private record NuevoPrecio(decimal Precio);
+    /// <summary>Antes: el precio que veía el Dueño al decidir.</summary>
+    private record NuevoPrecio(decimal Precio, decimal? Antes = null);
 
     private record PorcentajeSugerido(decimal Porcentaje);
 
     internal static async Task<object> Uno(Guid id, Sesion sesion, IRepositorio repositorio) =>
-        Vista((await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == id), sesion.Usuario.Rol);
+        Vista((await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == id), sesion.Usuario.Rol,
+            await CodigosDelProveedor.SeVen(sesion, repositorio));
 
     internal static object Vista(Cliente c) => new
     {
@@ -215,8 +225,11 @@ public static class RutasDeEncargos
         SaldoEn = DateTime.UtcNow, // para decir de cuándo es cuando la Caja se quede sin conexión
     };
 
-    /// <summary>La única forma en que un Encargo sale del servidor: sin el costo estimado para el Cajero.</summary>
-    internal static object Vista(Encargo e, Rol rol) => new
+    /// <summary>
+    /// La única forma en que un Encargo sale del servidor: sin el costo estimado para el Cajero, y sin los códigos
+    /// si <see cref="CodigosDelProveedor.SeVen"/> dice que no.
+    /// </summary>
+    internal static object Vista(Encargo e, Rol rol, bool conCodigos) => new
     {
         e.Id,
         e.ClienteId,
@@ -234,6 +247,7 @@ public static class RutasDeEncargos
             l.FotoId,
             l.Estado,
             l.Cambios,
+            Codigos = conCodigos ? l.Codigos : [],
         }),
         Anticipos = e.Anticipos.Select(a => new
         {

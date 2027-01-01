@@ -43,6 +43,8 @@ public enum ResultadoDeCambio
     YaLlego,
     /// <summary>Es una compra, pero un cambio más nuevo la dejó sin comprar. No se guardó.</summary>
     HayUnoMasNuevo,
+    /// <summary>Sigue comprada, pero un cambio más nuevo le dejó otro precio. Este no se guardó.</summary>
+    HayOtroPrecio,
 }
 
 /// <summary>
@@ -77,6 +79,10 @@ public record LineaDelViaje(Cosa Cosa)
             else if (marca.Estado == EstadoEnLista.Comprado && !Comprada)
             {
                 return (this, ResultadoDeCambio.HayUnoMasNuevo);
+            }
+            else if (marca.Precio is { } precio && precio != Marca?.Precio)
+            {
+                return (this, ResultadoDeCambio.HayOtroPrecio);
             }
         }
         if (cambio.ProveedorId is { } proveedor && !(ProveedorEn > en))
@@ -136,6 +142,7 @@ public class ListaDeCompras(Sesion sesion, IRepositorio repositorio)
             ResultadoDeCambio.NoExiste => throw new Rechazo(deLaTienda ? "producto_desconocido" : "linea_desconocida"),
             ResultadoDeCambio.YaLlego => throw new Rechazo("ya_llego"),
             ResultadoDeCambio.HayUnoMasNuevo => throw new Rechazo("cambio_mas_nuevo"),
+            ResultadoDeCambio.HayOtroPrecio => throw new Rechazo("otro_precio_mas_nuevo"),
             _ => throw new InvalidOperationException($"{resultado}"),
         };
     }
@@ -197,6 +204,9 @@ public static class RutasDeListaDeCompras
                     .Select(p => new { p.Id, p.Nombre, p.Telefono, p.Nota }),
                 Existencias = (await repositorio.Existencias(sesion.NegocioId)).ToDictionary(e => e.ProductoId, e => e.Cantidad),
                 Minimos = await repositorio.Minimos(sesion.NegocioId),
+                Codigos = await CodigosDelProveedor.SeVen(sesion, repositorio)
+                    ? await repositorio.CodigosDeProductos(sesion.NegocioId)
+                    : new Dictionary<Guid, IReadOnlyList<CodigoEnProveedor>>(),
             };
         }).SoloDueno().Requiere(Funcion.Compras);
         negocio.MapPut("/lista-de-compras/cambios/{id:guid}", async (Guid id, DatosDeCambioDeLista datos, ListaDeCompras lista) =>

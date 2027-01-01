@@ -5,6 +5,7 @@ import 'package:decimal/decimal.dart';
 import 'anticipo.dart';
 import 'api_inventario.dart';
 import 'api_ventas.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
@@ -161,7 +162,8 @@ class EstadoFuncion {
 
 /// La API propia (ADR 0002), lo único con lo que habla la app.
 /// Todo puede lanzar [SinConexion] o [Rechazo].
-abstract interface class Api implements ApiInventario, ApiDeLista, ApiDeVentas {
+abstract interface class Api
+    implements ApiInventario, ApiDeLista, ApiDeCodigos, ApiDeVentas {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);
@@ -185,12 +187,13 @@ abstract interface class Api implements ApiInventario, ApiDeLista, ApiDeVentas {
   /// Lo nuevo, con conexión: se rechaza si la Función está apagada.
   Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo);
 
-  /// Solo el Dueño.
+  /// Solo el Dueño. Se rechaza si el precio ya no es [antes], el que se veía al decidir.
   Future<Encargo> cambiarPrecio(
     Usuario usuario,
     String encargoId,
     String lineaId,
     Decimal precio,
+    Decimal antes,
   );
 
   /// La línea queda en la tienda, apartada para su Cliente. Repetirlo no cambia nada.
