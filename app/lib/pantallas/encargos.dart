@@ -7,6 +7,7 @@ import '../caja/encargo.dart';
 import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
+import 'cambiar_precio.dart';
 import 'con_panel.dart';
 import 'errores.dart';
 import 'foto.dart';
@@ -378,14 +379,11 @@ class _Detalle extends StatelessWidget {
                   children: [
                     if (sePuedeCambiar)
                       OutlinedButton(
-                        onPressed: () => abrirHoja<void>(
+                        onPressed: () => cambiarPrecioAlCliente(
                           context,
                           caja,
-                          _CambiarPrecio(
-                            caja: caja,
-                            encargoId: encargo.id,
-                            linea: linea,
-                          ),
+                          encargo.id,
+                          linea.id,
                         ),
                         child: Text(textos.cambiarPrecio),
                       ),
@@ -523,98 +521,4 @@ class EncargosRechazados extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Solo el Dueño. Pide conexión.
-class _CambiarPrecio extends StatefulWidget {
-  const _CambiarPrecio({
-    required this.caja,
-    required this.encargoId,
-    required this.linea,
-  });
-
-  final Caja caja;
-  final String encargoId;
-  final LineaDeEncargo linea;
-
-  @override
-  State<_CambiarPrecio> createState() => _CambiarPrecioState();
-}
-
-class _CambiarPrecioState extends State<_CambiarPrecio> {
-  final _precio = TextEditingController();
-  bool _guardando = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _precio.dispose();
-    super.dispose();
-  }
-
-  Future<void> _guardar() async {
-    setState(() {
-      _guardando = true;
-      _error = null;
-    });
-    try {
-      await widget.caja.encargos.cambiarPrecio(
-        widget.encargoId,
-        widget.linea.id,
-        leerNumero(_precio.text)!,
-      );
-      if (mounted) Navigator.pop(context);
-    } on Exception catch (error) {
-      if (mounted) {
-        setState(() {
-          _guardando = false;
-          _error = textoDeError(Textos.of(context), error);
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textos = Textos.of(context);
-    final precio = leerNumero(_precio.text);
-    final bien = precio != null;
-    final porcentaje = widget.caja.encargos.porcentaje;
-    final costo = widget.linea.costoEstimado;
-    return Hoja(
-      titulo: textos.cambiarPrecio,
-      error: _error,
-      pie: BotonDePie(
-        texto: textos.guardarPrecio,
-        alTocar: bien && !_guardando ? _guardar : null,
-      ),
-      contenido: [
-        Text(
-          widget.linea.descripcion,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        Text(textos.precioActual(quetzales(widget.linea.precio))),
-        TextField(
-          controller: _precio,
-          autofocus: true,
-          enabled: !_guardando,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: textos.precioAlCliente,
-            hintText: 'Q',
-            errorText: _precio.text.trim().isEmpty || bien
-                ? null
-                : textos.numeroInvalido,
-            helperText: costo == null || porcentaje == null
-                ? null
-                : textos.sugerido(
-                    quetzales(precioSugerido(costo, porcentaje)),
-                    '$porcentaje',
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
 }

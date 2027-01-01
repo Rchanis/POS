@@ -82,12 +82,13 @@ class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
     String encargoId,
     String lineaId,
     Decimal precio,
+    Decimal antes,
   ) async => Encargo.deJson(
     await delNegocio(
       usuario,
       'PUT',
       'encargos/$encargoId/lineas/$lineaId/precio',
-      {'precio': '$precio'},
+      {'precio': '$precio', 'antes': '$antes'},
     ) as Map<String, dynamic>,
   );
 

@@ -66,15 +66,16 @@ public partial class RepositorioEnMemoria
         lock (_candado) return Task.FromResult(ContarAbiertos(negocioId));
     }
 
-    public Task<bool> CambiarPrecio(
-        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, Guid usuarioId, DateTime en)
+    public Task<ResultadoDePrecio> CambiarPrecio(
+        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, decimal? antes, Guid usuarioId, DateTime en)
     {
         lock (_candado)
         {
             var encargo = _encargos.GetValueOrDefault((negocioId, encargoId));
             var linea = encargo?.Lineas.FirstOrDefault(l => l.Id == lineaId);
-            if (linea is null || !linea.Estado.Abierta()) return Task.FromResult(false);
-            if (linea.Precio == precio) return Task.FromResult(true);
+            if (linea is null || !linea.Estado.Abierta()) return Task.FromResult(ResultadoDePrecio.LineaCerrada);
+            if (linea.Precio == precio) return Task.FromResult(ResultadoDePrecio.Hecho);
+            if (antes is not null && antes != linea.Precio) return Task.FromResult(ResultadoDePrecio.YaCambio);
             var usuario = _usuarios.Find(u => u.NegocioId == negocioId && u.Id == usuarioId)!;
             var nueva = linea with
             {
@@ -83,7 +84,7 @@ public partial class RepositorioEnMemoria
             };
             _encargos[(negocioId, encargoId)] =
                 encargo! with { Lineas = [.. encargo.Lineas.Select(l => l.Id == lineaId ? nueva : l)] };
-            return Task.FromResult(true);
+            return Task.FromResult(ResultadoDePrecio.Hecho);
         }
     }
 

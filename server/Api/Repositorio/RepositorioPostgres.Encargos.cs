@@ -155,22 +155,23 @@ public partial class RepositorioPostgres
         return await conexion.ExecuteScalarAsync<int>(ContarAbiertos, new { negocioId });
     }
 
-    public async Task<bool> CambiarPrecio(
-        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, Guid usuarioId, DateTime en)
+    public async Task<ResultadoDePrecio> CambiarPrecio(
+        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, decimal? antes, Guid usuarioId, DateTime en)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
         var datos = new { negocioId, encargoId, lineaId, precio, usuarioId, en };
         await conexion.ExecuteAsync(
             "select 1 from encargo where negocio_id = @negocioId and id = @encargoId for update", datos, transaccion);
-        var antes = await conexion.ExecuteScalarAsync<decimal?>(
+        var actual = await conexion.ExecuteScalarAsync<decimal?>(
             """
             select precio from encargo_linea
             where negocio_id = @negocioId and encargo_id = @encargoId and id = @lineaId
               and estado not in ('Entregado', 'Cancelado')
             """, datos, transaccion);
-        if (antes is null) return false;
-        if (antes == precio) return true;
+        if (actual is null) return ResultadoDePrecio.LineaCerrada;
+        if (actual == precio) return ResultadoDePrecio.Hecho;
+        if (antes is not null && antes != actual) return ResultadoDePrecio.YaCambio;
         await conexion.ExecuteAsync(
             """
             insert into encargo_cambio_de_precio (negocio_id, encargo_id, linea_id, usuario_id, en, antes, despues)
@@ -183,7 +184,7 @@ public partial class RepositorioPostgres
             where negocio_id = @negocioId and encargo_id = @encargoId and id = @lineaId
             """, datos, transaccion);
         await transaccion.CommitAsync();
-        return true;
+        return ResultadoDePrecio.Hecho;
     }
 
     public async Task<bool> MarcarLlego(Guid negocioId, Guid encargoId, Guid lineaId)

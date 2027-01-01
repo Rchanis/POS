@@ -34,4 +34,13 @@ public record LineaDeEncargo(
 
 public record CambioDePrecio(string Usuario, DateTime En, decimal Antes, decimal Despues);
 
+public enum ResultadoDePrecio
+{
+    Hecho,
+    /// <summary>No hay una línea abierta así.</summary>
+    LineaCerrada,
+    /// <summary>Otro lo cambió después de que esta persona lo vio. No se guardó.</summary>
+    YaCambio,
+}
+
 public record Foto(Guid NegocioId, Guid Id, string Tipo, byte[] Datos);

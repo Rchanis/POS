@@ -48,7 +48,7 @@ class ListaDeCompras extends StatelessWidget {
     ];
     final resumen = _Resumen(cosas);
     return PantallaConPanel(
-      panel: _Viaje(resumen),
+      panel: PanelDelViaje(cosas),
       contenido: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -62,9 +62,9 @@ class ListaDeCompras extends StatelessWidget {
                         : textos.listaVaciaSinEncargos,
                   ),
                 for (final (proveedor, suyas) in grupos) ...[
-                  _Encabezado(
+                  EncabezadoDeGrupo(
                     proveedor?.nombre ?? textos.sinProveedor,
-                    textos.compradoDe(
+                    cuantas: textos.compradoDe(
                       suyas.where((c) => c.comprada).length,
                       suyas.length,
                     ),
@@ -72,7 +72,7 @@ class ListaDeCompras extends StatelessWidget {
                   for (final c in suyas) _FilaDeCosa(caja: caja, cosa: c),
                 ],
                 if (noHabia.isNotEmpty) ...[
-                  _Encabezado(textos.noHabia),
+                  EncabezadoDeGrupo(textos.noHabia),
                   for (final c in noHabia)
                     Fila(
                       titulo: _conCantidad(c.cantidad, c.nombre),
@@ -161,13 +161,15 @@ class _Resumen {
   Decimal pagado = Decimal.zero;
 }
 
-class _Viaje extends StatelessWidget {
-  const _Viaje(this.resumen);
+/// Cuánto va comprado en el Viaje, al lado de la lista o de la revisión.
+class PanelDelViaje extends StatelessWidget {
+  const PanelDelViaje(this.cosas, {super.key});
 
-  final _Resumen resumen;
+  final List<CosaPorComprar> cosas;
 
   @override
   Widget build(BuildContext context) {
+    final resumen = _Resumen(cosas);
     final textos = Textos.of(context);
     if (resumen.compradas == 0) return Vacio(textos.comprasPanelVacio);
     return ListView(
@@ -188,8 +190,8 @@ class _Viaje extends StatelessWidget {
   }
 }
 
-class _Encabezado extends StatelessWidget {
-  const _Encabezado(this.nombre, [this.cuantas = '']);
+class EncabezadoDeGrupo extends StatelessWidget {
+  const EncabezadoDeGrupo(this.nombre, {super.key, this.cuantas = ''});
 
   final String nombre;
   final String cuantas;
@@ -224,7 +226,7 @@ String _paraQuien(Textos textos, Caja caja, CosaPorComprar cosa) {
   );
 }
 
-String? _aviso(Textos textos, Caja caja, CosaPorComprar cosa) {
+String? avisoDeCosa(Textos textos, Caja caja, CosaPorComprar cosa) {
   final linea = cosa.linea;
   if (linea == null || !caja.encendida(Funcion.encargos)) return null;
   return switch (linea.estado) {
@@ -239,6 +241,18 @@ String? _aviso(Textos textos, Caja caja, CosaPorComprar cosa) {
       null => null,
     },
   };
+}
+
+/// Cuánto subió o bajó lo que costó; nulo si no cambió o no se puede saber.
+String? textoDeCambio(Textos textos, CosaPorComprar cosa) {
+  final cambio = cosa.revision.cambio;
+  if (cambio == null || cambio == Decimal.zero) return null;
+  final texto = cambio > Decimal.zero ? textos.subio : textos.bajo;
+  return texto(
+    quetzales(cambio.abs()),
+    quetzales(cosa.precioAnterior!),
+    quetzales(cosa.precio!),
+  );
 }
 
 class _FilaDeCosa extends StatelessWidget {
@@ -326,7 +340,10 @@ class _FilaDeCosa extends StatelessWidget {
                               _paraQuien(textos, caja, cosa),
                               style: estilos.bodyMedium,
                             ),
-                            if (_aviso(textos, caja, cosa) case final aviso?)
+                            for (final aviso in [
+                              ?textoDeCambio(textos, cosa),
+                              ?avisoDeCosa(textos, caja, cosa),
+                            ])
                               Text(
                                 aviso,
                                 style: estilos.bodyMedium?.copyWith(
@@ -438,7 +455,8 @@ class _HojaDeCosaState extends State<_HojaDeCosa> {
       ),
       contenido: [
         Text(_paraQuien(textos, widget.caja, _cosa), style: estilos.bodyMedium),
-        if (_aviso(textos, widget.caja, _cosa) case final aviso?) Franja(aviso),
+        if (avisoDeCosa(textos, widget.caja, _cosa) case final aviso?)
+          Franja(aviso),
         Text(textos.dondeLoCompra, style: estilos.titleSmall),
         if (proveedores == null || proveedores.proveedores.isEmpty)
           Text(textos.proveedoresVacio, style: estilos.bodyMedium)
@@ -599,6 +617,13 @@ class ComprasRechazadas extends StatelessWidget {
           style: Theme.of(context).textTheme.titleSmall,
         ),
         Franja(textoDeError(textos, Rechazo(fallido.op.rechazo!)), falla: true),
+        if (fallido.op.rechazo == 'otro_precio_mas_nuevo')
+          if (caja.compras.cosas
+                  .where((c) => c.cosa == cambio.cosa)
+                  .firstOrNull
+                  ?.precio
+              case final quedo?)
+            Text(textos.quedoEn(quetzales(quedo))),
         Wrap(
           spacing: 8,
           children: [
@@ -607,11 +632,11 @@ class ComprasRechazadas extends StatelessWidget {
                 _intentar(context, caja.compras.reintentar(fallido));
                 _cerrarSiNoQuedan(context);
               },
-              child: Text(
-                fallido.op.rechazo == 'cambio_mas_nuevo'
-                    ? textos.marcarDeNuevo
-                    : textos.reintentar,
-              ),
+              child: Text(switch (fallido.op.rechazo) {
+                'cambio_mas_nuevo' => textos.marcarDeNuevo,
+                'otro_precio_mas_nuevo' => textos.usarMiPrecio,
+                _ => textos.reintentar,
+              }),
             ),
             TextButton(
               onPressed: () {

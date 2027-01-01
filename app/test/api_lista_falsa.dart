@@ -34,9 +34,16 @@ mixin ApiDeListaFalsa implements ApiDeLista {
     final antes = delViaje[cambio.cosa] ?? LineaDelViaje(cambio.cosa);
     if (cambio.marca case final marca?
         when antes.marcaEn?.isAfter(cambio.en) ?? false) {
-      if (marca.estado != EstadoEnLista.comprado || antes.comprada) return null;
-      _aplicados.remove(id);
-      return 'cambio_mas_nuevo';
+      final comprado = marca.estado == EstadoEnLista.comprado;
+      final rechazo = comprado && !antes.comprada
+          ? 'cambio_mas_nuevo'
+          : comprado &&
+                marca.precio != null &&
+                marca.precio != antes.marca!.precio
+          ? 'otro_precio_mas_nuevo'
+          : null;
+      if (rechazo != null) _aplicados.remove(id);
+      return rechazo;
     }
     final linea = delViaje[cambio.cosa] = antes.con(cambio);
     anotados = [

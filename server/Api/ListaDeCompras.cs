@@ -43,6 +43,8 @@ public enum ResultadoDeCambio
     YaLlego,
     /// <summary>Es una compra, pero un cambio más nuevo la dejó sin comprar. No se guardó.</summary>
     HayUnoMasNuevo,
+    /// <summary>Sigue comprada, pero un cambio más nuevo le dejó otro precio. Este no se guardó.</summary>
+    HayOtroPrecio,
 }
 
 /// <summary>
@@ -77,6 +79,10 @@ public record LineaDelViaje(Cosa Cosa)
             else if (marca.Estado == EstadoEnLista.Comprado && !Comprada)
             {
                 return (this, ResultadoDeCambio.HayUnoMasNuevo);
+            }
+            else if (marca.Precio is { } precio && precio != Marca?.Precio)
+            {
+                return (this, ResultadoDeCambio.HayOtroPrecio);
             }
         }
         if (cambio.ProveedorId is { } proveedor && !(ProveedorEn > en))
@@ -136,6 +142,7 @@ public class ListaDeCompras(Sesion sesion, IRepositorio repositorio)
             ResultadoDeCambio.NoExiste => throw new Rechazo(deLaTienda ? "producto_desconocido" : "linea_desconocida"),
             ResultadoDeCambio.YaLlego => throw new Rechazo("ya_llego"),
             ResultadoDeCambio.HayUnoMasNuevo => throw new Rechazo("cambio_mas_nuevo"),
+            ResultadoDeCambio.HayOtroPrecio => throw new Rechazo("otro_precio_mas_nuevo"),
             _ => throw new InvalidOperationException($"{resultado}"),
         };
     }

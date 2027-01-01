@@ -226,7 +226,7 @@ void main() {
     expect(find.text('Encargo cancelado: va a Existencias'), findsOneWidget);
 
     api.anotados = [silla(EstadoDeLinea.pendiente)];
-    await api.cambiarPrecio(dueno, 'e1', 'l1', d('350'));
+    await api.cambiarPrecio(dueno, 'e1', 'l1', d('350'), d('342'));
     await tester.runAsync(caja.sincronizar);
     await tester.pumpAndSettle();
     expect(

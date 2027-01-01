@@ -63,12 +63,13 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
         if (!await repositorio.CrearEncargo(encargo, soloSiEstaEncendida: !deLaCola)) throw new Rechazo("funcion_apagada");
     }
 
-    public async Task CambiarPrecio(Guid encargoId, Guid lineaId, decimal precio)
+    public async Task CambiarPrecio(Guid encargoId, Guid lineaId, decimal precio, decimal? antes)
     {
         ExigirPrecio(precio);
-        if (!await repositorio.CambiarPrecio(
-                sesion.NegocioId, encargoId, lineaId, precio, sesion.Usuario.Id, DateTime.UtcNow))
-            throw new Rechazo("linea_cerrada");
+        var resultado = await repositorio.CambiarPrecio(
+            sesion.NegocioId, encargoId, lineaId, precio, antes, sesion.Usuario.Id, DateTime.UtcNow);
+        if (resultado == ResultadoDePrecio.LineaCerrada) throw new Rechazo("linea_cerrada");
+        if (resultado == ResultadoDePrecio.YaCambio) throw new Rechazo("precio_ya_cambio");
     }
 
     public async Task MarcarLlego(Guid encargoId, Guid lineaId)
@@ -175,7 +176,7 @@ public static class RutasDeEncargos
         negocio.MapPut("/encargos/{id:guid}/lineas/{lineaId:guid}/precio", async (
             Guid id, Guid lineaId, NuevoPrecio nuevo, Encargos encargos, Sesion sesion, IRepositorio repositorio) =>
         {
-            await encargos.CambiarPrecio(id, lineaId, nuevo.Precio);
+            await encargos.CambiarPrecio(id, lineaId, nuevo.Precio, nuevo.Antes);
             return await Uno(id, sesion, repositorio);
         }).SoloDueno().Requiere(Funcion.Encargos);
         // También el Cajero: la respuesta no lleva costos.
@@ -197,7 +198,8 @@ public static class RutasDeEncargos
         }).SoloDueno();
     }
 
-    private record NuevoPrecio(decimal Precio);
+    /// <summary>Antes: el precio que veía el Dueño al decidir.</summary>
+    private record NuevoPrecio(decimal Precio, decimal? Antes = null);
 
     private record PorcentajeSugerido(decimal Porcentaje);
 

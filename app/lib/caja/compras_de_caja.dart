@@ -8,6 +8,7 @@ import 'cola.dart';
 import 'encargo.dart';
 import 'id.dart';
 import 'lista_de_compras.dart';
+import 'revision_de_precios.dart';
 
 /// Un cambio a la lista que no subió.
 typedef CambioQueNoSubio = ({
@@ -149,6 +150,10 @@ class ComprasDeCaja {
         : delViaje.comprada && linea.estado == EstadoDeLinea.cancelado;
     if (!va) return null;
     final proveedorId = _proveedor(datos, delViaje, linea.productoId);
+    final ultimo = _ultimoPrecio(datos, linea.productoId, proveedorId);
+    final producto = linea.estado == EstadoDeLinea.cancelado
+        ? _caja.productos.where((p) => p.id == linea.productoId).firstOrNull
+        : null;
     return CosaPorComprar(
       cosa: cosa,
       nombre: linea.descripcion,
@@ -156,9 +161,14 @@ class ComprasDeCaja {
       estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
       proveedorId: proveedorId,
       precio: delViaje.marca?.precio,
-      precioAnterior:
-          _ultimoPrecio(datos, linea.productoId, proveedorId) ??
-          linea.costoEstimado,
+      precioAnterior: ultimo ?? linea.costoEstimado,
+      referencia: ultimo != null
+          ? Referencia.ultimoPrecio
+          : linea.costoEstimado != null
+          ? Referencia.costoEstimado
+          : null,
+      // Cancelado y del catálogo: se vende como lo demás de la tienda.
+      precioDeVenta: producto?.precio ?? linea.precio,
       porSubir: porSubir.contains(cosa),
       encargo: encargo,
       linea: linea,
@@ -180,6 +190,7 @@ class ComprasDeCaja {
       return null;
     }
     final proveedorId = _proveedor(datos, delViaje, producto.id);
+    final ultimo = _ultimoPrecio(datos, producto.id, proveedorId);
     return CosaPorComprar(
       cosa: cosa,
       nombre: producto.nombre,
@@ -190,7 +201,9 @@ class ComprasDeCaja {
       estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
       proveedorId: proveedorId,
       precio: delViaje.marca?.precio,
-      precioAnterior: _ultimoPrecio(datos, producto.id, proveedorId),
+      precioAnterior: ultimo,
+      referencia: ultimo == null ? null : Referencia.ultimoPrecio,
+      precioDeVenta: producto.precio,
       agregada: agregada,
       porSubir: porSubir.contains(cosa),
     );
@@ -434,7 +447,10 @@ class ComprasDeCaja {
 
   /// Vuelve a intentar uno que no subió. Si perdió contra un cambio más nuevo, lo hace de nuevo, ahora.
   Future<void> reintentar(CambioQueNoSubio fallido) {
-    if (fallido.op.rechazo != 'cambio_mas_nuevo') {
+    if (!const {
+      'cambio_mas_nuevo',
+      'otro_precio_mas_nuevo',
+    }.contains(fallido.op.rechazo)) {
       return _caja.cola.reintentar(fallido.op.id);
     }
     final CambioDeLista(:cosa, :marca) = fallido.cambio;

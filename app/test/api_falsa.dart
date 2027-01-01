@@ -152,12 +152,18 @@ class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
     String encargoId,
     String lineaId,
     Decimal precio,
+    Decimal antes,
   ) async {
     _conexion();
     if (rechazo case final codigo?) throw Rechazo(codigo);
     final json = anotados.firstWhere((e) => e.id == encargoId).aJson();
     for (final l in json['lineas'] as List<Map<String, dynamic>>) {
       if (l['id'] != lineaId) continue;
+      if (const ['entregado', 'cancelado'].contains(l['estado'])) {
+        throw const Rechazo('linea_cerrada');
+      }
+      if (l['precio'] == '$precio') continue;
+      if (l['precio'] != '$antes') throw const Rechazo('precio_ya_cambio');
       (l['cambios'] as List).add({
         'usuario': usuario.nombre,
         'en': '2027-01-09T16:00:00Z',

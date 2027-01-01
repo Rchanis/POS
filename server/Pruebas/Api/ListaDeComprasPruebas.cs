@@ -114,6 +114,23 @@ public abstract class ListaDeComprasPruebas(IAlmacen almacen) : IDisposable
     }
 
     [Fact]
+    public async Task Un_precio_pagado_que_perdio_contra_uno_mas_nuevo_se_rechaza()
+    {
+        var t = await Nuevo();
+        object Precio(string precio, int minuto) => new
+        {
+            en = Ayer.AddMinutes(minuto),
+            productoId = t.Arroz,
+            marca = new { estado = "comprado", cantidad = "6", precio },
+        };
+        await Bien(await Cambiar(t, Precio("70", 30)));
+
+        Assert.Equal("otro_precio_mas_nuevo", await Subir(t.Dueno, Guid.NewGuid(), Precio("66.95", 20)));
+
+        Assert.Equal(70m, decimal.Parse(Assert.Single((await Leer(t)).Lineas).Marca!.Precio!));
+    }
+
+    [Fact]
     public async Task Compras_no_se_apaga_con_cosas_compradas_y_dice_cuantas()
     {
         var t = await Nuevo();

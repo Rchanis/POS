@@ -77,9 +77,9 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         await _repositorio.CrearEncargo(encargo, false);
         var silla = encargo.Lineas[0].Id;
 
-        Assert.True(await _repositorio.CambiarPrecio(n.Id, encargo.Id, silla, 120.50m, n.Dueno, Hoy.AddHours(1)));
-        Assert.True(await _repositorio.CambiarPrecio(n.Id, encargo.Id, silla, 120.50m, n.Dueno, Hoy.AddHours(2)));
-        Assert.True(await _repositorio.CambiarPrecio(n.Id, encargo.Id, silla, 90m, n.Dueno, Hoy.AddHours(3)));
+        Assert.Equal(ResultadoDePrecio.Hecho, await _repositorio.CambiarPrecio(n.Id, encargo.Id, silla, 120.50m, null, n.Dueno, Hoy.AddHours(1)));
+        Assert.Equal(ResultadoDePrecio.Hecho, await _repositorio.CambiarPrecio(n.Id, encargo.Id, silla, 120.50m, 100m, n.Dueno, Hoy.AddHours(2)));
+        Assert.Equal(ResultadoDePrecio.Hecho, await _repositorio.CambiarPrecio(n.Id, encargo.Id, silla, 90m, 120.5m, n.Dueno, Hoy.AddHours(3)));
 
         var lineas = Assert.Single(await _repositorio.Encargos(n.Id)).Lineas;
         Assert.Equal(90m, lineas[0].Precio);
@@ -100,7 +100,9 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         var encargo = n.Encargo(Linea("Silla") with { Estado = estado });
         await _repositorio.CrearEncargo(encargo, false);
 
-        Assert.Equal(sePuede, await _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, 5m, n.Dueno, Hoy));
+        Assert.Equal(
+            sePuede ? ResultadoDePrecio.Hecho : ResultadoDePrecio.LineaCerrada,
+            await _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, 5m, 100m, n.Dueno, Hoy));
 
         var linea = Assert.Single(await _repositorio.Encargos(n.Id)).Lineas[0];
         Assert.Equal(sePuede ? 5m : 100m, linea.Precio);
@@ -114,9 +116,27 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         var encargo = n.Encargo(Linea("Silla"));
         await _repositorio.CrearEncargo(encargo, false);
 
-        Assert.False(await _repositorio.CambiarPrecio(otro.Id, encargo.Id, encargo.Lineas[0].Id, 5m, otro.Dueno, Hoy));
-        Assert.False(await _repositorio.CambiarPrecio(n.Id, encargo.Id, Guid.NewGuid(), 5m, n.Dueno, Hoy));
-        Assert.False(await _repositorio.CambiarPrecio(n.Id, Guid.NewGuid(), encargo.Lineas[0].Id, 5m, n.Dueno, Hoy));
+        foreach (var (negocio, encargoId, lineaId) in new[]
+                 {
+                     (otro, encargo.Id, encargo.Lineas[0].Id), (n, encargo.Id, Guid.NewGuid()), (n, Guid.NewGuid(), encargo.Lineas[0].Id),
+                 })
+            Assert.Equal(ResultadoDePrecio.LineaCerrada,
+                await _repositorio.CambiarPrecio(negocio.Id, encargoId, lineaId, 5m, null, negocio.Dueno, Hoy));
+    }
+
+    [Fact]
+    public async Task De_dos_cambios_sobre_el_mismo_precio_solo_queda_uno()
+    {
+        var n = await Nuevo();
+        var encargo = n.Encargo(Linea("Silla"));
+        await _repositorio.CrearEncargo(encargo, false);
+
+        var resultados = await Task.WhenAll(Enumerable.Range(1, 10).Select(i => Task.Run(() =>
+            _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, i, 100m, n.Dueno, Hoy))));
+
+        Assert.Single(resultados, ResultadoDePrecio.Hecho);
+        Assert.Equal(9, resultados.Count(r => r == ResultadoDePrecio.YaCambio));
+        Assert.Single(Assert.Single(await _repositorio.Encargos(n.Id)).Lineas[0].Cambios);
     }
 
     [Fact]
@@ -127,7 +147,7 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         await _repositorio.CrearEncargo(encargo, false);
 
         await Task.WhenAll(Enumerable.Range(1, 20).Select(i => Task.Run(() =>
-            _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, i, n.Dueno, Hoy))));
+            _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, i, null, n.Dueno, Hoy))));
 
         var linea = Assert.Single(await _repositorio.Encargos(n.Id)).Lineas[0];
         Assert.Equal(20, linea.Cambios.Count);
@@ -182,9 +202,10 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         var marcas = Enumerable.Range(0, 20).Select(i => Task.Run(() =>
             _repositorio.MarcarLlego(n.Id, encargo.Id, encargo.Lineas[i % 2].Id))).ToList();
         var precios = Enumerable.Range(1, 10).Select(i => Task.Run(() =>
-            _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, i, n.Dueno, Hoy))).ToList();
+            _repositorio.CambiarPrecio(n.Id, encargo.Id, encargo.Lineas[0].Id, i, null, n.Dueno, Hoy))).ToList();
 
-        Assert.All(await Task.WhenAll([.. marcas, .. precios]), Assert.True);
+        Assert.All(await Task.WhenAll(marcas), Assert.True);
+        Assert.All(await Task.WhenAll(precios), r => Assert.Equal(ResultadoDePrecio.Hecho, r));
         var lineas = Assert.Single(await _repositorio.Encargos(n.Id)).Lineas;
         Assert.All(lineas, l => Assert.Equal(EstadoDeLinea.Tienda, l.Estado));
         Assert.Equal(10, lineas[0].Cambios.Count);
