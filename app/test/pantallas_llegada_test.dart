@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos/app.dart';
+import 'package:pos/caja/anticipo.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
@@ -115,6 +116,45 @@ void main() {
       expect(find.textContaining('nvió'), findsNothing);
       expect(find.textContaining('nviado'), findsNothing);
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (monto, falta, pago) in [
+    ('200', 'Q485.00', 'Le faltaría pagar Q485.00.'),
+    ('700', 'Q0.00', 'Ya está todo pagado.'),
+  ]) {
+    testWidgets('con un Anticipo de Q$monto, el mensaje dice: $pago', (
+      tester,
+    ) async {
+      api.anotados = [
+        encargo('e1', [
+          linea('a', 'Silla', '342.50', EstadoDeLinea.tienda, cantidad: '2'),
+          linea('b', 'Mesa', '900', EstadoDeLinea.pendiente),
+        ]).conAnticipos([
+          Anticipo(
+            id: 'a1',
+            numero: 'C1-0001',
+            monto: Decimal.parse(monto),
+            metodo: MetodoDePago.efectivo,
+            usuario: 'Luis',
+            recibidoEn: DateTime.utc(2027, 1, 9, 16),
+            total: Decimal.parse('1585'),
+            dejado: Decimal.parse(monto),
+          ),
+        ]),
+      ];
+      await abrir(tester, cajero);
+
+      expect(find.textContaining('falta $falta'), findsOneWidget);
+      await tocar(tester, 'Avisar');
+
+      expect(
+        find.text(
+          'Hola Marta Pérez, le saluda Mi Tienda. Ya llegó su encargo: '
+          '2 × Silla. $pago ¡Le esperamos!',
+        ),
+        findsOneWidget,
+      );
     });
   }
 
