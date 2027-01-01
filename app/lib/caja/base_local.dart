@@ -13,6 +13,9 @@ abstract interface class BaseLocal {
   Configuracion? configuracion(String negocioId);
   void guardarConfiguracion(String negocioId, Configuracion configuracion);
 
+  List<Producto> productos(String negocioId);
+  void guardarProductos(String negocioId, List<Producto> productos);
+
   void cerrar();
 }
 
@@ -49,6 +52,16 @@ class BaseLocalSqlite implements BaseLocal {
   @override
   void guardarConfiguracion(String negocioId, Configuracion configuracion) =>
       _guardar('configuracion/$negocioId', configuracion.aJson());
+
+  @override
+  List<Producto> productos(String negocioId) => [
+    for (final p in _leer('productos/$negocioId') as List? ?? [])
+      Producto.deJson(p as Map<String, dynamic>),
+  ];
+
+  @override
+  void guardarProductos(String negocioId, List<Producto> productos) =>
+      _guardar('productos/$negocioId', [for (final p in productos) p.aJson()]);
 
   @override
   void cerrar() => _base.close();

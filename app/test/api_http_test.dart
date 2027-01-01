@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -39,6 +40,20 @@ void main() {
       Funcion.compras,
       Funcion.codigosDelProveedor,
     });
+  });
+
+  test('lee el catálogo con el precio exacto', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '[{"id":"p1","nombre":"Café","precio":"1234.10"}]',
+      (p) => pedido = p,
+    );
+
+    final productos = await api.productos(cajero);
+
+    expect(pedido.url.path, '/negocios/n1/productos');
+    expect(productos.single.precio, Decimal.parse('1234.10'));
   });
 
   test('cambia una Función y lee el motivo que impide apagarla', () async {

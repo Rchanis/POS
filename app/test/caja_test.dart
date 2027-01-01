@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
@@ -62,6 +63,22 @@ void main() {
     expect(otraVez.encendida(Funcion.encargos), isTrue);
     expect(otraVez.encendida(Funcion.compras), isFalse);
   });
+
+  test(
+    'el catálogo baja al entrar y queda para cuando no hay conexión',
+    () async {
+      await caja.entrar(cajero);
+      expect(caja.productos.single.nombre, 'Arroz 10 lb');
+      api.conectada = false;
+
+      final otraVez = Caja(api: api, base: base);
+      await otraVez.entrar(cajero);
+
+      expect(otraVez.productos.single.precio, Decimal.parse('58.50'));
+      otraVez.salir();
+      expect(otraVez.productos, isEmpty);
+    },
+  );
 
   test('la primera vez pide conexión y no entra', () async {
     api.conectada = false;

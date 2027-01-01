@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
@@ -13,6 +14,9 @@ class ApiFalsa implements Api {
   bool conectada = true;
   Set<Funcion> encendidas = {};
   Map<Funcion, Motivo> motivos = {};
+  List<Producto> catalogo = [
+    Producto(id: 'p1', nombre: 'Arroz 10 lb', precio: Decimal.parse('58.50')),
+  ];
 
   /// Si no es nulo, cambiar una Función o bajar la configuración se rechaza con este código.
   String? rechazo;
@@ -36,6 +40,12 @@ class ApiFalsa implements Api {
     await demora;
     if (rechazo case final codigo?) throw Rechazo(codigo);
     return respuesta;
+  }
+
+  @override
+  Future<List<Producto>> productos(Usuario usuario) async {
+    _conexion();
+    return [...catalogo];
   }
 
   @override

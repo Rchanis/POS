@@ -1,3 +1,5 @@
+import 'package:decimal/decimal.dart';
+
 enum Rol { dueno, cajero }
 
 /// Función opcional: parte del sistema que el Dueño enciende o apaga.
@@ -62,6 +64,31 @@ class Configuracion {
   };
 }
 
+/// Algo que el Negocio vende.
+class Producto {
+  const Producto({
+    required this.id,
+    required this.nombre,
+    required this.precio,
+  });
+
+  factory Producto.deJson(Map<String, dynamic> json) => Producto(
+    id: json['id'] as String,
+    nombre: json['nombre'] as String,
+    precio: Decimal.parse(json['precio'] as String),
+  );
+
+  final String id;
+  final String nombre;
+  final Decimal precio;
+
+  Map<String, dynamic> aJson() => {
+    'id': id,
+    'nombre': nombre,
+    'precio': '$precio',
+  };
+}
+
 /// Lo que impide apagar una Función. La pantalla lo traduce por su código.
 class Motivo {
   const Motivo(this.codigo, this.cantidad);
@@ -100,6 +127,9 @@ abstract interface class Api {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);
+
+  /// Por nombre.
+  Future<List<Producto>> productos(Usuario usuario);
 
   /// Solo el Dueño.
   Future<List<EstadoFuncion>> funciones(Usuario usuario);

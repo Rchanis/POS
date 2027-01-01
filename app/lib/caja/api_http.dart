@@ -26,6 +26,12 @@ class ApiHttp implements Api {
       );
 
   @override
+  Future<List<Producto>> productos(Usuario usuario) async => [
+    for (final p in await _delNegocio(usuario, 'GET', 'productos') as List)
+      Producto.deJson(p as Map<String, dynamic>),
+  ];
+
+  @override
   Future<List<EstadoFuncion>> funciones(Usuario usuario) async =>
       _estados(await _delNegocio(usuario, 'GET', 'funciones'));
 

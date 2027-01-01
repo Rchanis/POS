@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Pos.Repositorio;
 
 namespace Pos.Pruebas.Api;
 
@@ -22,6 +23,9 @@ public sealed class Servidor(IAlmacen almacen, Action<IServiceCollection>? servi
             .UseSetting("ConnectionStrings:Pos", almacen.Conexion)
             .ConfigureTestServices(s => servicios?.Invoke(s)));
 
+    /// <summary>El de la API, para sembrar lo que todavía no tiene ruta.</summary>
+    public IRepositorio Repositorio => _fabrica.Services.GetRequiredService<IRepositorio>();
+
     public HttpClient SinUsuario() => _fabrica.CreateClient();
 
     /// <summary>Un Negocio nuevo con su Dueño y su Cajero, cada uno con su cliente HTTP.</summary>
@@ -30,8 +34,7 @@ public sealed class Servidor(IAlmacen almacen, Action<IServiceCollection>? servi
         var id = Guid.NewGuid();
         var dueno = new Usuario(id, Guid.NewGuid(), "Ana", Rol.Dueno);
         var cajero = new Usuario(id, Guid.NewGuid(), "Luis", Rol.Cajero);
-        await _fabrica.Services.GetRequiredService<Pos.Repositorio.IRepositorio>()
-            .CrearNegocio(new Negocio(id, "Tienda de prueba"), [dueno, cajero]);
+        await Repositorio.CrearNegocio(new Negocio(id, "Tienda de prueba"), [dueno, cajero]);
         return (id, Como(dueno), Como(cajero));
     }
 

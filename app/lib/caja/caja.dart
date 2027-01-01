@@ -13,11 +13,15 @@ class Caja extends ChangeNotifier {
 
   Usuario? _usuario;
   Configuracion? _configuracion;
+  List<Producto> _productos = [];
   bool _sinConexion = false;
   int _bajada = 0;
 
   Usuario? get usuario => _usuario;
   Configuracion? get configuracion => _configuracion;
+
+  /// El catálogo, por nombre; sin conexión, el último que bajó.
+  List<Producto> get productos => _productos;
 
   /// La última bajada no pudo llegar al servidor.
   bool get sinConexion => _sinConexion;
@@ -42,9 +46,11 @@ class Caja extends ChangeNotifier {
   /// La primera vez en este dispositivo pide conexión; después entra con lo guardado.
   Future<void> entrar(Usuario usuario) async {
     final guardada = _base.configuracion(usuario.negocioId);
-    final configuracion = guardada ?? await _api.configuracion(usuario);
+    final (configuracion, productos) = guardada != null
+        ? (guardada, _base.productos(usuario.negocioId))
+        : await _bajar(usuario);
     _usuario = usuario;
-    _poner(configuracion);
+    _poner(configuracion, productos);
     if (guardada != null) await sincronizar();
   }
 
@@ -52,17 +58,21 @@ class Caja extends ChangeNotifier {
     _bajada++;
     _usuario = null;
     _configuracion = null;
+    _productos = [];
     notifyListeners();
   }
 
-  /// Baja la configuración. Sin conexión sigue con la que hay.
+  Future<(Configuracion, List<Producto>)> _bajar(Usuario usuario) async =>
+      (await _api.configuracion(usuario), await _api.productos(usuario));
+
+  /// Baja la configuración y el catálogo. Sin conexión sigue con la que hay.
   Future<void> sincronizar() async {
     final usuario = _usuario;
     if (usuario == null) return;
     final bajada = ++_bajada;
-    Configuracion? nueva;
+    (Configuracion, List<Producto>)? nueva;
     try {
-      nueva = await _api.configuracion(usuario);
+      nueva = await _bajar(usuario);
     } on SinConexion {
       // Sigue con la guardada.
     } on Rechazo {
@@ -71,13 +81,17 @@ class Caja extends ChangeNotifier {
     }
     if (bajada != _bajada) return; // ya hay otra más nueva, o salió
     _sinConexion = nueva == null;
-    nueva == null ? notifyListeners() : _poner(nueva);
+    nueva == null ? notifyListeners() : _poner(nueva.$1, nueva.$2);
   }
 
-  void _poner(Configuracion configuracion) {
+  void _poner(Configuracion configuracion, [List<Producto>? productos]) {
     _bajada++; // lo que venga en camino ya es viejo
     _configuracion = configuracion;
     _base.guardarConfiguracion(_usuario!.negocioId, configuracion);
+    if (productos != null) {
+      _productos = productos;
+      _base.guardarProductos(_usuario!.negocioId, productos);
+    }
     notifyListeners();
   }
 

@@ -47,6 +47,8 @@ negocio.MapPut("/funciones", async (CambioDeFuncion cambio, Sesion sesion, Funci
     await funciones.Cambiar(sesion.NegocioId, cambio.Funcion, cambio.Encendida);
     return await funciones.Estados(sesion.NegocioId);
 }).SoloDueno();
+negocio.MapGet("/productos", async (Sesion sesion, IRepositorio repositorio) =>
+    (await repositorio.Productos(sesion.NegocioId)).Select(p => new { p.Id, p.Nombre, p.Precio }));
 negocio.MapPost("/cola", (OperacionSubida[] operaciones, Cola cola) => cola.Subir(operaciones));
 
 app.Run();
