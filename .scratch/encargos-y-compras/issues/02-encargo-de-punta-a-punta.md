@@ -17,7 +17,7 @@
   - El buscador está en "Buscar", que todavía no vende; el MVP lo amplía a Vender.
 - [x] Se puede anotar sin conexión para un Cliente ya registrado, y reintentar no lo duplica
 - [ ] No cambia Existencias ni Ventas netas
-  - Existencias: probado. Faltan las Ventas (MVP 05 y 41) para probar Ventas netas; hoy se cumple porque un Encargo solo escribe en sus propias tablas.
+  - Existencias: probado. La Venta nace solo al entregar (ticket 05). Falta el reporte de Ventas netas (MVP 41) para probarlo.
 - [x] Encargos no se puede apagar con Encargos abiertos
 
 Los números con "MVP" son tickets de `.scratch/pos-mvp-build/issues/`.
