@@ -5,7 +5,7 @@ namespace Pos;
 /// <summary>Algo hecho en una Caja, quizá sin conexión. El id nace en el dispositivo.</summary>
 public record OperacionSubida(Guid Id, string Tipo, JsonElement Datos);
 
-/// <summary>Un tipo de operación que sube por la cola; se registra en Program.cs.</summary>
+/// <summary>Un tipo de operación que sube por la cola; se registra en el Add… de su archivo.</summary>
 public interface IOperacionDeCola
 {
     string Tipo { get; }

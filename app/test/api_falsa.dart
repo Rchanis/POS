@@ -27,6 +27,9 @@ class ApiFalsa implements Api {
   /// Lo que se espera antes de contestar la configuración.
   Future<void>? demora;
 
+  /// Lo que se espera antes de contestar el cambio de una Función.
+  Future<void>? demoraDeFuncion;
+
   @override
   Future<List<Usuario>> usuarios() async {
     _conexion();
@@ -72,6 +75,9 @@ class ApiFalsa implements Api {
   /// Lo que se espera antes de contestar la cola.
   Future<void>? demoraDeCola;
 
+  /// Lo que se espera antes de contestar la ruta de anotar.
+  Future<void>? demoraDeAnotar;
+
   void _responder() {
     if (pierdeRespuestas) throw const SinConexion();
   }
@@ -97,6 +103,8 @@ class ApiFalsa implements Api {
     bool aunqueSeRepita,
   ) async {
     _conexion();
+    final repetido = registrados.where((c) => c.id == cliente.id).firstOrNull;
+    if (repetido != null) return repetido;
     final mismo = registrados
         .where((c) => c.telefono == cliente.telefono)
         .firstOrNull;
@@ -114,6 +122,7 @@ class ApiFalsa implements Api {
   @override
   Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo) async {
     _conexion();
+    await demoraDeAnotar;
     if (!encendidas.contains(Funcion.encargos)) {
       throw const Rechazo('funcion_apagada');
     }
@@ -204,11 +213,13 @@ class ApiFalsa implements Api {
     Usuario usuario,
     Funcion funcion,
     bool encendida,
-  ) {
+  ) async {
     _conexion();
     if (rechazo case final codigo?) throw Rechazo(codigo);
     encendida ? encendidas.add(funcion) : encendidas.remove(funcion);
-    return funciones(usuario);
+    final estados = await funciones(usuario);
+    await demoraDeFuncion;
+    return estados;
   }
 
   void _conexion() {

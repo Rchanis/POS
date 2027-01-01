@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -215,6 +216,51 @@ void main() {
 
     expect(api.registrados, hasLength(1));
     expect(api.anotados.single.clienteId, 'c1');
+  });
+
+  testWidgets(
+    'si falla y se cambia el Cliente nuevo, el Encargo es de ese otro',
+    (tester) async {
+      await abrir(tester, cajero);
+      await tocar(tester, 'Nuevo Encargo');
+      await escribir(tester, 'Cliente', 'Rosa');
+      await escribir(tester, 'Teléfono', '4444-0001');
+      await escribir(tester, '¿Qué quiere?', 'Silla');
+      await escribir(tester, 'Precio al Cliente c/u', '100');
+      api.encendidas = {};
+      await tocar(tester, 'Guardar Encargo');
+      expect(api.anotados, isEmpty);
+
+      api.encendidas = {Funcion.encargos};
+      await escribir(tester, 'Cliente', 'Julia');
+      await escribir(tester, 'Teléfono', '4444-0002');
+      await tocar(tester, 'Guardar Encargo');
+
+      final julia = api.registrados.singleWhere((c) => c.nombre == 'Julia');
+      expect(api.anotados.single.clienteId, julia.id);
+    },
+  );
+
+  testWidgets('mientras guarda no se puede cerrar la hoja', (tester) async {
+    await abrir(tester, cajero);
+    await tocar(tester, 'Nuevo Encargo');
+    await escribir(tester, 'Cliente', 'Marta');
+    await tocar(tester, 'Marta Pérez');
+    await escribir(tester, '¿Qué quiere?', 'Silla');
+    await escribir(tester, 'Precio al Cliente c/u', '100');
+    final lenta = Completer<void>();
+    api.demoraDeAnotar = lenta.future;
+    await tocar(tester, 'Guardar Encargo');
+
+    await tocar(tester, 'Cerrar');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Guardar Encargo'), findsOneWidget);
+
+    lenta.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Guardar Encargo'), findsNothing);
+    expect(api.anotados, hasLength(1));
   });
 
   testWidgets(

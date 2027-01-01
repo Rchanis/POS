@@ -5,7 +5,7 @@ namespace Pos;
 /// <summary>Lo que impide apagar una Función. La app lo traduce por su código.</summary>
 public record Motivo(string Codigo, int Cantidad);
 
-/// <summary>Una Función que no siempre se puede apagar registra uno de estos en Program.cs.</summary>
+/// <summary>Una Función que no siempre se puede apagar registra uno de estos en el Add… de su archivo.</summary>
 public interface IMotivoParaNoApagar
 {
     Funcion Funcion { get; }

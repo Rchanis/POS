@@ -149,6 +149,32 @@ void main() {
     expect(caja.usuario, isNull);
   });
 
+  test('si se toca a otro mientras uno entra, queda el último', () async {
+    final lenta = Completer<void>();
+    api.demora = lenta.future;
+    final primero = caja.entrar(dueno);
+    await pumpEventQueue();
+    api.demora = null;
+    await caja.entrar(cajero);
+    lenta.complete();
+    await primero;
+
+    expect(caja.usuario, cajero);
+  });
+
+  test('salir mientras cambia una Función no falla', () async {
+    await caja.entrar(dueno);
+    final lenta = Completer<void>();
+    api.demoraDeFuncion = lenta.future;
+    final cambio = caja.cambiarFuncion(Funcion.encargos, true);
+    await pumpEventQueue();
+    caja.salir();
+    lenta.complete();
+    await cambio;
+
+    expect(caja.configuracion, isNull);
+  });
+
   test('salir olvida al Usuario', () async {
     await caja.entrar(dueno);
 

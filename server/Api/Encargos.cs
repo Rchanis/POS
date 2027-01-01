@@ -95,7 +95,7 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
     {
         if (foto.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF])) return "image/jpeg";
         if (foto.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) return "image/png";
-        if (foto.Length > 12 && foto.StartsWith("RIFF"u8) && foto[8..12].SequenceEqual("WEBP"u8)) return "image/webp";
+        if (foto.Length >= 12 && foto.StartsWith("RIFF"u8) && foto[8..12].SequenceEqual("WEBP"u8)) return "image/webp";
         throw new Rechazo("foto_invalida", StatusCodes.Status400BadRequest);
     }
 
@@ -175,6 +175,7 @@ public static class RutasDeEncargos
         }).SoloDueno().Requiere(Funcion.Encargos);
 
         // Con el porcentaje y el precio se sabría el costo: tampoco lo ve el Cajero.
+        // Sin .Requiere: es un dato del Negocio y cambiarlo no toca ningún Encargo.
         negocio.MapGet("/porcentaje-sugerido", async (Sesion sesion, IRepositorio repositorio) =>
             new PorcentajeSugerido(await repositorio.PorcentajeSugerido(sesion.NegocioId))).SoloDueno();
         negocio.MapPut("/porcentaje-sugerido", async (PorcentajeSugerido nuevo, Encargos encargos) =>

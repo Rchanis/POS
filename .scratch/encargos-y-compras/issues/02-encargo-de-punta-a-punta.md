@@ -6,15 +6,18 @@
 
 **Status:** ready-for-agent
 
-- [ ] Encargo con Cliente, líneas, Cantidad, precio, costo estimado opcional y nota
-- [ ] Una línea puede no ser un Producto y llevar foto o enlace
-- [ ] El precio sugerido sale del costo y el porcentaje del Negocio, y se puede cambiar
-- [ ] Cada línea tiene su estado y el del Encargo se deduce de ellas
-- [ ] Cambiar el precio antes de entregar queda en el historial
-- [ ] El Cajero anota Encargos pero no ve el costo estimado
-- [ ] Desde el buscador de la caja sin resultados se abre un Encargo con lo escrito
-- [ ] Se puede anotar sin conexión para un Cliente ya registrado, y reintentar no lo duplica
+- [x] Encargo con Cliente, líneas, Cantidad, precio, costo estimado opcional y nota
+- [x] Una línea puede no ser un Producto y llevar foto o enlace
+- [x] El precio sugerido sale del costo y el porcentaje del Negocio, y se puede cambiar
+- [x] Cada línea tiene su estado y el del Encargo se deduce de ellas
+- [x] Cambiar el precio antes de entregar queda en el historial
+  - Por ahora solo lo cambia el Dueño: el Cajero lo haría con Autorización del Dueño (MVP 21, sin construir).
+- [x] El Cajero anota Encargos pero no ve el costo estimado
+- [x] Desde el buscador de la caja sin resultados se abre un Encargo con lo escrito
+  - El buscador está en "Productos", que todavía no vende; el MVP lo amplía a Vender.
+- [x] Se puede anotar sin conexión para un Cliente ya registrado, y reintentar no lo duplica
 - [ ] No cambia Existencias ni Ventas netas
-- [ ] Encargos no se puede apagar con Encargos abiertos
+  - Faltan Existencias (MVP 18) y Ventas (MVP 05 y 41) para probarlo. Hoy se cumple porque anotar o cambiar un Encargo solo escribe en sus propias tablas.
+- [x] Encargos no se puede apagar con Encargos abiertos
 
 Los números con "MVP" son tickets de `.scratch/pos-mvp-build/issues/`.

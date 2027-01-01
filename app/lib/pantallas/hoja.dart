@@ -56,6 +56,7 @@ class Hoja extends StatelessWidget {
     required this.contenido,
     this.error,
     this.pie,
+    this.ocupada = false,
   });
 
   final String titulo;
@@ -65,71 +66,79 @@ class Hoja extends StatelessWidget {
   final String? error;
   final Widget? pie;
 
+  /// Está guardando: no se puede cerrar hasta saber si quedó.
+  final bool ocupada;
+
   @override
   Widget build(BuildContext context) {
     final ancha = esComputadora(context);
     const redondo = Radius.circular(16);
-    return Padding(
-      padding: MediaQuery.viewInsetsOf(context),
-      child: SafeArea(
-        bottom: false,
-        child: Align(
-          alignment: ancha ? Alignment.center : Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: ancha ? 520 : double.infinity,
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(top: 24, bottom: ancha ? 24 : 0),
-              child: Material(
-                clipBehavior: Clip.antiAlias,
-                borderRadius: ancha
-                    ? const BorderRadius.all(redondo)
-                    : const BorderRadius.vertical(top: redondo),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              titulo,
-                              style: Theme.of(context).textTheme.titleMedium,
+    return PopScope(
+      canPop: !ocupada,
+      child: Padding(
+        padding: MediaQuery.viewInsetsOf(context),
+        child: SafeArea(
+          bottom: false,
+          child: Align(
+            alignment: ancha ? Alignment.center : Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: ancha ? 520 : double.infinity,
+              ),
+              child: Padding(
+                padding: EdgeInsets.only(top: 24, bottom: ancha ? 24 : 0),
+                child: Material(
+                  clipBehavior: Clip.antiAlias,
+                  borderRadius: ancha
+                      ? const BorderRadius.all(redondo)
+                      : const BorderRadius.vertical(top: redondo),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                titulo,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
                             ),
-                          ),
-                          OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: Text(Textos.of(context).cerrar),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 14,
-                          children: contenido,
+                            OutlinedButton(
+                              onPressed: ocupada
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              child: Text(Textos.of(context).cerrar),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    if (error case final error?) Franja(error, falla: true),
-                    if (pie case final pie?) ...[
                       const Divider(),
-                      SafeArea(
-                        top: false,
-                        child: Padding(
+                      Flexible(
+                        child: SingleChildScrollView(
                           padding: const EdgeInsets.all(14),
-                          child: pie,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 14,
+                            children: contenido,
+                          ),
                         ),
                       ),
+                      if (error case final error?) Franja(error, falla: true),
+                      if (pie case final pie?) ...[
+                        const Divider(),
+                        SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: pie,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

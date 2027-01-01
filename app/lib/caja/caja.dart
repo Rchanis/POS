@@ -23,6 +23,7 @@ class Caja extends ChangeNotifier {
   List<Producto> _productos = [];
   bool _sinConexion = false;
   int _bajada = 0;
+  int _entrada = 0;
 
   Usuario? get usuario => _usuario;
   Configuracion? get configuracion => _configuracion;
@@ -52,11 +53,13 @@ class Caja extends ChangeNotifier {
 
   /// La primera vez en este dispositivo pide conexión; después entra con lo guardado.
   Future<void> entrar(Usuario usuario) async {
+    final entrada = ++_entrada;
     final guardada = _base.configuracion(usuario.negocioId);
     final (configuracion, productos) = guardada != null
         ? (guardada, _base.productos(usuario.negocioId))
         : await _bajar(usuario);
     final deEncargos = guardada == null ? await encargos.bajar(usuario) : null;
+    if (entrada != _entrada) return; // ya se tocó a otro
     _usuario = usuario;
     deEncargos == null ? encargos.abrir() : encargos.poner(deEncargos);
     _poner(configuracion, productos);
@@ -128,7 +131,9 @@ class Caja extends ChangeNotifier {
     Funcion funcion,
     bool encendida,
   ) async {
-    final estados = await _api.cambiarFuncion(_usuario!, funcion, encendida);
+    final usuario = _usuario!;
+    final estados = await _api.cambiarFuncion(usuario, funcion, encendida);
+    if (_usuario != usuario) return estados;
     _poner(
       Configuracion(
         negocio: _configuracion!.negocio,

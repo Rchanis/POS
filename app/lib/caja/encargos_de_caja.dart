@@ -26,6 +26,9 @@ class EncargosDeCaja {
   Decimal? _porcentaje;
   Future<void>? _subida;
 
+  /// Los que van ahora mismo por su ruta: la cola no los sube también.
+  final Set<String> _porSuRuta = {};
+
   Usuario get _usuario => _caja.usuario!;
 
   /// Por nombre.
@@ -49,7 +52,10 @@ class EncargosDeCaja {
       if (e.porSubir?.rechazo != null) e,
   ];
 
-  bool get hayPorSubir => _cola.any((op) => op.rechazo == null);
+  bool get hayPorSubir => _cola.any(_faltaSubir);
+
+  bool _faltaSubir(OperacionPendiente op) =>
+      op.rechazo == null && !_porSuRuta.contains(op.id);
 
   Encargo _deLaCola(OperacionPendiente op) {
     final e = Encargo.deJson({...op.datos, 'id': op.id});
@@ -105,10 +111,7 @@ class EncargosDeCaja {
 
   Future<void> _subir(String negocioId) async {
     while (true) {
-      final op = _base
-          .cola(negocioId)
-          .where((op) => op.rechazo == null)
-          .firstOrNull;
+      final op = _base.cola(negocioId).where(_faltaSubir).firstOrNull;
       if (op == null) return;
       String? rechazo;
       try {
@@ -135,21 +138,10 @@ class EncargosDeCaja {
     }
   }
 
-  /// Con conexión va por su ruta, que puede lanzar [Rechazo]; sin ella queda en la cola.
+  /// Primero se guarda en el dispositivo, para no perderlo si la app se cierra. Con conexión va por
+  /// su ruta, que puede lanzar [Rechazo]; sin ella queda en la cola.
   Future<void> anotar(Encargo encargo, Map<String, Uint8List> fotos) async {
     final usuario = _usuario;
-    if (!_caja.sinConexion) {
-      try {
-        for (final MapEntry(key: id, value: foto) in fotos.entries) {
-          await _api.subirFoto(usuario, id, foto);
-        }
-        _recordar(usuario, await _api.anotarEncargo(usuario, encargo));
-        _avisar();
-        return;
-      } on SinConexion {
-        // Quizá sí llegó y se perdió la respuesta: va a la cola con el mismo id.
-      }
-    }
     _base.encolar(
       OperacionPendiente(
         id: encargo.id,
@@ -160,6 +152,29 @@ class EncargosDeCaja {
       ),
       fotos,
     );
+    if (!_caja.sinConexion) {
+      _porSuRuta.add(encargo.id);
+      try {
+        for (final MapEntry(key: id, value: foto) in fotos.entries) {
+          await _api.subirFoto(usuario, id, foto);
+        }
+        _recordar(usuario, await _api.anotarEncargo(usuario, encargo));
+        _base.quitar(encargo.id);
+        return;
+      } on SinConexion {
+        // Quizá sí llegó y se perdió la respuesta: sigue en la cola con el mismo id.
+      } on Rechazo catch (r) {
+        // Si quien lo anotó ya salió no lo vería en su pantalla: queda a la vista en la cola.
+        _caja.usuario == usuario
+            ? _base.quitar(encargo.id)
+            : _base.rechazar(encargo.id, r.codigo);
+        rethrow;
+      } finally {
+        _porSuRuta.remove(encargo.id);
+        _leerCola();
+        _avisar();
+      }
+    }
     _leerCola();
     _avisar();
     _caja.sincronizar().ignore();

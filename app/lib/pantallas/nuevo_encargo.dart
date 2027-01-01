@@ -20,13 +20,6 @@ Future<String?> nuevoEncargo(
   String que = '',
 }) => abrirHoja(context, caja, _NuevoEncargo(caja: caja, que: que));
 
-/// http o https, con un sitio.
-bool enlaceValido(String enlace) => switch (Uri.tryParse(enlace)) {
-  final uri? =>
-    (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty,
-  null => false,
-};
-
 class _NuevoEncargo extends StatefulWidget {
   const _NuevoEncargo({required this.caja, required this.que});
 
@@ -38,9 +31,11 @@ class _NuevoEncargo extends StatefulWidget {
 }
 
 class _NuevoEncargoState extends State<_NuevoEncargo> {
-  // Nacen con la hoja: tocar Guardar otra vez después de una falla no duplica.
+  // Nace con la hoja: tocar Guardar otra vez después de una falla no duplica.
   final _id = nuevoId();
-  final _clienteId = nuevoId();
+
+  /// El último que se intentó registrar. Con los mismos datos se repite su id; con otros, es otro.
+  Cliente? _registrado;
 
   final _nombre = TextEditingController();
   final _telefono = TextEditingController();
@@ -164,11 +159,14 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
 
   /// Nulo: la persona cerró la pregunta sin responder.
   Future<Cliente?> _registrar() async {
-    final nuevo = Cliente(
-      id: _clienteId,
-      nombre: _nombre.text.trim(),
-      telefono: _telefono.text.trim(),
-    );
+    final nombre = _nombre.text.trim(), telefono = _telefono.text.trim();
+    final anterior = _registrado;
+    final nuevo = _registrado =
+        anterior != null &&
+            anterior.nombre == nombre &&
+            anterior.telefono == telefono
+        ? anterior
+        : Cliente(id: nuevoId(), nombre: nombre, telefono: telefono);
     final encargos = widget.caja.encargos;
     final cliente = await encargos.registrarCliente(nuevo);
     if (cliente.id == nuevo.id || !mounted) return cliente;
@@ -271,6 +269,7 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
 
     return Hoja(
       titulo: textos.nuevoEncargo,
+      ocupada: _guardando,
       error: _error,
       pie: FilledButton(
         onPressed: sePuede ? _guardar : null,
@@ -390,7 +389,7 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
       _campo(
         _precio,
         textos.precioAlCliente,
-        ayuda: sugerido == null ? 'Q' : '$sugerido',
+        ayuda: sugerido == null ? 'Q' : quetzales(sugerido),
         teclado: dinero,
         error: _precioMal ? textos.numeroInvalido : null,
         debajo: sugerido == null

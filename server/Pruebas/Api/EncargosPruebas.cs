@@ -269,6 +269,28 @@ public abstract class EncargosPruebas(IAlmacen almacen) : IDisposable
         Assert.Equal("foto_muy_grande", await Servidor.Codigo(grande));
     }
 
+    /// <summary>Los mismos que prueba la app.</summary>
+    [Fact]
+    public async Task Cumple_los_ejemplos_de_enlaces_y_fotos()
+    {
+        var t = await Nuevo();
+        var ejemplos = JsonNode.Parse(File.ReadAllText(RutaDeEjemplos()))!;
+        IEnumerable<string> Lista(string grupo, string cuales) =>
+            ejemplos[grupo]![cuales]!.AsArray().Select(e => e!.GetValue<string>());
+        async Task<string?> Enlace(string enlace) =>
+            (await Cola(t.Dueno, Guid.NewGuid(), t.Datos(Linea("Silla", enlace: enlace)))).Rechazo;
+        Task<HttpResponseMessage> Foto(string hex) => Subir(t.Cajero, Guid.NewGuid(), Convert.FromHexString(hex));
+
+        foreach (var e in Lista("enlaces", "validos")) Assert.Equal((e, null), (e, await Enlace(e)));
+        foreach (var e in Lista("enlaces", "invalidos")) Assert.Equal((e, "enlace_invalido"), (e, await Enlace(e)));
+        foreach (var f in Lista("fotosEnHex", "validas")) Assert.Equal((f, HttpStatusCode.OK), (f, (await Foto(f)).StatusCode));
+        foreach (var f in Lista("fotosEnHex", "invalidas"))
+            Assert.Equal((f, "foto_invalida"), (f, await Servidor.Codigo(await Foto(f))));
+    }
+
+    private static string RutaDeEjemplos([System.Runtime.CompilerServices.CallerFilePath] string aqui = "") =>
+        Path.Combine(Path.GetDirectoryName(aqui)!, "../../../ejemplos/encargos.json");
+
     [Fact]
     public async Task El_Dueno_cambia_el_porcentaje_sugerido()
     {

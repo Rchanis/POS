@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
@@ -21,6 +22,29 @@ Decimal precioSugerido(Decimal costo, Decimal porcentaje) {
   if (exacto >= Decimal.fromInt(20)) return exacto.ceil();
   final dos = Decimal.fromInt(2);
   return ((exacto * dos).ceil() / dos).toDecimal();
+}
+
+const _fotoMaxima = 5 * 1024 * 1024;
+
+/// http o https, con un sitio. Como en el servidor: `ejemplos/encargos.json` prueba los dos.
+bool enlaceValido(String enlace) => switch (Uri.tryParse(enlace)) {
+  final uri? =>
+    (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty,
+  null => false,
+};
+
+/// Las mismas reglas del servidor, para decirlo ahora y no cuando ya subió. Lanza [Rechazo].
+void revisarFoto(Uint8List foto) {
+  bool empieza(List<int> firma, [int desde = 0]) =>
+      foto.length >= desde + firma.length &&
+      [for (var i = 0; i < firma.length; i++) foto[desde + i] == firma[i]]
+          .every((igual) => igual);
+  final esFoto =
+      empieza([0xff, 0xd8, 0xff]) ||
+      empieza([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ||
+      (empieza('RIFF'.codeUnits) && empieza('WEBP'.codeUnits, 8));
+  if (!esFoto) throw const Rechazo('foto_invalida');
+  if (foto.length > _fotoMaxima) throw const Rechazo('foto_muy_grande');
 }
 
 /// Persona que le compra al Negocio.

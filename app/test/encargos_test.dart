@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -137,6 +138,52 @@ void main() {
       expect(caja.encargos.lista.single.porSubir, isNull);
     },
   );
+
+  test(
+    'si la app se cierra mientras se guarda con conexión, no se pierde',
+    () async {
+      await caja.entrar(cajero);
+      final lenta = Completer<void>();
+      api.demoraDeAnotar = lenta.future;
+      final guardando = caja.encargos.anotar(encargo('e1', fotoId: 'f1'), {
+        'f1': Uint8List.fromList([7]),
+      });
+      await pumpEventQueue();
+
+      expect(base.cola('n1').single.id, 'e1');
+      await caja.sincronizar();
+      expect(api.subidas, isEmpty, reason: 'ya va por su ruta');
+
+      final otra = Caja(api: api, base: base); // como al volver a abrir
+      await otra.entrar(cajero);
+      expect(api.anotados.single.id, 'e1');
+
+      lenta.complete();
+      await guardando;
+      expect(api.anotados, hasLength(1));
+      expect(base.cola('n1'), isEmpty);
+      expect(caja.encargos.lista.single.porSubir, isNull);
+    },
+  );
+
+  test('si lo rechazan cuando ya salió, queda a la vista', () async {
+    await caja.entrar(cajero);
+    final lenta = Completer<void>();
+    api.demoraDeAnotar = lenta.future;
+    final guardando = caja.encargos.anotar(encargo('e1'), {});
+    await pumpEventQueue();
+    api.encendidas = {};
+    caja.salir();
+    lenta.complete();
+    await expectLater(guardando, throwsA(isA<Rechazo>()));
+
+    await caja.entrar(dueno);
+
+    expect(
+      caja.encargos.rechazados.single.porSubir!.rechazo,
+      'funcion_apagada',
+    );
+  });
 
   test('dos sincronizaciones a la vez suben cada cosa una vez', () async {
     await caja.entrar(cajero);
@@ -372,5 +419,35 @@ void main() {
         ),
       ),
     );
+  });
+
+  group('los ejemplos que también prueba el servidor', () {
+    final ejemplos = jsonDecode(
+      File('../ejemplos/encargos.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    List<String> lista(String grupo, String cuales) =>
+        ((ejemplos[grupo] as Map)[cuales] as List).cast<String>();
+    Uint8List bytes(String hex) => Uint8List.fromList([
+      for (var i = 0; i < hex.length; i += 2)
+        int.parse(hex.substring(i, i + 2), radix: 16),
+    ]);
+
+    test('enlaces', () {
+      for (final e in lista('enlaces', 'validos')) {
+        expect(enlaceValido(e), isTrue, reason: e);
+      }
+      for (final e in lista('enlaces', 'invalidos')) {
+        expect(enlaceValido(e), isFalse, reason: e);
+      }
+    });
+
+    test('fotos', () {
+      for (final f in lista('fotosEnHex', 'validas')) {
+        revisarFoto(bytes(f));
+      }
+      for (final f in lista('fotosEnHex', 'invalidas')) {
+        expect(() => revisarFoto(bytes(f)), throwsA(isA<Rechazo>()), reason: f);
+      }
+    });
   });
 }
