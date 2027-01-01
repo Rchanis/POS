@@ -11,6 +11,7 @@ import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
 import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/venta.dart';
 
 import 'api_falsa.dart';
 
@@ -556,6 +557,44 @@ void main() {
     expect(mitad(d('999999999999999.99')), d('500000000000000'));
   });
 
+  test('cumple los ejemplos de lo que se cobra al entregar', () {
+    final entregas =
+        (jsonDecode(File('../ejemplos/anticipos.json').readAsStringSync())
+                as Map)['entregas']
+            as List;
+    for (final c in entregas.cast<Map<String, dynamic>>()) {
+      final e = Encargo(
+        id: 'e',
+        clienteId: 'c',
+        anotadoEn: DateTime.utc(2027),
+        lineas: [
+          LineaDeEncargo(
+            id: 'l',
+            descripcion: 'x',
+            cantidad: d('1'),
+            precio: d(c['total'] as String),
+            estado: EstadoDeLinea.tienda,
+          ),
+        ],
+        devueltos: [
+          AnticipoDevuelto(
+            id: 'd',
+            monto: -d(c['dejado'] as String),
+            metodo: MetodoDePago.efectivo,
+            usuario: 'Ana',
+            devueltoEn: DateTime.utc(2027),
+          ),
+        ],
+      );
+      final cuenta = e.cuentaDe({'l'});
+      expect(
+        (cuenta.anticipo, cuenta.aCobrar),
+        (d(c['anticipo'] as String), d(c['cobrar'] as String)),
+        reason: '$c',
+      );
+    }
+  });
+
   test('cumple los ejemplos de lo que falta', () {
     final cuentas =
         (jsonDecode(File('../ejemplos/anticipos.json').readAsStringSync())
@@ -587,6 +626,28 @@ void main() {
               recibidoEn: DateTime.utc(2027),
               total: Decimal.zero,
               dejado: Decimal.zero,
+            ),
+        ],
+        ventas: [
+          for (final u in c['usados'] as List? ?? [])
+            Venta(
+              id: '$u',
+              numero: 'C1-0001',
+              usuario: 'Ana',
+              vendidaEn: DateTime.utc(2027),
+              lineas: const [],
+              pagos: const [],
+              anticipoUsado: d(u as String),
+            ),
+        ],
+        devueltos: [
+          for (final m in c['devueltos'] as List? ?? [])
+            AnticipoDevuelto(
+              id: '$m',
+              monto: d(m as String),
+              metodo: MetodoDePago.efectivo,
+              usuario: 'Ana',
+              devueltoEn: DateTime.utc(2027),
             ),
         ],
       );

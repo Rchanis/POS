@@ -9,11 +9,14 @@ import 'package:http/http.dart' as http;
 import 'anticipo.dart';
 import 'api.dart';
 import 'api_inventario_http.dart';
+import 'api_ventas_http.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
 
-class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
+class ApiHttp
+    with ApiInventarioHttp, ApiDeListaHttp, ApiDeVentasHttp
+    implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
 

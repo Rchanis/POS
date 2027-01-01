@@ -8,6 +8,7 @@ import 'base_local.dart';
 import 'caja.dart';
 import 'cola.dart';
 import 'encargo.dart';
+import 'venta.dart';
 
 typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
 
@@ -33,43 +34,75 @@ class EncargosDeCaja {
 
   Usuario get _usuario => _caja.usuario!;
 
-  /// Por nombre.
-  List<Cliente> get clientes => _clientes;
+  /// Por nombre. Su Saldo lleva lo fiado aquí que falta por subir.
+  List<Cliente> get clientes {
+    final ventas = _caja.cola.de('venta');
+    if (ventas.isEmpty) return _clientes;
+    return [
+      for (final c in _clientes)
+        c.conSaldo(
+          ventas
+              .where((op) => op.datos['clienteId'] == c.id)
+              .map((op) => Venta.deLaCola(op).pagado(FormaDePago.fiado))
+              .fold(c.saldo, (saldo, fiado) => saldo + fiado),
+        ),
+    ];
+  }
 
-  Cliente? cliente(String id) => _clientes.where((c) => c.id == id).firstOrNull;
+  Cliente? cliente(String id) => clientes.where((c) => c.id == id).firstOrNull;
 
   /// Lo que se suma al costo para sugerir un precio. Nulo para el Cajero.
   Decimal? get porcentaje => _porcentaje;
 
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
-  /// Con lo que se acaba de marcar en la Lista de compras y los Anticipos que faltan por subir.
+  /// Con lo que se acaba de marcar en la Lista de compras y lo recibido, entregado y devuelto que falta por subir.
   List<Encargo> get lista {
-    final pendientes = _caja.cola.de('anticipo');
+    final pendientes = [
+      for (final tipo in const ['anticipo', 'venta', 'devolucion_de_anticipo'])
+        ..._caja.cola.de(tipo),
+    ];
     return [
       for (final e in _caja.compras.conLoMarcado([
         for (final op in _caja.cola.de(_tipo).reversed)
           if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
         ..._bajados,
       ]))
-        pendientes.any((op) => op.datos['encargoId'] == e.id)
-            ? e.conAnticipos([
-                ...e.anticipos,
-                for (final op in pendientes)
-                  if (op.datos['encargoId'] == e.id &&
-                      e.anticipos.every((a) => a.id != op.id))
-                    Anticipo.deLaCola(op),
-              ])
-            : e,
+        pendientes
+            .where((op) => op.datos['encargoId'] == e.id)
+            .fold(e, _conLoPendiente),
     ];
   }
 
+  /// Con un Anticipo, una Venta o una devolución de este dispositivo. Si ya lo tenía, es el mismo.
+  static Encargo _conLoPendiente(Encargo e, OperacionPendiente op) {
+    switch (op.tipo) {
+      case 'anticipo':
+        return e.anticipos.any((a) => a.id == op.id)
+            ? e
+            : e.conAnticipos([...e.anticipos, Anticipo.deLaCola(op)]);
+      case 'venta':
+        final entregado = e.conVenta(Venta.deLaCola(op));
+        final devuelto = AnticipoDevuelto.deLaCola(op);
+        return devuelto == null ? entregado : entregado.conDevuelto(devuelto);
+      default:
+        return e.conDevuelto(AnticipoDevuelto.deLaCola(op)!);
+    }
+  }
+
   /// El dinero de Clientes que tiene el Negocio y todavía no es Venta, hasta donde sabe este dispositivo.
-  Decimal get anticiposPorEntregar =>
-      lista.fold(Decimal.zero, (suma, e) => suma + e.dejado);
+  Decimal get anticiposPorEntregar => lista
+      .where((e) => e.dejado > Decimal.zero)
+      .fold(Decimal.zero, (suma, e) => suma + e.dejado);
 
   /// De eso, lo que se dejó de más.
   Decimal get anticiposDeMas =>
       lista.fold(Decimal.zero, (suma, e) => suma + e.sobra);
+
+  /// Los que quedaron con dinero por arreglar: entregados con algo por devolver, o con un Anticipo que dos Cajas usaron.
+  List<Encargo> get porResolver => [
+    for (final e in lista)
+      if (e.dejado < Decimal.zero || (!e.abierto && e.dejado > Decimal.zero)) e,
+  ];
 
   /// Los que no subieron, aunque la Función ya esté apagada.
   List<Encargo> get rechazados => [
@@ -198,20 +231,42 @@ class EncargosDeCaja {
       _base.fotoPorSubir(id) ?? await _api.foto(_usuario, id);
 
   /// Uno que ya subió: en la copia de cada Usuario, para que quien entre después sin conexión sepa lo que falta.
-  void recordarAnticipo(OperacionPendiente op) {
-    final anticipo = Anticipo.deLaCola(op);
+  void recordarAnticipo(OperacionPendiente op) => _recordarEnTodos(op);
+
+  void recordarDevolucion(OperacionPendiente op) => _recordarEnTodos(op);
+
+  /// También sube el Saldo del Cliente, hasta que baje el del servidor.
+  void recordarVenta(OperacionPendiente op) {
+    _recordarEnTodos(op);
+    final negocioId = op.usuario.negocioId;
+    final fiado = Venta.deLaCola(op).pagado(FormaDePago.fiado);
+    final cliente = _base
+        .clientes(negocioId)
+        .where((c) => c.id == op.datos['clienteId'])
+        .firstOrNull;
+    if (cliente != null && fiado > Decimal.zero) {
+      recordarCliente(negocioId, cliente.conSaldo(cliente.saldo + fiado));
+    }
+  }
+
+  void _recordarEnTodos(OperacionPendiente op) {
     for (final u in {..._base.usuarios(), op.usuario}) {
       if (u.negocioId != op.usuario.negocioId) continue;
       final encargo = _base
           .encargos(u)
           .where((e) => e.id == op.datos['encargoId'])
           .firstOrNull;
-      if (encargo == null ||
-          encargo.anticipos.any((a) => a.id == anticipo.id)) {
-        continue;
-      }
-      recordar(u, encargo.conAnticipos([...encargo.anticipos, anticipo]));
+      if (encargo != null) recordar(u, _conLoPendiente(encargo, op));
     }
+  }
+
+  void recordarCliente(String negocioId, Cliente cliente) {
+    final todos = [
+      for (final c in _base.clientes(negocioId))
+        c.id == cliente.id ? cliente : c,
+    ];
+    _base.guardarClientes(negocioId, todos);
+    if (_caja.usuario?.negocioId == negocioId) _clientes = todos;
   }
 
   /// Guarda uno solo en lo bajado, en su lugar o de primero.
