@@ -177,6 +177,13 @@ class EncargosDeCaja {
     _avisar();
   }
 
+  /// Aparta una cosa que ya llegó. Pide conexión.
+  Future<void> marcarLlego(String encargoId, String lineaId) async {
+    final usuario = _usuario;
+    recordar(usuario, await _api.marcarLlego(usuario, encargoId, lineaId));
+    _avisar();
+  }
+
   /// Solo el Dueño. Pide conexión.
   Future<void> cambiarPorcentaje(Decimal porcentaje) async {
     final usuario = _usuario;

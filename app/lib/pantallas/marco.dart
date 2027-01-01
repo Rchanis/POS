@@ -29,8 +29,8 @@ class Marco extends StatefulWidget {
 class _MarcoState extends State<Marco> {
   _Pantalla _elegida = _Pantalla.inicio;
 
-  /// El Encargo que se acaba de anotar desde el buscador.
-  String? _recienAnotado;
+  /// El Encargo que se abre al llegar desde otra pantalla.
+  String? _encargoPorAbrir;
 
   Caja get _caja => widget.caja;
 
@@ -53,16 +53,15 @@ class _MarcoState extends State<Marco> {
     _Pantalla.configuracion => textos.configuracion,
   };
 
+  void _abrirEncargo(String id) => setState(() {
+    _encargoPorAbrir = id;
+    _elegida = _Pantalla.encargos;
+  });
+
   Widget _contenido(_Pantalla pantalla) => switch (pantalla) {
-    _Pantalla.inicio => Inicio(caja: _caja),
-    _Pantalla.buscar => Vender(
-      caja: _caja,
-      alAnotar: (id) => setState(() {
-        _recienAnotado = id;
-        _elegida = _Pantalla.encargos;
-      }),
-    ),
-    _Pantalla.encargos => Encargos(caja: _caja, elegido: _recienAnotado),
+    _Pantalla.inicio => Inicio(caja: _caja, alAbrirEncargo: _abrirEncargo),
+    _Pantalla.buscar => Vender(caja: _caja, alAnotar: _abrirEncargo),
+    _Pantalla.encargos => Encargos(caja: _caja, elegido: _encargoPorAbrir),
     _Pantalla.entradas => Entradas(caja: _caja),
     _Pantalla.compras => Compras(caja: _caja),
     _Pantalla.configuracion => PantallaConfiguracion(caja: _caja),
@@ -202,7 +201,7 @@ class _MarcoState extends State<Marco> {
       child: TextButton(
         onPressed: () => setState(() {
           _elegida = pantalla;
-          _recienAnotado = null;
+          _encargoPorAbrir = null;
         }),
         style: TextButton.styleFrom(
           foregroundColor: actual ? colorBarra : Colors.white,

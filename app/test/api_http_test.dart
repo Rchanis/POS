@@ -136,6 +136,24 @@ void main() {
     expect(linea.cambios.single.usuario, 'Ana');
   });
 
+  test('marca Llegó en una línea y lee el Encargo que responde', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '{"id":"e1","clienteId":"c1","nota":null,"anotadoEn":"2027-01-09T15:00:00Z",'
+      '"lineas":[{"id":"l1","descripcion":"Silla","cantidad":"1","precio":"1","estado":"tienda"}]}',
+      (p) => pedido = p,
+    );
+
+    final leido = await api.marcarLlego(cajero, 'e1', 'l1');
+
+    expect(
+      (pedido.method, pedido.url.path, pedido.body),
+      ('PUT', '/negocios/n1/encargos/e1/lineas/l1/llego', ''),
+    );
+    expect(leido.lineas.single.estado, EstadoDeLinea.tienda);
+  });
+
   test('sube lo pendiente por la cola, a nombre de quien lo hizo', () async {
     late http.Request pedido;
     final api = conRespuesta(
