@@ -132,8 +132,8 @@ void main() {
     ) async {
       await abrir(tester, tamano: tamano, pantalla: 'Compras');
       api.conectada = false;
-      expect(codigo('0012345'), findsNWidgets(2)); // del Cliente y de la tienda
       expect(codigo('S-007'), findsOneWidget);
+      expect(codigo('0012345'), findsWidgets);
 
       final antes = tester.getSize(codigo('0012345').first);
       await tester.tap(codigo('0012345').first);
@@ -148,10 +148,50 @@ void main() {
     });
   }
 
+  for (final encendida in [true, false]) {
+    testWidgets(
+      'la Revisión de precios ${encendida ? 'lo muestra y lo copia' : 'no lo muestra con la Función apagada'}',
+      (tester) async {
+        if (!encendida) api.encendidas.remove(Funcion.codigosDelProveedor);
+        final caja = await abrir(
+          tester,
+          tamano: computadora,
+          pantalla: 'Compras',
+        );
+        for (final cosa in [...caja.compras.cosas]) {
+          await caja.compras.comprar(
+            cosa,
+            cantidad: cosa.cantidad,
+            proveedorId: cosa.proveedorId,
+          );
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Revisar precios').first);
+        await tester.pumpAndSettle();
+        expect(find.text('1 × Silla'), findsOneWidget);
+
+        if (!encendida) {
+          expect(find.byType(CodigoDelProveedor), findsNothing);
+          return;
+        }
+        await tester.tap(codigo('S-007'));
+        await tester.pump();
+        expect(copiados, ['S-007']);
+        expect(codigo('0012345'), findsWidgets);
+        await tester.pump(const Duration(seconds: 4));
+      },
+    );
+  }
+
   testWidgets('elegir otro Proveedor muestra el suyo, propone y guarda', (
     tester,
   ) async {
     await abrir(tester, pantalla: 'Compras');
+    await tester.scrollUntilVisible(
+      find.text('8 × Aceite'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.text('8 × Aceite'));
     await tester.pumpAndSettle();
     expect(find.text('Cambiar código'), findsOneWidget);

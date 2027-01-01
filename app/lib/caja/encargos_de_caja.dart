@@ -8,6 +8,7 @@ import 'base_local.dart';
 import 'caja.dart';
 import 'cola.dart';
 import 'encargo.dart';
+import 'revision_de_precios.dart';
 
 typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
 
@@ -169,17 +170,25 @@ class EncargosDeCaja {
     return cliente;
   }
 
-  /// Solo el Dueño. Pide conexión.
+  /// Solo el Dueño. Pide conexión. Se rechaza si el precio ya no es el de [vista], la línea como se
+  /// veía al decidir.
   Future<void> cambiarPrecio(
     String encargoId,
-    String lineaId,
+    LineaDeEncargo vista,
     Decimal precio,
   ) async {
     final usuario = _usuario;
     recordar(
       usuario,
-      await _api.cambiarPrecio(usuario, encargoId, lineaId, precio),
+      await _api.cambiarPrecio(
+        usuario,
+        encargoId,
+        vista.id,
+        precio,
+        vista.precio,
+      ),
     );
+    _guardarPropuesto(usuario, vista.id, null);
     _avisar();
   }
 
@@ -203,6 +212,33 @@ class EncargosDeCaja {
     );
     _avisar();
   }
+
+  /// Lo que se escribió para [linea] y no se ha guardado. Nulo si no hay o si ya es su precio.
+  PrecioPropuesto? propuesto(LineaDeEncargo linea) {
+    final propuesto = _base.preciosPropuestos(_usuario)[linea.id];
+    return propuesto?.precio == linea.precio ? null : propuesto;
+  }
+
+  /// Recuerda en el dispositivo un precio sin cambiar el del Cliente; nulo lo olvida.
+  /// No avisa a las pantallas: se llama con cada tecla.
+  void proponer(LineaDeEncargo linea, Decimal? precio) => _guardarPropuesto(
+    _usuario,
+    linea.id,
+    precio == null
+        ? null
+        : PrecioPropuesto(precio: precio, sobre: linea.precio),
+  );
+
+  void _guardarPropuesto(
+    Usuario usuario,
+    String lineaId,
+    PrecioPropuesto? propuesto,
+  ) => _base.guardarPreciosPropuestos(
+    usuario,
+    {..._base.preciosPropuestos(usuario)}
+      ..remove(lineaId)
+      ..addAll({lineaId: ?propuesto}),
+  );
 
   /// Aparta una cosa que ya llegó. Pide conexión.
   Future<void> marcarLlego(String encargoId, String lineaId) async {

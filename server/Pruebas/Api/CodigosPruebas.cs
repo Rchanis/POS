@@ -107,6 +107,28 @@ public abstract class CodigosPruebas(IAlmacen almacen) : IDisposable
         foreach (var ruta in Rutas) await NoHayCodigosEn(await t.Cajero.GetAsync(ruta));
         // Repetir el id de un Encargo del Dueño tampoco lo enseña.
         await NoHayCodigosEn(await t.Cajero.PutAsJsonAsync($"encargos/{id}", t.Datos(Linea("x"))));
+        // Ni recibir un Anticipo, que devuelve el Encargo.
+        var (caja, turno) = (Guid.NewGuid(), Guid.NewGuid());
+        await Bien(await t.Dueno.PutAsync($"cajas/{caja}", null));
+        Assert.Null(await Cola(t.Cajero, turno, new()
+        {
+            ["cajaId"] = caja,
+            ["abiertoEn"] = "2026-12-31T12:00:00-06:00",
+            ["fondoInicial"] = "0",
+        }, "turno"));
+        var anticipo = await t.Cajero.PutAsJsonAsync($"anticipos/{Guid.NewGuid()}", new
+        {
+            encargoId = id,
+            turnoId = turno,
+            numero = "C1-0001",
+            monto = "10",
+            metodo = "efectivo",
+            recibidoEn = "2026-12-31T12:00:00-06:00",
+            total = "100",
+            dejado = "10",
+        });
+        await Bien(anticipo);
+        await NoHayCodigosEn(anticipo);
         foreach (var respuesta in new[]
                  {
                      await DeUnProducto(t.Cajero, t, "9"), await DeUnaLinea(t.Cajero, id, Id(silla), t.Socio, "9"),
@@ -217,9 +239,9 @@ public abstract class CodigosPruebas(IAlmacen almacen) : IDisposable
     private static async Task<EncargoLeido[]> Encargos(HttpClient usuario) =>
         await Servidor.Leer<EncargoLeido[]>(await usuario.GetAsync("encargos"));
 
-    private static async Task<string?> Cola(HttpClient usuario, Guid id, JsonObject datos) =>
+    private static async Task<string?> Cola(HttpClient usuario, Guid id, JsonObject datos, string tipo = "encargo") =>
         Assert.Single(await Servidor.Leer<RespuestaDeCola[]>(
-            await usuario.PostAsJsonAsync("cola", new[] { new { id, tipo = "encargo", datos } }))).Rechazo;
+            await usuario.PostAsJsonAsync("cola", new[] { new { id, tipo, datos } }))).Rechazo;
 
     private static async Task Poner(HttpClient dueno, string funcion, bool encendida) =>
         await Bien(await dueno.PutAsJsonAsync("funciones", new { funcion, encendida }));

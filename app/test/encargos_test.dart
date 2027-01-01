@@ -447,14 +447,18 @@ void main() {
     api.anotados = [encargo('e1')];
     await caja.entrar(dueno);
 
-    await caja.encargos.cambiarPrecio('e1', 'l-e1', d('350'));
+    await caja.encargos.cambiarPrecio(
+      'e1',
+      caja.encargos.lista.single.lineas.single,
+      d('350'),
+    );
 
     final linea = caja.encargos.lista.single.lineas.single;
     expect(linea.precio, d('350'));
     expect(linea.cambios.single.antes, d('342.5'));
     api.conectada = false;
     await expectLater(
-      caja.encargos.cambiarPrecio('e1', 'l-e1', d('1')),
+      caja.encargos.cambiarPrecio('e1', linea, d('1')),
       throwsA(isA<SinConexion>()),
     );
     expect(caja.encargos.lista.single.lineas.single.precio, d('350'));

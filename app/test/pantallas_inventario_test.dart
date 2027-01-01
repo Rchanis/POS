@@ -58,6 +58,7 @@ void main() {
 
   Future<void> tocar(WidgetTester tester, String texto) async {
     await tester.ensureVisible(find.text(texto).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(texto).first);
     await tester.pumpAndSettle();
   }

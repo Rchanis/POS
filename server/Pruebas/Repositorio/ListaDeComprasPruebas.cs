@@ -75,7 +75,8 @@ public abstract class ListaDeComprasPruebas(IAlmacen almacen)
         await Cambiar(n, new(n.Arroz, Hoy.AddMinutes(10)) { ProveedorId = n.Socio, DeLaTienda = new(9m, true) });
 
         Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, Poner(n.Arroz, EstadoEnLista.NoHabia, 5)));
-        Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, Comprar(n.Arroz, 1m, null, 1m, 5)));
+        Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, Comprar(n.Arroz, 1m, null, null, 5)));
+        Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, Comprar(n.Arroz, 1m, null, 60m, 5)));
         await Cambiar(n, new(n.Arroz, Hoy.AddMinutes(5)) { ProveedorId = n.Empresas, DeLaTienda = new(null, false) });
 
         var linea = Assert.Single(await _repositorio.LineasDelViaje(n.Id));
@@ -94,6 +95,20 @@ public abstract class ListaDeComprasPruebas(IAlmacen almacen)
 
         Assert.Equal(EstadoDeLinea.Pendiente, await Estado(n, silla));
         Assert.Equal(EstadoEnLista.NoHabia, Assert.Single(await _repositorio.LineasDelViaje(n.Id)).Marca!.Estado);
+    }
+
+    [Theory]
+    [InlineData(310)]
+    [InlineData(null)]
+    public async Task Un_precio_que_llega_tarde_y_no_queda_se_dice(int? elMasNuevo)
+    {
+        var n = await Nuevo();
+        var silla = await Encargar(n);
+        await Cambiar(n, Comprar(silla, null, null, elMasNuevo, 10));
+
+        Assert.Equal(ResultadoDeCambio.HayOtroPrecio, await Cambiar(n, Comprar(silla, null, null, 300m, 5)));
+
+        Assert.Equal(elMasNuevo, Assert.Single(await _repositorio.LineasDelViaje(n.Id)).Marca!.Precio);
     }
 
     [Fact]

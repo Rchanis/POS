@@ -5,6 +5,7 @@ import 'api_inventario.dart';
 import 'codigos_del_proveedor.dart';
 import 'encargo.dart';
 import 'inventario.dart';
+import 'revision_de_precios.dart';
 
 /// Una cosa de la Lista de compras: una línea de un Encargo, o un Producto para la tienda.
 typedef Cosa = ({String? encargoId, String? lineaId, String? productoId});
@@ -273,10 +274,12 @@ class CosaPorComprar {
     required this.nombre,
     required this.cantidad,
     required this.estado,
+    required this.precioDeVenta,
     this.proveedorId,
     this.precio,
     this.precioAnterior,
     this.codigo,
+    this.referencia,
     this.agregada = false,
     this.porSubir = false,
     this.encargo,
@@ -300,6 +303,12 @@ class CosaPorComprar {
   /// El de [proveedorId], si tiene y lo puede ver este Usuario.
   final String? codigo;
 
+  /// De dónde sale [precioAnterior]; nulo si no hay.
+  final Referencia? referencia;
+
+  /// Por cada uno: el precio al Cliente o, si es para la tienda, el de venta.
+  final Decimal precioDeVenta;
+
   /// Para la tienda, agregada a mano.
   final bool agregada;
 
@@ -317,6 +326,17 @@ class CosaPorComprar {
     final productoId? => cosaDeLaTienda(productoId),
     null => cosa,
   };
+
+  /// Falso también si su Encargo se canceló: ahora es para la tienda.
+  bool get delCliente =>
+      linea != null && linea!.estado != EstadoDeLinea.cancelado;
+
+  Revision get revision => Revision(
+    cantidad: cantidad,
+    precioDeVenta: precioDeVenta,
+    pagado: comprada ? precio : null,
+    anterior: precioAnterior,
+  );
 
   /// Ya está en la tienda o se entregó: no se quita de comprado.
   bool get yaLlego => switch (linea?.estado) {

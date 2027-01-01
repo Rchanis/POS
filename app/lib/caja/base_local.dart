@@ -10,6 +10,7 @@ import 'cola.dart';
 import 'encargo.dart';
 import 'id.dart';
 import 'lista_de_compras.dart';
+import 'revision_de_precios.dart';
 
 /// Lo que la Caja guarda en el dispositivo para funcionar sin conexión (ADR 0002).
 abstract interface class BaseLocal {
@@ -31,6 +32,13 @@ abstract interface class BaseLocal {
   void guardarEncargos(Usuario usuario, List<Encargo> encargos);
   Decimal? porcentaje(Usuario usuario);
   void guardarPorcentaje(Usuario usuario, Decimal porcentaje);
+
+  /// Por id de la línea del Encargo. Solo están en este dispositivo.
+  Map<String, PrecioPropuesto> preciosPropuestos(Usuario usuario);
+  void guardarPreciosPropuestos(
+    Usuario usuario,
+    Map<String, PrecioPropuesto> propuestos,
+  );
 
   /// El id de este dispositivo; nace la primera vez que se pide.
   String dispositivo();
@@ -154,6 +162,25 @@ class BaseLocalSqlite implements BaseLocal {
   @override
   void guardarPorcentaje(Usuario usuario, Decimal porcentaje) =>
       _guardar('porcentaje/${usuario.id}', '$porcentaje');
+
+  @override
+  Map<String, PrecioPropuesto> preciosPropuestos(Usuario usuario) =>
+      switch (_leer('precios_propuestos/${usuario.id}')) {
+        final Map<String, dynamic> datos => datos.map(
+          (id, p) =>
+              MapEntry(id, PrecioPropuesto.deJson(p as Map<String, dynamic>)),
+        ),
+        _ => {},
+      };
+
+  @override
+  void guardarPreciosPropuestos(
+    Usuario usuario,
+    Map<String, PrecioPropuesto> propuestos,
+  ) => _guardar(
+    'precios_propuestos/${usuario.id}',
+    propuestos.map((id, p) => MapEntry(id, p.aJson())),
+  );
 
   @override
   String dispositivo() => juntos(() {

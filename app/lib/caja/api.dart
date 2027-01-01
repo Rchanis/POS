@@ -169,12 +169,13 @@ abstract interface class Api
   /// Lo nuevo, con conexión: se rechaza si la Función está apagada.
   Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo);
 
-  /// Solo el Dueño.
+  /// Solo el Dueño. Se rechaza si el precio ya no es [antes], el que se veía al decidir.
   Future<Encargo> cambiarPrecio(
     Usuario usuario,
     String encargoId,
     String lineaId,
     Decimal precio,
+    Decimal antes,
   );
 
   /// La línea queda en la tienda, apartada para su Cliente. Repetirlo no cambia nada.
