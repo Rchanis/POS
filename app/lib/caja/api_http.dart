@@ -7,11 +7,14 @@ import 'package:http/http.dart' as http;
 
 import 'api.dart';
 import 'api_inventario_http.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
 
-class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
+class ApiHttp
+    with ApiInventarioHttp, ApiDeListaHttp, ApiDeCodigosHttp
+    implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
 

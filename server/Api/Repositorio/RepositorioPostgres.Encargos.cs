@@ -110,6 +110,8 @@ public partial class RepositorioPostgres
                 l.FotoId,
                 Estado = l.Estado.ToString(),
             }), transaccion);
+        await GuardarCodigosDeLineas(conexion, transaccion, encargo.NegocioId, encargo.Lineas.SelectMany(l =>
+            l.Codigos.Select(c => new FilaDeCodigoDeLinea(encargo.Id, l.Id, c.ProveedorId, c.Codigo))));
         await transaccion.CommitAsync();
         return true;
     }
@@ -134,6 +136,7 @@ public partial class RepositorioPostgres
             join usuario u on u.negocio_id = c.negocio_id and u.id = c.usuario_id
             where c.negocio_id = @negocioId order by c.numero
             """, new { negocioId })).ToLookup(c => (c.EncargoId, c.LineaId));
+        var codigos = await LeerCodigosDeLineas(conexion, negocioId);
 
         return
         [
@@ -144,6 +147,7 @@ public partial class RepositorioPostgres
                     Enum.Parse<EstadoDeLinea>(l.Estado))
                 {
                     Cambios = [.. cambios[(e.Id, l.Id)].Select(c => new CambioDePrecio(c.Usuario, c.En, c.Antes, c.Despues))],
+                    Codigos = codigos.Contains((e.Id, l.Id)) ? [.. codigos[(e.Id, l.Id)]] : [],
                 }),
             ])),
         ];

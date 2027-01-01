@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:decimal/decimal.dart';
 
 import 'api.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 
 /// Costo + porcentaje del Negocio, hacia arriba: al quetzal desde Q20 y a 50 centavos por debajo.
@@ -122,6 +123,7 @@ class LineaDeEncargo {
     this.fotoId,
     this.estado = EstadoDeLinea.pendiente,
     this.cambios = const [],
+    this.codigos = const [],
   });
 
   factory LineaDeEncargo.deJson(Map<String, dynamic> json) => LineaDeEncargo(
@@ -143,6 +145,10 @@ class LineaDeEncargo {
       for (final c in json['cambios'] as List? ?? [])
         CambioDePrecio.deJson(c as Map<String, dynamic>),
     ],
+    codigos: [
+      for (final c in json['codigos'] as List? ?? [])
+        CodigoEnProveedor.deJson(c as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -162,11 +168,20 @@ class LineaDeEncargo {
   /// Del más viejo al más nuevo.
   final List<CambioDePrecio> cambios;
 
+  /// A lo más uno por Proveedor. Siempre vacío si es un Producto: los códigos son del Producto. Solo los ve el Dueño.
+  final List<CodigoEnProveedor> codigos;
+
   Decimal get total => (cantidad * precio).round(scale: 2);
 
   LineaDeEncargo enEstado(EstadoDeLinea estado) => estado == this.estado
       ? this
       : LineaDeEncargo.deJson({...aJson(), 'estado': estado.name});
+
+  LineaDeEncargo conCodigos(List<CodigoEnProveedor> codigos) =>
+      LineaDeEncargo.deJson({
+        ...aJson(),
+        'codigos': [for (final c in codigos) c.aJson()],
+      });
 
   /// Lo que se manda al anotar.
   Map<String, dynamic> datos() => {
@@ -178,6 +193,7 @@ class LineaDeEncargo {
     'costoEstimado': costoEstimado?.toString(),
     'enlace': enlace,
     'fotoId': fotoId,
+    if (codigos.isNotEmpty) 'codigos': [for (final c in codigos) c.aJson()],
   };
 
   Map<String, dynamic> aJson() => {
@@ -274,11 +290,18 @@ class Encargo {
     lineas: lineas,
   );
 
-  /// Como lo ve [usuario]: el Cajero, sin costo estimado.
-  Encargo para(Usuario usuario) => usuario.esDueno
-      ? this
-      : conLineas([
-          for (final l in lineas)
-            LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),
-        ]);
+  /// Como lo ve [usuario]: el Cajero, sin costo estimado ni códigos; el Dueño, sin códigos si la Función está apagada.
+  Encargo para(Usuario usuario, {bool conCodigos = true}) => conLineas([
+    for (final l in lineas)
+      if (usuario.esDueno)
+        conCodigos || l.codigos.isEmpty ? l : l.conCodigos(const [])
+      else if (l.costoEstimado == null && l.codigos.isEmpty)
+        l
+      else
+        LineaDeEncargo.deJson({
+          ...l.aJson(),
+          'costoEstimado': null,
+          'codigos': null,
+        }),
+  ]);
 }

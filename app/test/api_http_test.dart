@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_http.dart';
 import 'package:pos/caja/api_inventario.dart';
+import 'package:pos/caja/codigos_del_proveedor.dart';
 import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
@@ -332,5 +333,36 @@ void main() {
 
   test('un 500 es una falla del servidor con ese pedido', () {
     expect(conRespuesta(500, '').usuarios(), throwsA(isA<FallaDelServidor>()));
+  });
+
+  test('pone y quita un código, y lee los que bajan con cada cosa', () async {
+    final pedidos = <http.Request>[];
+    final deProducto = conRespuesta(200, '{"codigo":"0012"}', pedidos.add);
+    await deProducto.ponerCodigoDeProducto(dueno, 'p1', 'ps', '0012');
+    await deProducto.ponerCodigoDeProducto(dueno, 'p1', 'ps', null);
+    final encargo = await conRespuesta(
+      200,
+      '{"id":"e1","clienteId":"c1","nota":null,"anotadoEn":"2026-12-30T00:00:00Z",'
+      '"lineas":[{"id":"l1","descripcion":"Silla","cantidad":"1","precio":"9",'
+      '"estado":"pendiente","codigos":[{"proveedorId":"ps","codigo":"0042"}]}]}',
+      pedidos.add,
+    ).ponerCodigoDeLinea(dueno, 'e1', 'l1', 'ps', '0042');
+    final lista = await conRespuesta(
+      200,
+      '{"lineas":[],"proveedores":[],"deProductos":[],"existencias":{},"minimos":{},'
+      '"codigos":{"p1":[{"proveedorId":"ps","codigo":"0012"}]}}',
+    ).listaDeCompras(dueno);
+
+    expect(pedidos.map((p) => '${p.method} ${p.url.path} ${p.body}'), [
+      'PUT /negocios/n1/productos/p1/codigos/ps {"codigo":"0012"}',
+      'PUT /negocios/n1/productos/p1/codigos/ps {"codigo":null}',
+      'PUT /negocios/n1/encargos/e1/lineas/l1/codigos/ps {"codigo":"0042"}',
+    ]);
+    const suyo = CodigoEnProveedor('ps', '0042');
+    expect(encargo.lineas.single.codigos, [suyo]);
+    expect(encargo.datos()['lineas'], [
+      containsPair('codigos', [suyo.aJson()]),
+    ]);
+    expect(lista.codigos['p1'], [const CodigoEnProveedor('ps', '0012')]);
   });
 }

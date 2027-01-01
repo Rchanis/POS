@@ -39,13 +39,19 @@ class _VenderState extends State<Vender> {
     if (id != null && mounted) widget.alAnotar(id);
   }
 
+  /// Por qué código salió, si no fue por su nombre.
+  String _codigos(Textos textos, Producto producto, String buscado) => [
+    for (final c in widget.caja.codigos.encontradosPor(producto, buscado))
+      '${textos.codigoEn(widget.caja.codigos.proveedor(c.proveedorId)!.nombre)}: ${c.codigo}',
+  ].join(' · ');
+
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final buscado = paraBuscar(_buscado.text);
     final encontrados = [
       for (final p in widget.caja.productos)
-        if (paraBuscar(p.nombre).contains(buscado)) p,
+        if (widget.caja.codigos.coincide(p, buscado)) p,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,7 +62,9 @@ class _VenderState extends State<Vender> {
             controller: _buscado,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: textos.buscarProducto,
+              hintText: widget.caja.codigos.seVen
+                  ? textos.buscarProductoOCodigo
+                  : textos.buscarProducto,
               prefixIcon: const Icon(Icons.search),
             ),
           ),
@@ -67,6 +75,7 @@ class _VenderState extends State<Vender> {
               for (final p in encontrados)
                 Fila(
                   titulo: p.nombre,
+                  detalle: _codigos(textos, p, buscado),
                   derecha: Text(
                     quetzales(p.precio),
                     style: Theme.of(context).textTheme.titleSmall,
