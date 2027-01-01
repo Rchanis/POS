@@ -106,6 +106,25 @@ public abstract class EncargosPruebas(IAlmacen almacen) : IDisposable
     }
 
     [Fact]
+    public async Task Un_precio_decidido_viendo_uno_que_ya_cambio_se_rechaza()
+    {
+        var t = await Nuevo();
+        var (id, linea) = (Guid.NewGuid(), Linea("Silla", precio: "342"));
+        await Bien(await t.Cajero.PutAsJsonAsync($"encargos/{id}", t.Datos(linea)));
+        Task<HttpResponseMessage> Cambiar(string precio, string antes) =>
+            t.Dueno.PutAsJsonAsync($"encargos/{id}/lineas/{Id(linea)}/precio", new { precio, antes });
+        await Bien(await Cambiar("350", "342"));
+
+        var tarde = await Cambiar("360", "342");
+        await Bien(await Cambiar("350", "342")); // repetir el que ya quedó no molesta
+
+        Assert.Equal((HttpStatusCode.Conflict, "precio_ya_cambio"), (tarde.StatusCode, await Servidor.Codigo(tarde)));
+        var leida = Assert.Single(await Encargos(t.Dueno)).Lineas[0];
+        Assert.Equal(350m, Monto(leida.Precio));
+        Assert.Single(leida.Cambios);
+    }
+
+    [Fact]
     public async Task No_cambia_el_precio_de_algo_ya_entregado()
     {
         var t = await Nuevo();

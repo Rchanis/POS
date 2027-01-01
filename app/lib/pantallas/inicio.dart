@@ -5,6 +5,7 @@ import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'listos_para_entregar.dart';
+import 'turno.dart';
 
 class Inicio extends StatelessWidget {
   const Inicio({super.key, required this.caja, required this.alAbrirEncargo});
@@ -31,6 +32,10 @@ class Inicio extends StatelessWidget {
               Text(fecha(DateTime.now()), style: estilos.bodyMedium),
             ],
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: ResumenDeCaja(caja: caja),
         ),
         if (caja.encendida(Funcion.encargos)) ...[
           const SizedBox(height: 24),

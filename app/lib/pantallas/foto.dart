@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../caja/caja.dart';
+import '../caja/encargo.dart';
 import '../textos/textos.dart';
 import 'errores.dart';
 
@@ -19,6 +20,67 @@ Future<Uint8List?> Function(ImageSource origen) pedirFoto = (origen) async {
 };
 
 bool get hayCamara => ImagePicker().supportsImageSource(ImageSource.camera);
+
+/// La [foto] elegida, y los botones para ponerla o quitarla.
+class ElegirFoto extends StatelessWidget {
+  const ElegirFoto({
+    super.key,
+    required this.foto,
+    required this.alCambiar,
+    required this.alFallar,
+  });
+
+  final Uint8List? foto;
+  final ValueChanged<Uint8List?> alCambiar;
+  final ValueChanged<Exception> alFallar;
+
+  Future<void> _tomar(BuildContext context, ImageSource origen) async {
+    try {
+      final nueva = await pedirFoto(origen);
+      if (nueva == null) return;
+      revisarFoto(nueva);
+      if (context.mounted) alCambiar(nueva);
+    } on Exception catch (error) {
+      if (context.mounted) alFallar(error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        if (foto case final foto?) FotoEnPantalla(foto),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (foto != null)
+              OutlinedButton(
+                onPressed: () => alCambiar(null),
+                child: Text(textos.quitarFoto),
+              )
+            else ...[
+              if (hayCamara)
+                OutlinedButton.icon(
+                  onPressed: () => _tomar(context, ImageSource.camera),
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: Text(textos.tomarFoto),
+                ),
+              OutlinedButton.icon(
+                onPressed: () => _tomar(context, ImageSource.gallery),
+                icon: const Icon(Icons.image_outlined),
+                label: Text(textos.elegirFoto),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
 
 /// La foto de una línea: del dispositivo si falta subirla, o del servidor.
 class FotoDeLinea extends StatefulWidget {

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'cola.dart';
 
@@ -203,6 +204,7 @@ class Encargo {
     required this.clienteId,
     required this.anotadoEn,
     required this.lineas,
+    this.anticipos = const [],
     this.nota,
     this.porSubir,
   });
@@ -216,6 +218,10 @@ class Encargo {
       for (final l in json['lineas'] as List)
         LineaDeEncargo.deJson(l as Map<String, dynamic>),
     ],
+    anticipos: [
+      for (final a in json['anticipos'] as List? ?? [])
+        Anticipo.deJson(a as Map<String, dynamic>),
+    ],
   );
 
   final String id;
@@ -223,6 +229,9 @@ class Encargo {
   final String? nota;
   final DateTime anotadoEn;
   final List<LineaDeEncargo> lineas;
+
+  /// Del más viejo al más nuevo, con los que faltan por subir.
+  final List<Anticipo> anticipos;
 
   /// La operación que lo lleva al servidor, mientras siga en este dispositivo.
   final OperacionPendiente? porSubir;
@@ -252,13 +261,27 @@ class Encargo {
   Iterable<LineaDeEncargo> get enLaTienda =>
       lineas.where((l) => l.estado == EstadoDeLinea.tienda);
 
-  /// Lo que pagaría el Cliente al llevarse lo que ya llegó. Aquí se restan los Anticipos cuando existan.
-  Decimal get faltaPagarDeLoQueLlego =>
-      enLaTienda.fold(Decimal.zero, (suma, l) => suma + l.total);
+  /// Lo que pagaría el Cliente al llevarse lo que ya llegó: los Anticipos se usan enteros antes de cobrar el resto.
+  Decimal get faltaPagarDeLoQueLlego => _noNegativo(
+    enLaTienda.fold(Decimal.zero, (suma, l) => suma + l.total) - dejado,
+  );
 
   /// Lo que vale lo que falta entregar.
   Decimal get totalPorEntregar =>
       _abiertas.fold(Decimal.zero, (suma, l) => suma + l.total);
+
+  /// El dinero del Cliente que tiene el Negocio por este Encargo.
+  Decimal get dejado => anticipos.fold(Decimal.zero, (s, a) => s + a.monto);
+
+  /// Lo que falta pagar. El único lugar que lo calcula en la app; en el servidor es Encargo.Falta, y
+  /// `ejemplos/anticipos.json` prueba los dos.
+  Decimal get falta => _noNegativo(totalPorEntregar - dejado);
+
+  /// Lo que el Cliente dejó de más: bajó el precio, o dos Cajas recibieron Anticipos sin conexión.
+  Decimal get sobra => _noNegativo(dejado - totalPorEntregar);
+
+  static Decimal _noNegativo(Decimal monto) =>
+      monto < Decimal.zero ? Decimal.zero : monto;
 
   /// Lo que se manda al anotar, por la ruta o por la cola.
   Map<String, dynamic> datos() => {
@@ -272,7 +295,18 @@ class Encargo {
     ...datos(),
     'id': id,
     'lineas': [for (final l in lineas) l.aJson()],
+    'anticipos': [for (final a in anticipos) a.aJson()],
   };
+
+  Encargo conAnticipos(List<Anticipo> anticipos) => Encargo(
+    id: id,
+    clienteId: clienteId,
+    nota: nota,
+    anotadoEn: anotadoEn,
+    lineas: lineas,
+    anticipos: anticipos,
+    porSubir: porSubir,
+  );
 
   Encargo conLineas(List<LineaDeEncargo> lineas) => Encargo(
     id: id,
@@ -281,6 +315,7 @@ class Encargo {
     anotadoEn: anotadoEn,
     porSubir: porSubir,
     lineas: lineas,
+    anticipos: anticipos,
   );
 
   /// Como lo ve [usuario]: el Cajero, sin costos.

@@ -4,10 +4,11 @@
 
 **Blocked by:** 08 (Lista de compras por Proveedor)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Lista de lo comprado, con lo que falta de precio
-- [ ] Muestra cualquier cambio y su monto contra el último precio en ese Proveedor o, si no hay, el costo estimado
-- [ ] Muestra la ganancia con el precio actual y el sugerido
-- [ ] Cambiar el precio nunca es automático
-- [ ] Abre WhatsApp con un mensaje para el Cliente, sin decir que se envió
+- [x] Lista de lo comprado, con lo que falta de precio
+- [x] Muestra cualquier cambio y su monto contra el último precio en ese Proveedor o, si no hay, el costo estimado
+- [x] Muestra la ganancia con el precio actual y el sugerido
+- [x] Cambiar el precio nunca es automático
+  - Lo que es para la tienda muestra su precio de venta y su ganancia; cambiarlo ahí espera al MVP que edita Productos.
+- [x] Abre WhatsApp con un mensaje para el Cliente, sin decir que se envió

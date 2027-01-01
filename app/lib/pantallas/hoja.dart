@@ -179,7 +179,7 @@ class Franja extends StatelessWidget {
   );
 }
 
-/// Un dato a la izquierda y su cifra a la derecha.
+/// Un dato a la izquierda y su cifra a la derecha, o debajo si no caben juntos.
 class Dato extends StatelessWidget {
   const Dato(this.nombre, this.valor, {super.key, this.grande = false});
 
@@ -191,11 +191,16 @@ class Dato extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
     final estilo = grande ? estilos.headlineSmall : estilos.bodyLarge;
-    return Row(
-      children: [
-        Expanded(child: Text(nombre, style: estilo)),
-        Text(valor, style: estilo),
-      ],
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 16,
+        children: [
+          Text(nombre, style: estilo),
+          Text(valor, style: estilo),
+        ],
+      ),
     );
   }
 }

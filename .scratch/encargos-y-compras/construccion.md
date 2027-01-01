@@ -25,5 +25,5 @@ Raul decidió (01/01/2027) construir Encargos y compras **sin hacer antes los ti
 | 1 | 01 (con la base del proyecto) | ya |
 | 2 | 02, 07 | con 01 |
 | 3 | 03, 04, 08 | con 02; 08 también con 07 |
-| 4 | 05, 06, 09, 10, 12 | 05 y 06 con 03 y 04; 09 con 08; 10 con 04 y 08; 12 con 07 y 08 |
-| 5 | 11, 13 | 11 con 09 y 10; 13 con 09 y 12 |
+| 4 | 05, 09, 10, 12 | 05 con 03 y 04; 09 con 08; 10 con 04 y 08; 12 con 07 y 08 |
+| 5 | 06, 11, 13 | 06 con 05 (Saldo del Cliente) y 10 (Costo de lo apartado); 11 con 09 y 10; 13 con 09 y 12 |

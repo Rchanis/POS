@@ -130,7 +130,10 @@ class _LlegoViajeState extends State<LlegoViaje> {
           ],
         ),
       ),
-      if (viaje.sinPrecio > 0) Franja(textos.faltanPrecios(viaje.sinPrecio)),
+      if (viaje.sinPrecio > 0)
+        Franja(
+          '${textos.faltanPrecios(viaje.sinPrecio)} ${textos.puedeSeguirSinPrecio}',
+        ),
       Padding(
         padding: const EdgeInsets.all(14),
         child: FilledButton(
@@ -160,7 +163,7 @@ class _LlegoViajeState extends State<LlegoViaje> {
               if (c.destino == destino) c,
           ]
           case final suyas when suyas.isNotEmpty) ...[
-        Encabezado(nombre),
+        EncabezadoDeGrupo(nombre),
         for (final c in suyas)
           Fila(
             titulo: '${cantidad(c.cantidad)} × ${c.nombre}',

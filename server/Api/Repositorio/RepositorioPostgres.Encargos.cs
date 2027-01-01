@@ -117,24 +117,34 @@ public partial class RepositorioPostgres
     public async Task<IReadOnlyList<Encargo>> Encargos(Guid negocioId)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
+        return await LeerEncargos(conexion, null, negocioId, null);
+    }
+
+    /// <summary>Uno, o todos sin <paramref name="encargoId"/>. Dentro de una transacción, para decidir con él bloqueado.</summary>
+    private static async Task<IReadOnlyList<Encargo>> LeerEncargos(
+        NpgsqlConnection conexion, NpgsqlTransaction? transaccion, Guid negocioId, Guid? encargoId)
+    {
+        var cuales = new { negocioId, encargoId };
         var encargos = await conexion.QueryAsync<FilaDeEncargo>(
             """
             select id, cliente_id, nota, anotado_por, anotado_en from encargo
-            where negocio_id = @negocioId order by anotado_en desc
-            """, new { negocioId });
+            where negocio_id = @negocioId and (@encargoId::uuid is null or id = @encargoId) order by anotado_en desc
+            """, cuales, transaccion);
         var lineas = (await conexion.QueryAsync<FilaDeLineaDeEncargo>(
             """
             select encargo_id, id, producto_id, descripcion, cantidad, precio, costo_estimado, enlace, foto_id, estado,
               costo
-            from encargo_linea where negocio_id = @negocioId order by orden
-            """, new { negocioId })).ToLookup(l => l.EncargoId);
+            from encargo_linea
+            where negocio_id = @negocioId and (@encargoId::uuid is null or encargo_id = @encargoId) order by orden
+            """, cuales, transaccion)).ToLookup(l => l.EncargoId);
         var cambios = (await conexion.QueryAsync<FilaDeCambio>(
             """
             select c.encargo_id, c.linea_id, u.nombre as usuario, c.en, c.antes, c.despues
             from encargo_cambio_de_precio c
             join usuario u on u.negocio_id = c.negocio_id and u.id = c.usuario_id
-            where c.negocio_id = @negocioId order by c.numero
-            """, new { negocioId })).ToLookup(c => (c.EncargoId, c.LineaId));
+            where c.negocio_id = @negocioId and (@encargoId::uuid is null or c.encargo_id = @encargoId) order by c.numero
+            """, cuales, transaccion)).ToLookup(c => (c.EncargoId, c.LineaId));
+        var anticipos = await LeerAnticipos(conexion, transaccion, negocioId, encargoId);
 
         return
         [
@@ -147,7 +157,10 @@ public partial class RepositorioPostgres
                     Costo = l.Costo,
                     Cambios = [.. cambios[(e.Id, l.Id)].Select(c => new CambioDePrecio(c.Usuario, c.En, c.Antes, c.Despues))],
                 }),
-            ])),
+            ])
+            {
+                Anticipos = [.. anticipos[e.Id]],
+            }),
         ];
     }
 
@@ -157,22 +170,23 @@ public partial class RepositorioPostgres
         return await conexion.ExecuteScalarAsync<int>(ContarAbiertos, new { negocioId });
     }
 
-    public async Task<bool> CambiarPrecio(
-        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, Guid usuarioId, DateTime en)
+    public async Task<ResultadoDePrecio> CambiarPrecio(
+        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, decimal? antes, Guid usuarioId, DateTime en)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
         var datos = new { negocioId, encargoId, lineaId, precio, usuarioId, en };
         await conexion.ExecuteAsync(
             "select 1 from encargo where negocio_id = @negocioId and id = @encargoId for update", datos, transaccion);
-        var antes = await conexion.ExecuteScalarAsync<decimal?>(
+        var actual = await conexion.ExecuteScalarAsync<decimal?>(
             """
             select precio from encargo_linea
             where negocio_id = @negocioId and encargo_id = @encargoId and id = @lineaId
               and estado not in ('Entregado', 'Cancelado')
             """, datos, transaccion);
-        if (antes is null) return false;
-        if (antes == precio) return true;
+        if (actual is null) return ResultadoDePrecio.LineaCerrada;
+        if (actual == precio) return ResultadoDePrecio.Hecho;
+        if (antes is not null && antes != actual) return ResultadoDePrecio.YaCambio;
         await conexion.ExecuteAsync(
             """
             insert into encargo_cambio_de_precio (negocio_id, encargo_id, linea_id, usuario_id, en, antes, despues)
@@ -185,7 +199,7 @@ public partial class RepositorioPostgres
             where negocio_id = @negocioId and encargo_id = @encargoId and id = @lineaId
             """, datos, transaccion);
         await transaccion.CommitAsync();
-        return true;
+        return ResultadoDePrecio.Hecho;
     }
 
     public async Task<bool> MarcarLlego(Guid negocioId, Guid encargoId, Guid lineaId)

@@ -12,6 +12,7 @@ import 'entradas.dart';
 import 'hoja.dart';
 import 'inicio.dart';
 import 'lista_de_compras.dart';
+import 'turno.dart';
 import 'vender.dart';
 
 enum _Pantalla { inicio, buscar, encargos, entradas, compras, configuracion }
@@ -158,6 +159,19 @@ class _MarcoState extends State<Marco> {
                   context,
                   _caja,
                   EncargosRechazados(caja: _caja),
+                ),
+                child: Text(textos.ver),
+              ),
+            ),
+          if (_caja.turnos.fallidas.length case final cuantas when cuantas > 0)
+            Franja(
+              textos.movimientosNoSubieron(cuantas),
+              falla: true,
+              accion: TextButton(
+                onPressed: () => abrirHoja<void>(
+                  context,
+                  _caja,
+                  MovimientosFallidos(caja: _caja),
                 ),
                 child: Text(textos.ver),
               ),

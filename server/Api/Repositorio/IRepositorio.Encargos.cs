@@ -23,11 +23,12 @@ public partial interface IRepositorio
     Task<IReadOnlyList<Encargo>> Encargos(Guid negocioId);
     Task<int> EncargosAbiertos(Guid negocioId);
     /// <summary>
-    /// Cambia el precio y lo deja en el historial; con el mismo precio no hace nada. Falso: no hay una línea abierta así.
+    /// Cambia el precio y lo deja en el historial; si ya tiene ese precio no hace nada. <paramref name="antes"/> es el que
+    /// vio quien decidió: si ya es otro, no lo cambia. Con nulo no se revisa.
     /// Todo lo que cambie un Encargo bloquea primero la fila del Encargo, para que no se crucen dos cambios.
     /// </summary>
-    Task<bool> CambiarPrecio(
-        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, Guid usuarioId, DateTime en);
+    Task<ResultadoDePrecio> CambiarPrecio(
+        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, decimal? antes, Guid usuarioId, DateTime en);
 
     /// <summary>
     /// Pasa a Tienda una línea Pendiente o Comprado: queda apartada para su Cliente y no toca Existencias.

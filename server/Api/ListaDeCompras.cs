@@ -49,6 +49,8 @@ public enum ResultadoDeCambio
     ViajeCerrado,
     /// <summary>Cambia algo que ya llegó con un Viaje cerrado. No se guardó.</summary>
     YaEntro,
+    /// <summary>Sigue comprada, pero un cambio más nuevo le dejó otro precio. Este no se guardó.</summary>
+    HayOtroPrecio,
 }
 
 /// <summary>
@@ -83,6 +85,10 @@ public record LineaDelViaje(Cosa Cosa)
             else if (marca.Estado == EstadoEnLista.Comprado && !Comprada)
             {
                 return (this, ResultadoDeCambio.HayUnoMasNuevo);
+            }
+            else if (marca.Precio is { } precio && precio != Marca?.Precio)
+            {
+                return (this, ResultadoDeCambio.HayOtroPrecio);
             }
         }
         if (cambio.ProveedorId is { } proveedor && !(ProveedorEn > en))
@@ -178,6 +184,7 @@ public class ListaDeCompras(Sesion sesion, IRepositorio repositorio)
             ResultadoDeCambio.HayUnoMasNuevo => throw new Rechazo("cambio_mas_nuevo"),
             ResultadoDeCambio.ViajeCerrado => throw new Rechazo("viaje_cerrado"),
             ResultadoDeCambio.YaEntro => throw new Rechazo("ya_entro"),
+            ResultadoDeCambio.HayOtroPrecio => throw new Rechazo("otro_precio_mas_nuevo"),
             _ => throw new InvalidOperationException($"{resultado}"),
         };
     }

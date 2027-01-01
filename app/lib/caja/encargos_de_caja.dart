@@ -2,11 +2,13 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'base_local.dart';
 import 'caja.dart';
 import 'cola.dart';
 import 'encargo.dart';
+import 'revision_de_precios.dart';
 
 typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
 
@@ -14,6 +16,7 @@ typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
 class EncargosDeCaja {
   EncargosDeCaja(this._caja, this._api, this._base, this._avisar) {
     _caja.cola.alSubir[_tipo] = _subido;
+    _caja.cola.alSubir['anticipo'] = recordarAnticipo;
   }
 
   static const _tipo = 'encargo';
@@ -40,12 +43,34 @@ class EncargosDeCaja {
   Decimal? get porcentaje => _porcentaje;
 
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
-  /// Con lo que se acaba de marcar en la Lista de compras.
-  List<Encargo> get lista => _caja.compras.conLoMarcado([
-    for (final op in _caja.cola.de(_tipo).reversed)
-      if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
-    ..._bajados,
-  ]);
+  /// Con lo que se acaba de marcar en la Lista de compras y los Anticipos que faltan por subir.
+  List<Encargo> get lista {
+    final pendientes = _caja.cola.de('anticipo');
+    return [
+      for (final e in _caja.compras.conLoMarcado([
+        for (final op in _caja.cola.de(_tipo).reversed)
+          if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
+        ..._bajados,
+      ]))
+        pendientes.any((op) => op.datos['encargoId'] == e.id)
+            ? e.conAnticipos([
+                ...e.anticipos,
+                for (final op in pendientes)
+                  if (op.datos['encargoId'] == e.id &&
+                      e.anticipos.every((a) => a.id != op.id))
+                    Anticipo.deLaCola(op),
+              ])
+            : e,
+    ];
+  }
+
+  /// El dinero de Clientes que tiene el Negocio y todavía no es Venta, hasta donde sabe este dispositivo.
+  Decimal get anticiposPorEntregar =>
+      lista.fold(Decimal.zero, (suma, e) => suma + e.dejado);
+
+  /// De eso, lo que se dejó de más.
+  Decimal get anticiposDeMas =>
+      lista.fold(Decimal.zero, (suma, e) => suma + e.sobra);
 
   /// Los que no subieron, aunque la Función ya esté apagada.
   List<Encargo> get rechazados => [
@@ -100,7 +125,7 @@ class EncargosDeCaja {
   void _subido(OperacionPendiente op) {
     final encargo = Encargo.deJson({...op.datos, 'id': op.id});
     for (final u in {op.usuario, ?_caja.usuario}) {
-      if (u.negocioId == op.usuario.negocioId) _recordar(u, encargo.para(u));
+      if (u.negocioId == op.usuario.negocioId) recordar(u, encargo.para(u));
     }
   }
 
@@ -117,7 +142,7 @@ class EncargosDeCaja {
       ),
       fotos: fotos,
       ruta: () async =>
-          _recordar(usuario, await _api.anotarEncargo(usuario, encargo)),
+          recordar(usuario, await _api.anotarEncargo(usuario, encargo)),
     );
   }
 
@@ -140,24 +165,59 @@ class EncargosDeCaja {
     return cliente;
   }
 
-  /// Solo el Dueño. Pide conexión.
+  /// Solo el Dueño. Pide conexión. Se rechaza si el precio ya no es el de [vista], la línea como se
+  /// veía al decidir.
   Future<void> cambiarPrecio(
     String encargoId,
-    String lineaId,
+    LineaDeEncargo vista,
     Decimal precio,
   ) async {
     final usuario = _usuario;
-    _recordar(
+    recordar(
       usuario,
-      await _api.cambiarPrecio(usuario, encargoId, lineaId, precio),
+      await _api.cambiarPrecio(
+        usuario,
+        encargoId,
+        vista.id,
+        precio,
+        vista.precio,
+      ),
     );
+    _guardarPropuesto(usuario, vista.id, null);
     _avisar();
   }
+
+  /// Lo que se escribió para [linea] y no se ha guardado. Nulo si no hay o si ya es su precio.
+  PrecioPropuesto? propuesto(LineaDeEncargo linea) {
+    final propuesto = _base.preciosPropuestos(_usuario)[linea.id];
+    return propuesto?.precio == linea.precio ? null : propuesto;
+  }
+
+  /// Recuerda en el dispositivo un precio sin cambiar el del Cliente; nulo lo olvida.
+  /// No avisa a las pantallas: se llama con cada tecla.
+  void proponer(LineaDeEncargo linea, Decimal? precio) => _guardarPropuesto(
+    _usuario,
+    linea.id,
+    precio == null
+        ? null
+        : PrecioPropuesto(precio: precio, sobre: linea.precio),
+  );
+
+  void _guardarPropuesto(
+    Usuario usuario,
+    String lineaId,
+    PrecioPropuesto? propuesto,
+  ) => _base.guardarPreciosPropuestos(
+    usuario,
+    {..._base.preciosPropuestos(usuario)}
+      ..remove(lineaId)
+      ..addAll({lineaId: ?propuesto}),
+  );
 
   /// Aparta una cosa que ya llegó. Pide conexión.
   Future<void> marcarLlego(String encargoId, String lineaId) async {
     final usuario = _usuario;
-    _recordar(usuario, await _api.marcarLlego(usuario, encargoId, lineaId));
+    recordar(usuario, await _api.marcarLlego(usuario, encargoId, lineaId));
     _avisar();
   }
 
@@ -173,8 +233,25 @@ class EncargosDeCaja {
   Future<Uint8List> foto(String id) async =>
       _base.fotoPorSubir(id) ?? await _api.foto(_usuario, id);
 
+  /// Uno que ya subió: en la copia de cada Usuario, para que quien entre después sin conexión sepa lo que falta.
+  void recordarAnticipo(OperacionPendiente op) {
+    final anticipo = Anticipo.deLaCola(op);
+    for (final u in {..._base.usuarios(), op.usuario}) {
+      if (u.negocioId != op.usuario.negocioId) continue;
+      final encargo = _base
+          .encargos(u)
+          .where((e) => e.id == op.datos['encargoId'])
+          .firstOrNull;
+      if (encargo == null ||
+          encargo.anticipos.any((a) => a.id == anticipo.id)) {
+        continue;
+      }
+      recordar(u, encargo.conAnticipos([...encargo.anticipos, anticipo]));
+    }
+  }
+
   /// Guarda uno solo en lo bajado, en su lugar o de primero.
-  void _recordar(Usuario usuario, Encargo encargo) {
+  void recordar(Usuario usuario, Encargo encargo) {
     final guardados = _base.encargos(usuario);
     final donde = guardados.indexWhere((e) => e.id == encargo.id);
     donde < 0 ? guardados.insert(0, encargo) : guardados[donde] = encargo;

@@ -26,6 +26,8 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'fecha_futura') => textos.errorFechaFutura,
   Rechazo(codigo: 'falta_nombre') => textos.errorFaltaNombre,
   Rechazo(codigo: 'cambio_mas_nuevo') => textos.errorCambioMasNuevo,
+  Rechazo(codigo: 'otro_precio_mas_nuevo') => textos.errorOtroPrecioMasNuevo,
+  Rechazo(codigo: 'precio_ya_cambio') => textos.errorPrecioYaCambio,
   Rechazo(codigo: 'ya_llego') => textos.errorYaLlego,
   Rechazo(codigo: 'viaje_cambio') => textos.errorViajeCambio,
   Rechazo(codigo: 'viaje_ya_cerrado') => textos.errorViajeYaCerrado,
@@ -38,6 +40,16 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'linea_desconocida') => textos.errorLineaDesconocida,
   Rechazo(codigo: 'producto_desconocido' || 'proveedor_desconocido') =>
     textos.errorNoEsDelNegocio,
+  Rechazo(codigo: 'sin_caja' || 'caja_desconocida') => textos.noEsCaja,
+  Rechazo(codigo: 'sin_turno') => textos.errorSinTurno,
+  Rechazo(codigo: 'turno_abierto') => textos.errorTurnoAbierto,
+  Rechazo(codigo: 'turno_cerrado' || 'turno_desconocido') =>
+    textos.errorTurnoDesconocido,
+  Rechazo(codigo: 'anticipo_de_mas') => textos.errorAnticipoDeMas,
+  Rechazo(codigo: 'falta_comprobante') => textos.errorFaltaComprobante,
+  Rechazo(codigo: 'encargo_no_subio') => textos.errorEncargoNoSubio,
+  Rechazo(codigo: 'encargo_desconocido') => textos.errorEncargoDesconocido,
+  Rechazo(codigo: 'numero_repetido') => textos.errorNumeroRepetido,
   _ => textos.errorDesconocido,
 };
 

@@ -160,7 +160,7 @@ class _EntradasState extends State<Entradas> {
       ),
       const Divider(),
       if (datos.sinCosto.isNotEmpty) ...[
-        Encabezado(
+        EncabezadoDeGrupo(
           textos.entradasSinCosto,
           cuantas: '${datos.sinCosto.length}',
         ),
@@ -177,7 +177,7 @@ class _EntradasState extends State<Entradas> {
               child: Text(textos.ponerCosto),
             ),
           ),
-        Encabezado(textos.entradas),
+        EncabezadoDeGrupo(textos.entradas),
       ],
       if (datos.entradas.isEmpty) Vacio(textos.entradasVacio),
       for (final entrada in datos.entradas)

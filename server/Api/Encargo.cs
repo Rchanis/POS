@@ -18,6 +18,23 @@ public record Encargo(
     IReadOnlyList<LineaDeEncargo> Lineas)
 {
     public const decimal PorcentajeSugeridoInicial = 20m;
+
+    /// <summary>Del más viejo al más nuevo.</summary>
+    public IReadOnlyList<Anticipo> Anticipos { get; init; } = [];
+
+    /// <summary>Lo que vale lo que falta entregar.</summary>
+    public decimal PorEntregar => Lineas.Where(l => l.Estado.Abierta()).Sum(l => l.Total);
+
+    /// <summary>
+    /// Lo que falta pagar. El único lugar que lo calcula en el servidor; en la app es Encargo.falta, y
+    /// ejemplos/anticipos.json prueba los dos.
+    /// </summary>
+    public decimal Falta => Math.Max(0, PorEntregar - Dejado);
+
+    /// <summary>Lo que el Cliente dejó de más: bajó el precio, o dos Cajas recibieron Anticipos sin conexión.</summary>
+    public decimal Sobra => Math.Max(0, Dejado - PorEntregar);
+
+    public decimal Dejado => Anticipos.Sum(a => a.Monto);
 }
 
 /// <summary>
@@ -31,10 +48,21 @@ public record LineaDeEncargo(
     /// <summary>Lo que costó cada una, cuando llegó en un Viaje; nulo si no se sabe. No se promedia con el del Producto.</summary>
     public decimal? Costo { get; init; }
 
+    public decimal Total => Math.Round(Cantidad * Precio, 2, MidpointRounding.AwayFromZero);
+
     /// <summary>Del más viejo al más nuevo.</summary>
     public IReadOnlyList<CambioDePrecio> Cambios { get; init; } = [];
 }
 
 public record CambioDePrecio(string Usuario, DateTime En, decimal Antes, decimal Despues);
+
+public enum ResultadoDePrecio
+{
+    Hecho,
+    /// <summary>No hay una línea abierta así.</summary>
+    LineaCerrada,
+    /// <summary>Otro lo cambió después de que esta persona lo vio. No se guardó.</summary>
+    YaCambio,
+}
 
 public record Foto(Guid NegocioId, Guid Id, string Tipo, byte[] Datos);

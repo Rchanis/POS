@@ -154,7 +154,7 @@ void main() {
   testWidgets('si otro cambió lo comprado, lo dice y muestra lo de ahora', (
     tester,
   ) async {
-    final caja = await abrir(tester);
+    final caja = await abrir(tester, tamano: computadora);
     await tocar(tester, 'Compras');
     await marcar(tester, 'Silla');
     await tocar(tester, 'Llegó');
@@ -208,7 +208,7 @@ void main() {
       encargo('e1', 'Silla', EstadoDeLinea.pendiente),
       encargo('e2', 'Lámpara', EstadoDeLinea.pendiente),
     ];
-    await abrir(tester);
+    await abrir(tester, tamano: computadora);
     await tocar(tester, 'Compras');
     await marcar(tester, 'Silla');
     await marcar(tester, 'Lámpara');
