@@ -175,7 +175,11 @@ class _MarcoState extends State<Marco> {
                 : BorderSide.none,
           ),
         ),
-        child: Text(_nombre(textos, pantalla), maxLines: 1),
+        // En celular, con todo encendido, los nombres no caben a su tamaño.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(_nombre(textos, pantalla), maxLines: 1),
+        ),
       ),
     );
   }

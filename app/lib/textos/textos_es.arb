@@ -46,7 +46,6 @@
   "fecha": "Fecha",
   "deQuienViene": "¿De quién viene? (opcional)",
   "deQuienVieneSinProveedores": "Agregue sus Proveedores en Compras para elegirlos aquí.",
-  "nota": "Nota",
   "notaOpcional": "Nota (opcional)",
   "buscarProducto": "Buscar Producto",
   "productoNoEsta": "No hay un Producto con ese nombre.",

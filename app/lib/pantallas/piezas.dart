@@ -37,6 +37,7 @@ class Opciones<T> extends StatelessWidget {
                 backgroundColor: valor == elegida ? colores.onSurface : null,
                 side: BorderSide(color: colores.outlineVariant),
                 minimumSize: const Size(44, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 shape: const StadiumBorder(),
               ),
               child: Text(nombre),
@@ -117,7 +118,6 @@ class Campo extends StatelessWidget {
     decoration: InputDecoration(
       labelText: etiqueta,
       errorText: invalido ? Textos.of(context).numeroInvalido : null,
-      border: const OutlineInputBorder(),
     ),
   );
 }

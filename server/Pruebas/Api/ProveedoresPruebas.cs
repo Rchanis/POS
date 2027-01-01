@@ -65,15 +65,15 @@ public abstract class ProveedoresPruebas(IAlmacen almacen) : IDisposable
 
         foreach (var (producto, de, codigo) in new[]
                  { (ajeno, proveedor, "producto_desconocido"), (mio, proveedorAjeno, "proveedor_desconocido") })
-        foreach (var respuesta in new[]
-                 {
+            foreach (var respuesta in new[]
+                     {
                      await dueno.PutAsync($"productos/{producto}/proveedores/{de}", null),
                      await dueno.PutAsJsonAsync($"productos/{producto}/proveedor-habitual", new { proveedorId = de }),
                  })
-        {
-            Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
-            Assert.Equal(codigo, await Servidor.Codigo(respuesta));
-        }
+            {
+                Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+                Assert.Equal(codigo, await Servidor.Codigo(respuesta));
+            }
     }
 
     [Fact]

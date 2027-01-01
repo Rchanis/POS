@@ -255,7 +255,6 @@ class _NuevaEntradaState extends State<NuevaEntrada> {
             helperText: _borrador.lineas.isEmpty
                 ? textos.entradaSinLineas
                 : null,
-            border: const OutlineInputBorder(),
           ),
         ),
         if (buscado != '' && encontrados.isEmpty)
