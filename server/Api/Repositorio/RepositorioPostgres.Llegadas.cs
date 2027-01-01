@@ -115,7 +115,9 @@ public partial class RepositorioPostgres
         await conexion.ExecuteAsync(
             """
             update viaje_linea set entrada_numero = @numero, recibida = @Cantidad, precio_de_venta = @PrecioDeVenta,
-              precio_anterior = @PrecioAnterior, referencia = @referencia
+              precio_anterior = @PrecioAnterior, referencia = @referencia, entro_al_cancelar = exists (
+                select 1 from encargo_linea l where l.negocio_id = @negocioId and l.encargo_id = @EncargoId and l.id = @LineaId
+                  and l.estado = 'Cancelado' and l.entrada_numero is not null)
             where negocio_id = @negocioId and viaje_id = @viajeId and encargo_id is not distinct from @EncargoId
               and linea_id is not distinct from @LineaId and producto_id is not distinct from @ProductoId
             """,
@@ -201,7 +203,7 @@ public partial class RepositorioPostgres
         (await conexion.QueryAsync<FilaRecibida>(
             """
             select v.viaje_id, v.encargo_id, v.linea_id, v.producto_id, coalesce(l.descripcion, p.nombre) as nombre,
-              v.entrada_numero is not null or (l.estado = 'Cancelado' and l.entrada_numero is not null) as para_la_tienda, v.recibida as cantidad, v.precio as costo, v.precio_de_venta,
+              v.entrada_numero is not null or v.entro_al_cancelar as para_la_tienda, v.recibida as cantidad, v.precio as costo, v.precio_de_venta,
               v.precio_anterior, v.referencia
             from viaje_linea v
             left join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id

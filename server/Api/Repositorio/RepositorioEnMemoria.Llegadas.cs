@@ -5,8 +5,8 @@ public partial class RepositorioEnMemoria
     private record ViajeCerrado(Guid NegocioId, Guid Id, string Visto, DateOnly LlegoEl, Dictionary<Cosa, LineaCerrada> Lineas,
         IReadOnlyList<CosaPorLlegar> Recibido);
 
-    /// <summary>EntradaNumero es su línea en la Entrada del Viaje; nulo si no entró a Existencias.</summary>
-    private record LineaCerrada(LineaDelViaje Linea, int? EntradaNumero);
+    /// <summary>EntradaNumero es su línea en la Entrada del Viaje; nulo si no entró a Existencias con él. ParaLaTienda: o ya había entrado al cancelar.</summary>
+    private record LineaCerrada(LineaDelViaje Linea, int? EntradaNumero, bool ParaLaTienda);
 
     private readonly Dictionary<Guid, Guid> _viajesAbiertos = [];
     /// <summary>En el orden en que se cerraron.</summary>
@@ -68,10 +68,10 @@ public partial class RepositorioEnMemoria
         }
     }
 
-    private IReadOnlyList<CosaRecibida> LoRecibido(ViajeCerrado viaje) =>
+    private static IReadOnlyList<CosaRecibida> LoRecibido(ViajeCerrado viaje) =>
     [
         .. viaje.Recibido.Select(c => new CosaRecibida(c.Cosa, c.Nombre,
-            c.Destino == Destino.Existencias || LineaDe(viaje.NegocioId, c.Cosa) is { Estado: EstadoDeLinea.Cancelado, EntradaNumero: not null }, c.Cantidad,
+            viaje.Lineas[c.Cosa].ParaLaTienda, c.Cantidad,
             viaje.Lineas[c.Cosa].Linea.Marca!.Precio, c.PrecioDeVenta, c.PrecioAnterior, c.Referencia)),
     ];
 
@@ -113,7 +113,9 @@ public partial class RepositorioEnMemoria
         var numeros = llegada.AExistencias.Index().ToDictionary(c => c.Item.Cosa, c => c.Index + 1);
         var lineas = _delViaje.Where(l => l.Key.NegocioId == negocioId).Select(l => l.Value).ToList();
         _viajesCerrados.Add(new(negocioId, viajeId, visto, fecha, lineas.ToDictionary(
-            l => l.Cosa, l => new LineaCerrada(l, numeros.TryGetValue(l.Cosa, out var numero) ? numero : null)), porLlegar.Cosas));
+            l => l.Cosa, l => new LineaCerrada(l, numeros.TryGetValue(l.Cosa, out var numero) ? numero : null,
+                numeros.ContainsKey(l.Cosa)
+                || LineaDe(negocioId, l.Cosa) is { Estado: EstadoDeLinea.Cancelado, EntradaNumero: not null })), porLlegar.Cosas));
         _viajesAbiertos[negocioId] = Guid.NewGuid();
         foreach (var linea in lineas)
         {

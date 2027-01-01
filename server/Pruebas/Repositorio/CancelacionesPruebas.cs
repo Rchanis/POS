@@ -143,6 +143,39 @@ public abstract class CancelacionesPruebas(IAlmacen almacen)
     }
 
     [Fact]
+    public async Task Cancelar_despues_de_cerrar_el_Viaje_no_cambia_sus_cifras()
+    {
+        var n = await Nuevo((58m, EstadoDeLinea.Pendiente, null, true));
+        await Comprar(n, 0, 40m);
+        var viaje = await _repositorio.PorLlegar(n.Id);
+        Assert.Equal(ResultadoDeLlegada.Hecho, await _repositorio.CerrarViaje(n.Id, viaje.ViajeId!.Value, viaje.Huella, Dia, n.Dueno));
+        var antes = await _repositorio.Recibido(n.Id, viaje.ViajeId.Value);
+        Assert.False(Assert.Single(antes).ParaLaTienda);
+
+        await Bien(_repositorio.Cancelar(n.Cancelar([0], 0m, null)));
+
+        Assert.Equal(antes, await _repositorio.Recibido(n.Id, viaje.ViajeId.Value));
+        Assert.Equal(new(n.Arroz, 1m, 40m), Assert.Single(await _repositorio.Existencias(n.Id)));
+    }
+
+    [Fact]
+    public async Task Cancelar_no_es_una_compra_no_quita_el_precio_confirmado_ni_cambia_el_ultimo_precio()
+    {
+        var n = await Nuevo((58m, EstadoDeLinea.Tienda, 47m, true));
+        var socio = Guid.NewGuid();
+        await _repositorio.GuardarProveedor(new(n.Id, socio, "PriceSmart socio", "", ""));
+        await _repositorio.RegistrarEntrada(new(n.Id, Guid.NewGuid(), Dia.AddDays(-5), "", "", n.Dueno, [new(n.Arroz, 1m, 40m, socio)]));
+        Assert.True(await _repositorio.ConfirmarPrecio(n.Id, new(Cosa.DeLaTienda(n.Arroz), socio, 42m, Hoy.AddHours(-1), n.Dueno)));
+        var precios = await _repositorio.ProveedoresDeProductos(n.Id);
+
+        await Bien(_repositorio.Cancelar(n.Cancelar([0], 0m, null)));
+
+        Assert.Equal(2m, Assert.Single(await _repositorio.Existencias(n.Id)).Cantidad);
+        Assert.Null(Assert.Single(await _repositorio.PreciosConfirmados(n.Id)).Hasta);
+        Assert.Equal(precios, await _repositorio.ProveedoresDeProductos(n.Id));
+    }
+
+    [Fact]
     public async Task Completar_el_Costo_de_lo_cancelado_tambien_lo_completa_en_su_Viaje()
     {
         var n = await Nuevo((58m, EstadoDeLinea.Pendiente, null, true));

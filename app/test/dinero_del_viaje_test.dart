@@ -6,10 +6,12 @@ import 'package:pos/caja/anticipo.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
+import 'package:pos/caja/cancelacion.dart';
 import 'package:pos/caja/dinero_del_viaje.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
 import 'package:pos/caja/revision_de_precios.dart';
+import 'package:pos/caja/venta.dart';
 
 import 'api_falsa.dart';
 
@@ -397,4 +399,66 @@ void main() {
     expect(Turno.deJson(turno).esperado, d('1000'));
     expect(DatosDeLista.deJson(lista).dinero.gastos, isEmpty);
   });
+
+  test(
+    'al cancelar algo comprado, su ganancia pasa a la de la tienda',
+    () async {
+      await conTurno();
+      await comprar('Silla', precio: '300');
+      await pumpEventQueue();
+      await caja.cancelaciones.cancelar(
+        caja.encargos.lista.single,
+        motivo: MotivoDeCancelar.yaNoLoQuiere,
+      );
+
+      expect(caja.compras.dinero.resumen.deEncargos, Decimal.zero);
+      expect(caja.compras.dinero.resumen.deLaTienda, d('84'));
+    },
+  );
+
+  test(
+    'el Corte con Anticipo, entrega, Salida y devolución al cancelar',
+    () async {
+      api.anotados = [
+        ...api.anotados,
+        Encargo(
+          id: 'e2',
+          clienteId: 'c1',
+          anotadoEn: DateTime.utc(2026, 12, 30),
+          lineas: [
+            LineaDeEncargo(
+              id: 'l2',
+              descripcion: 'Mesa',
+              cantidad: d('1'),
+              precio: d('500'),
+              estado: EstadoDeLinea.tienda,
+            ),
+          ],
+        ),
+      ];
+      await conTurno();
+      for (final (id, monto) in [('e1', '200'), ('e2', '150')]) {
+        await caja.turnos.recibir(
+          id,
+          monto: d(monto),
+          metodo: MetodoDePago.efectivo,
+        );
+      }
+      await caja.entregas.entregar(
+        'e2',
+        lineas: {'l2'},
+        pagos: [Pago(forma: FormaDePago.efectivo, monto: d('350'))],
+      );
+      await sacar('300');
+      await caja.cancelaciones.cancelar(
+        caja.encargos.lista.singleWhere((e) => e.id == 'e1'),
+        motivo: MotivoDeCancelar.noSeConsiguio,
+        destino: DestinoDelAnticipo.devolver,
+      );
+
+      // 1000 + 200 + 150 + 350 − 300 − 200
+      final corte = await caja.turnos.cortar(d('1200'));
+      expect((corte.esperado, corte.diferencia), (d('1200'), Decimal.zero));
+    },
+  );
 }

@@ -23,3 +23,6 @@ alter table anticipo_devuelto add check ((turno_id is null) = (metodo = 'SaldoAF
 
 -- Qué línea de la Entrada de su Cancelación es; nulo si no entró a Existencias al cancelar.
 alter table encargo_linea add column entrada_numero int;
+
+-- Al cerrar el Viaje ya había entrado a Existencias al cancelar: en su ganancia es de la tienda. Cancelar después no lo cambia.
+alter table viaje_linea add column entro_al_cancelar boolean not null default false;
