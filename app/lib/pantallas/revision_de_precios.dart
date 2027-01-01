@@ -9,6 +9,7 @@ import '../caja/revision_de_precios.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'cambiar_precio.dart';
+import 'codigo_del_proveedor.dart';
 import 'con_panel.dart';
 import 'encargos.dart';
 import 'errores.dart';
@@ -128,6 +129,8 @@ class _Cosa extends StatelessWidget {
                               : textos.paraLaTienda,
                           style: estilos.bodyMedium,
                         ),
+                        if (cosa.codigo case final codigo?)
+                          CodigoDelProveedor(codigo),
                         if (avisoDeCosa(textos, caja, cosa) case final aviso?)
                           Text(aviso, style: estilos.bodyMedium),
                         if (cosa.porSubir && caja.sinConexion)

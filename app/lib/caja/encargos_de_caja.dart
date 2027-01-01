@@ -50,7 +50,7 @@ class EncargosDeCaja {
       for (final e in _caja.compras.conLoMarcado([
         for (final op in _caja.cola.de(_tipo).reversed)
           if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
-        ..._bajados,
+        for (final e in _bajados) _comoSeVe(e),
       ]))
         pendientes.any((op) => op.datos['encargoId'] == e.id)
             ? e.conAnticipos([
@@ -72,6 +72,9 @@ class EncargosDeCaja {
   Decimal get anticiposDeMas =>
       lista.fold(Decimal.zero, (suma, e) => suma + e.sobra);
 
+  Encargo _comoSeVe(Encargo encargo) =>
+      encargo.para(_usuario, conCodigos: _caja.codigos.seVen);
+
   /// Los que no subieron, aunque la Función ya esté apagada.
   List<Encargo> get rechazados => [
     for (final e in lista)
@@ -80,14 +83,16 @@ class EncargosDeCaja {
 
   Encargo _deLaCola(OperacionPendiente op) {
     final e = Encargo.deJson({...op.datos, 'id': op.id});
-    return Encargo(
-      id: e.id,
-      clienteId: e.clienteId,
-      nota: e.nota,
-      anotadoEn: e.anotadoEn,
-      lineas: e.lineas,
-      porSubir: op,
-    ).para(_usuario);
+    return _comoSeVe(
+      Encargo(
+        id: e.id,
+        clienteId: e.clienteId,
+        nota: e.nota,
+        anotadoEn: e.anotadoEn,
+        lineas: e.lineas,
+        porSubir: op,
+      ),
+    );
   }
 
   /// Lo que quedó guardado en el dispositivo para quien entra.
@@ -184,6 +189,27 @@ class EncargosDeCaja {
       ),
     );
     _guardarPropuesto(usuario, vista.id, null);
+    _avisar();
+  }
+
+  /// El código de algo que no es Producto. Nulo lo quita. Solo el Dueño. Pide conexión.
+  Future<void> ponerCodigo(
+    String encargoId,
+    String lineaId,
+    String proveedorId,
+    String? codigo,
+  ) async {
+    final usuario = _usuario;
+    recordar(
+      usuario,
+      await _api.ponerCodigoDeLinea(
+        usuario,
+        encargoId,
+        lineaId,
+        proveedorId,
+        codigo,
+      ),
+    );
     _avisar();
   }
 

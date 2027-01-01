@@ -39,7 +39,7 @@ public record Encargo(
 
 /// <summary>
 /// Una cosa del Encargo. Sin ProductoId es algo descrito con palabras; con él, Descripcion es el nombre que tenía.
-/// El CostoEstimado y el Costo no los ve el Cajero.
+/// El CostoEstimado, el Costo y los Codigos no los ve el Cajero.
 /// </summary>
 public record LineaDeEncargo(
     Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio, decimal? CostoEstimado,
@@ -52,6 +52,9 @@ public record LineaDeEncargo(
 
     /// <summary>Del más viejo al más nuevo.</summary>
     public IReadOnlyList<CambioDePrecio> Cambios { get; init; } = [];
+
+    /// <summary>A lo más uno por Proveedor. Siempre vacío si es un Producto: los códigos son del Producto.</summary>
+    public IReadOnlyList<CodigoEnProveedor> Codigos { get; init; } = [];
 }
 
 public record CambioDePrecio(string Usuario, DateTime En, decimal Antes, decimal Despues);

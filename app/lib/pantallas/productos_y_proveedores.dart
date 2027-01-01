@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/caja.dart';
 import '../caja/inventario.dart';
+import '../caja/lista_de_compras.dart';
 import '../textos/textos.dart';
+import 'codigo_del_proveedor.dart';
 import 'compras.dart';
 import 'con_panel.dart';
 import 'lista_de_compras.dart';
@@ -134,6 +136,11 @@ class _ProductosYProveedoresState extends State<ProductosYProveedores> {
                           ),
                           child: Text(textos.hacerHabitual),
                         ),
+                      CodigoEditable(
+                        caja: widget.caja,
+                        cosa: cosaDeLaTienda(id),
+                        proveedorId: p.proveedorId,
+                      ),
                     ],
                   ),
                 ),

@@ -11,10 +11,11 @@ public record DatosDeEncargo(
 
 public record DatosDeLinea(
     Guid Id, string Descripcion, decimal Cantidad, decimal Precio, Guid? ProductoId = null,
-    decimal? CostoEstimado = null, string? Enlace = null, Guid? FotoId = null);
+    decimal? CostoEstimado = null, string? Enlace = null, Guid? FotoId = null,
+    IReadOnlyList<CodigoEnProveedor>? Codigos = null);
 
 /// <summary>Reglas para registrar Clientes y anotar Encargos.</summary>
-public class Encargos(Sesion sesion, IRepositorio repositorio)
+public class Encargos(Sesion sesion, IRepositorio repositorio, CodigosDelProveedor codigos)
 {
     private const decimal Maximo = 1_000_000_000m;
     private const int FotoMaxima = 5 * 1024 * 1024;
@@ -53,7 +54,10 @@ public class Encargos(Sesion sesion, IRepositorio repositorio)
                     && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)))
                 throw new Rechazo("enlace_invalido");
             lineas.Add(new(l.Id, l.ProductoId, Texto(l.Descripcion, 500)!, l.Cantidad, l.Precio, l.CostoEstimado, enlace,
-                l.FotoId, EstadoDeLinea.Pendiente));
+                l.FotoId, EstadoDeLinea.Pendiente)
+            {
+                Codigos = await codigos.AlAnotar(l),
+            });
         }
 
         // La hora es la del dispositivo, porque pudo anotarse sin conexión; un reloj adelantado no cuenta.
@@ -166,7 +170,10 @@ public static class RutasDeEncargos
                 : throw new Rechazo("foto_desconocida", StatusCodes.Status404NotFound));
 
         negocio.MapGet("/encargos", async (Sesion sesion, IRepositorio repositorio) =>
-            (await repositorio.Encargos(sesion.NegocioId)).Select(e => Vista(e, sesion.Usuario.Rol)));
+        {
+            var conCodigos = await CodigosDelProveedor.SeVen(sesion, repositorio);
+            return (await repositorio.Encargos(sesion.NegocioId)).Select(e => Vista(e, sesion.Usuario.Rol, conCodigos));
+        });
         negocio.MapPut("/encargos/{id:guid}", async (
             Guid id, DatosDeEncargo datos, Encargos encargos, Sesion sesion, IRepositorio repositorio) =>
         {
@@ -204,12 +211,16 @@ public static class RutasDeEncargos
     private record PorcentajeSugerido(decimal Porcentaje);
 
     internal static async Task<object> Uno(Guid id, Sesion sesion, IRepositorio repositorio) =>
-        Vista((await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == id), sesion.Usuario.Rol);
+        Vista((await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == id), sesion.Usuario.Rol,
+            await CodigosDelProveedor.SeVen(sesion, repositorio));
 
     private static object Vista(Cliente c) => new { c.Id, c.Nombre, c.Telefono };
 
-    /// <summary>La única forma en que un Encargo sale del servidor: sin costos para el Cajero.</summary>
-    private static object Vista(Encargo e, Rol rol) => new
+    /// <summary>
+    /// La única forma en que un Encargo sale del servidor: sin costos para el Cajero, y sin los códigos
+    /// si <see cref="CodigosDelProveedor.SeVen"/> dice que no.
+    /// </summary>
+    private static object Vista(Encargo e, Rol rol, bool conCodigos) => new
     {
         e.Id,
         e.ClienteId,
@@ -228,6 +239,7 @@ public static class RutasDeEncargos
             l.FotoId,
             l.Estado,
             l.Cambios,
+            Codigos = conCodigos ? l.Codigos : [],
         }),
         Anticipos = e.Anticipos.Select(a => new
         {

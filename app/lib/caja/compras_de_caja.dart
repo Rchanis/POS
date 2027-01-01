@@ -4,6 +4,7 @@ import 'api.dart';
 import 'api_inventario.dart';
 import 'base_local.dart';
 import 'caja.dart';
+import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'id.dart';
@@ -155,7 +156,10 @@ class ComprasDeCaja {
         ? porComprar || delViaje.comprada
         : delViaje.comprada && linea.estado == EstadoDeLinea.cancelado;
     if (!va) return null;
-    final proveedorId = _proveedor(datos, delViaje, linea.productoId);
+    final proveedorId =
+        _proveedor(datos, delViaje, linea.productoId) ??
+        // De algo que no es Producto solo se sabe dónde tiene código.
+        (delViaje.comprada ? null : linea.codigos.firstOrNull?.proveedorId);
     final ultimo = _ultimoPrecio(datos, linea.productoId, proveedorId);
     final producto = linea.estado == EstadoDeLinea.cancelado
         ? _caja.productos.where((p) => p.id == linea.productoId).firstOrNull
@@ -175,6 +179,10 @@ class ComprasDeCaja {
           : null,
       // Cancelado y del catálogo: se vende como lo demás de la tienda.
       precioDeVenta: producto?.precio ?? linea.precio,
+      codigo: _codigo(switch (linea.productoId) {
+        final id? => _caja.codigos.deProducto(id),
+        null => linea.codigos,
+      }, proveedorId),
       porSubir: porSubir.contains(cosa),
       encargo: encargo,
       linea: linea,
@@ -210,6 +218,7 @@ class ComprasDeCaja {
       precioAnterior: ultimo,
       referencia: ultimo == null ? null : Referencia.ultimoPrecio,
       precioDeVenta: producto.precio,
+      codigo: _codigo(_caja.codigos.deProducto(producto.id), proveedorId),
       agregada: agregada,
       porSubir: porSubir.contains(cosa),
     );
@@ -231,6 +240,9 @@ class ComprasDeCaja {
                   .firstOrNull
                   ?.proveedorId);
   }
+
+  String? _codigo(List<CodigoEnProveedor> codigos, String? proveedorId) =>
+      codigos.where((c) => c.proveedorId == proveedorId).firstOrNull?.codigo;
 
   Decimal? _ultimoPrecio(
     DatosDeLista datos,
@@ -506,5 +518,25 @@ class ComprasDeCaja {
       _guardar(usuario, guardados.conMinimo(productoId, minimo));
     }
     _avisar();
+  }
+
+  /// El código de un Producto en un Proveedor. Nulo lo quita. Pide conexión.
+  Future<void> ponerCodigo(
+    String productoId,
+    String proveedorId,
+    String? codigo,
+  ) async {
+    final usuario = _usuario;
+    await _api.ponerCodigoDeProducto(usuario, productoId, proveedorId, codigo);
+    if (_base.listaDeCompras(usuario) case final guardados?) {
+      _guardar(
+        usuario,
+        guardados.conCodigoDeProducto(productoId, proveedorId, codigo),
+      );
+    }
+    _avisar();
+    _caja
+        .sincronizar()
+        .ignore(); // quizá ese Proveedor es nuevo para el Producto
   }
 }

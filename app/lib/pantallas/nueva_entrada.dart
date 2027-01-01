@@ -240,7 +240,7 @@ class _NuevaEntradaState extends State<NuevaEntrada> {
     final encontrados = buscado == ''
         ? <Producto>[]
         : widget.caja.productos
-              .where((p) => paraBuscar(p.nombre).contains(buscado))
+              .where((p) => widget.caja.codigos.coincide(p, buscado))
               .take(_resultados)
               .toList();
     return Column(
@@ -251,7 +251,9 @@ class _NuevaEntradaState extends State<NuevaEntrada> {
           controller: _busqueda,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: textos.buscarProducto,
+            labelText: widget.caja.codigos.seVen
+                ? textos.buscarProductoOCodigo
+                : textos.buscarProducto,
             helperText: _borrador.lineas.isEmpty
                 ? textos.entradaSinLineas
                 : null,

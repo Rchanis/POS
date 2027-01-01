@@ -9,6 +9,7 @@ import '../caja/lista_de_compras.dart';
 import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
+import 'codigo_del_proveedor.dart';
 import 'con_panel.dart';
 import 'encargos.dart';
 import 'errores.dart';
@@ -341,6 +342,8 @@ class _FilaDeCosa extends StatelessWidget {
                               _paraQuien(textos, caja, cosa),
                               style: estilos.bodyMedium,
                             ),
+                            if (cosa.codigo case final codigo?)
+                              CodigoDelProveedor(codigo),
                             for (final aviso in [
                               ?textoDeCambio(textos, cosa),
                               ?avisoDeCosa(textos, caja, cosa),
@@ -469,6 +472,12 @@ class _HojaDeCosaState extends State<_HojaDeCosa> {
             elegida: _proveedorId,
             alElegir: (id) => setState(() => _proveedorId = id),
           ),
+        CodigoEditable(
+          key: ValueKey(_proveedorId),
+          caja: widget.caja,
+          cosa: _cosa.conCodigos,
+          proveedorId: _proveedorId,
+        ),
         if (precios.isNotEmpty)
           Text(
             textos.ultimosPrecios(precios.join(' · ')),
@@ -550,14 +559,18 @@ class _AgregarState extends State<_Agregar> {
     final textos = Textos.of(context);
     final productos = [
       for (final p in widget.caja.compras.porAgregar)
-        if (paraBuscar(p.nombre).contains(paraBuscar(_buscado))) p,
+        if (widget.caja.codigos.coincide(p, _buscado)) p,
     ];
     return Hoja(
       titulo: textos.agregarParaLaTienda,
       contenido: [
         TextField(
           onChanged: (texto) => setState(() => _buscado = texto),
-          decoration: InputDecoration(labelText: textos.buscarProducto),
+          decoration: InputDecoration(
+            labelText: widget.caja.codigos.seVen
+                ? textos.buscarProductoOCodigo
+                : textos.buscarProducto,
+          ),
         ),
         if (productos.isEmpty) Text(textos.productoNoEsta),
         for (final p in productos)
@@ -592,6 +605,8 @@ class ComprasRechazadas extends StatelessWidget {
   );
 
   void _cerrarSiNoQuedan(BuildContext context) {
+    // Mientras se reintentaba, la persona pudo cerrarla.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     if (caja.compras.rechazados.isEmpty) Navigator.pop(context);
   }
 
@@ -632,8 +647,13 @@ class ComprasRechazadas extends StatelessWidget {
             if (caja.compras.sePuedeReintentar(fallido))
               OutlinedButton(
                 onPressed: () {
-                  _intentar(context, caja.compras.reintentar(fallido));
-                  _cerrarSiNoQuedan(context);
+                  final hecho = caja.compras.reintentar(fallido);
+                  _intentar(
+                    context,
+                    hecho.whenComplete(() {
+                      if (context.mounted) _cerrarSiNoQuedan(context);
+                    }),
+                  );
                 },
                 child: Text(switch (motivo) {
                   'cambio_mas_nuevo' || 'viaje_cerrado' => textos.marcarDeNuevo,

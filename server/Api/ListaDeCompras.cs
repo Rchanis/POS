@@ -257,6 +257,9 @@ public static class RutasDeListaDeCompras
                     .Select(p => new { p.Id, p.Nombre, p.Telefono, p.Nota }),
                 Existencias = (await repositorio.Existencias(sesion.NegocioId)).ToDictionary(e => e.ProductoId, e => e.Cantidad),
                 Minimos = await repositorio.Minimos(sesion.NegocioId),
+                Codigos = await CodigosDelProveedor.SeVen(sesion, repositorio)
+                    ? await repositorio.CodigosDeProductos(sesion.NegocioId)
+                    : new Dictionary<Guid, IReadOnlyList<CodigoEnProveedor>>(),
             };
         }).SoloDueno().Requiere(Funcion.Compras);
         negocio.MapPut("/lista-de-compras/cambios/{id:guid}", async (Guid id, DatosDeCambioDeLista datos, ListaDeCompras lista) =>

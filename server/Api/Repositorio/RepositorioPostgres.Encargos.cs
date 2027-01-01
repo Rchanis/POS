@@ -110,6 +110,8 @@ public partial class RepositorioPostgres
                 l.FotoId,
                 Estado = l.Estado.ToString(),
             }), transaccion);
+        await GuardarCodigosDeLineas(conexion, transaccion, encargo.NegocioId, encargo.Lineas.SelectMany(l =>
+            l.Codigos.Select(c => new FilaDeCodigoDeLinea(encargo.Id, l.Id, c.ProveedorId, c.Codigo))));
         await transaccion.CommitAsync();
         return true;
     }
@@ -145,6 +147,7 @@ public partial class RepositorioPostgres
             where c.negocio_id = @negocioId and (@encargoId::uuid is null or c.encargo_id = @encargoId) order by c.numero
             """, cuales, transaccion)).ToLookup(c => (c.EncargoId, c.LineaId));
         var anticipos = await LeerAnticipos(conexion, transaccion, negocioId, encargoId);
+        var codigos = await LeerCodigosDeLineas(conexion, transaccion, negocioId, encargoId);
 
         return
         [
@@ -156,6 +159,7 @@ public partial class RepositorioPostgres
                 {
                     Costo = l.Costo,
                     Cambios = [.. cambios[(e.Id, l.Id)].Select(c => new CambioDePrecio(c.Usuario, c.En, c.Antes, c.Despues))],
+                    Codigos = codigos.Contains((e.Id, l.Id)) ? [.. codigos[(e.Id, l.Id)]] : [],
                 }),
             ])
             {

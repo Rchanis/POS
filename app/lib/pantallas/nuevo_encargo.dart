@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
 import '../caja/caja.dart';
+import '../caja/codigos_del_proveedor.dart';
 import '../caja/encargo.dart';
 import '../caja/id.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'codigo_del_proveedor.dart';
 import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
@@ -45,14 +47,26 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
   final _costo = TextEditingController();
   final _precio = TextEditingController();
   final _enlace = TextEditingController();
+  final _codigo = TextEditingController();
   final _nota = TextEditingController();
   late final _campos = [
-    _nombre, _telefono, _que, _cantidad, _costo, _precio, _enlace, _nota, //
+    _nombre,
+    _telefono,
+    _que,
+    _cantidad,
+    _costo,
+    _precio,
+    _enlace,
+    _codigo,
+    _nota, //
   ];
 
   Cliente? _cliente;
   Producto? _producto;
   Uint8List? _foto;
+
+  /// De quién es el código que se escribe.
+  String? _proveedorId;
   final List<LineaDeEncargo> _lineas = [];
   final Map<String, Uint8List> _fotos = {};
   bool _guardando = false;
@@ -89,12 +103,22 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
       _enlace.text.trim().isNotEmpty &&
       !enlaceValido(_enlace.text.trim());
 
+  /// Los de un Producto se ponen en el Producto.
+  bool get _llevaCodigo =>
+      _producto == null && widget.caja.codigos.proveedores.isNotEmpty;
+  bool get _hayCodigo => _llevaCodigo && _codigo.text.trim().isNotEmpty;
+
   /// Lo que se está escribiendo, o nulo si le falta algo.
   LineaDeEncargo? _borrador(String id, String fotoId) {
     final precio = _precio.text.trim().isEmpty
         ? _sugerido
         : leerNumero(_precio.text);
-    final mal = _cantidadMal || _costoMal || _precioMal || _enlaceMal;
+    final mal =
+        _cantidadMal ||
+        _costoMal ||
+        _precioMal ||
+        _enlaceMal ||
+        (_hayCodigo && _proveedorId == null);
     if (!_hayBorrador || precio == null || mal) return null;
     final enlace = _enlace.text.trim();
     return LineaDeEncargo(
@@ -106,6 +130,9 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
       costoEstimado: leerNumero(_costo.text, cero: true),
       enlace: _producto != null || enlace.isEmpty ? null : enlace,
       fotoId: _producto != null || _foto == null ? null : fotoId,
+      codigos: [
+        if (_hayCodigo) CodigoEnProveedor(_proveedorId!, _codigo.text.trim()),
+      ],
     );
   }
 
@@ -118,7 +145,10 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
     if (linea.fotoId != null) _fotos[fotoId] = _foto!;
     _producto = null;
     _foto = null;
-    for (final campo in [_que, _cantidad, _costo, _precio, _enlace]) {
+    _proveedorId = null;
+    for (final campo in [
+      _que, _cantidad, _costo, _precio, _enlace, _codigo, //
+    ]) {
       campo.clear();
     }
   }
@@ -263,15 +293,17 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
         _campo(
           _que,
           _lineas.isEmpty ? textos.queQuiere : textos.queMasQuiere,
-          ayuda: textos.queQuiereAyuda,
+          ayuda: widget.caja.codigos.seVen
+              ? textos.queQuiereConCodigoAyuda
+              : textos.queQuiereAyuda,
           largo: 500,
           alCambiar: () => _producto = null,
         ),
         if (_producto == null)
-          ?_sugerencias(_que.text, [
+          ?_sugerencias([
             for (final p in widget.caja.productos)
               (
-                p.nombre,
+                _hayBorrador && widget.caja.codigos.coincide(p, _que.text),
                 p.nombre,
                 quetzales(p.precio),
                 () {
@@ -299,10 +331,12 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
       alCambiar: () => _cliente = null,
     ),
     if (_cliente == null) ...[
-      ?_sugerencias(_nombre.text, [
+      ?_sugerencias([
         for (final c in widget.caja.encargos.clientes)
           (
-            '${c.nombre} ${c.telefono}',
+            _nombre.text.trim().isNotEmpty &&
+                paraBuscar('${c.nombre} ${c.telefono}')
+                    .contains(paraBuscar(_nombre.text)),
             c.nombre,
             c.telefono,
             () {
@@ -332,6 +366,12 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             Text(textos.precioCadaUno(quetzales(linea.precio))),
+            if (widget.caja.codigos.seVen)
+              for (final c in linea.codigos)
+                CodigoDelProveedor(
+                  c.codigo,
+                  proveedor: widget.caja.codigos.proveedor(c.proveedorId),
+                ),
           ],
         ),
       ),
@@ -381,6 +421,27 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
                 '${widget.caja.encargos.porcentaje}',
               ),
       ),
+      if (_llevaCodigo) ...[
+        CampoDeCodigo(
+          controlador: _codigo,
+          etiqueta: textos.codigoOpcional,
+          habilitado: !_guardando,
+          alCambiar: () => setState(() {}),
+        ),
+        if (_hayCodigo) ...[
+          Text(
+            textos.codigoDeQuien,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          Opciones(
+            opciones: [
+              for (final p in widget.caja.codigos.proveedores) (p.id, p.nombre),
+            ],
+            elegida: _proveedorId,
+            alElegir: (id) => setState(() => _proveedorId = id),
+          ),
+        ],
+      ],
       if (_producto == null) ...[
         _campo(
           _enlace,
@@ -431,18 +492,9 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
     ),
   );
 
-  /// Hasta tres que contienen lo escrito: dónde buscar, nombre, dato y qué hacer al tocarla.
-  Widget? _sugerencias(
-    String escrito,
-    List<(String, String, String, VoidCallback)> opciones,
-  ) {
-    final buscado = paraBuscar(escrito);
-    final halladas = buscado.isEmpty
-        ? const <(String, String, String, VoidCallback)>[]
-        : opciones
-              .where((o) => paraBuscar(o.$1).contains(buscado))
-              .take(3)
-              .toList();
+  /// Hasta tres de las que coinciden con lo escrito: si coincide, nombre, dato y qué hacer al tocarla.
+  Widget? _sugerencias(List<(bool, String, String, VoidCallback)> opciones) {
+    final halladas = opciones.where((o) => o.$1).take(3).toList();
     if (halladas.isEmpty) return null;
     return Column(
       spacing: 4,

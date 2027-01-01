@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
 import '../caja/caja.dart';
+import '../caja/codigos_del_proveedor.dart';
 import '../caja/encargo.dart';
 import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
 import 'anticipos.dart';
 import 'cambiar_precio.dart';
+import 'codigo_del_proveedor.dart';
 import 'con_panel.dart';
 import 'errores.dart';
 import 'foto.dart';
@@ -398,6 +400,11 @@ class _Detalle extends StatelessWidget {
             Text(textos.costoDeCadaUno(quetzales(costo)))
           else if (linea.costoEstimado case final costo?)
             Text(textos.costoEstimadoCadaUno(quetzales(costo))),
+          for (final c in _codigos(linea))
+            CodigoDelProveedor(
+              c.codigo,
+              proveedor: caja.codigos.proveedor(c.proveedorId),
+            ),
           for (final c in linea.cambios)
             Text(
               textos.cambioDePrecio(
@@ -420,6 +427,13 @@ class _Detalle extends StatelessWidget {
       ),
     );
   }
+
+  /// En todos sus Proveedores: un Encargo no dice dónde se va a comprar.
+  List<CodigoEnProveedor> _codigos(LineaDeEncargo linea) =>
+      switch (linea.productoId) {
+        final productoId? => caja.codigos.deProducto(productoId),
+        null => linea.codigos,
+      };
 
   Future<void> _abrir(BuildContext context, String enlace) async {
     final avisos = ScaffoldMessenger.of(context);

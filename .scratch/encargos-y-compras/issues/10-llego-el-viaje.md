@@ -17,6 +17,7 @@
   - Se completa aunque Compras esté apagada. El Costo promedio se corrige con las Existencias de ese momento, sin contar dos veces lo que ya entró; cuando haya Ventas, lo ya vendido no se recalcula.
 - [x] Cierra el Viaje y abre el siguiente
   - Lo no comprado sigue pendiente sin marcas. Pasa lo agregado a mano, y el Proveedor elegido solo si no hay uno habitual.
+  - Para el Historial (ticket 11), cada cosa guarda lo que llegó, a cuánto se vendía y con qué precio se comparó.
 - [x] Pide conexión, y tocarlo dos veces no duplica la Entrada
   - El Dueño confirma lo que vio: si otro dispositivo lo cambió, se lo dice y no cierra nada.
   - Una compra hecha sin señal en un Viaje que otro ya cerró no se aplica sola: queda a la vista para marcarla de nuevo o descartarla.
