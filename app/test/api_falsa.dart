@@ -8,6 +8,7 @@ import 'package:pos/caja/lista_de_compras.dart';
 
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
+import 'api_viaje_falsa.dart';
 
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
 const cajero = Usuario(
@@ -18,12 +19,15 @@ const cajero = Usuario(
 );
 
 /// La API en memoria. Con [conectada] en falso, todo falla como sin internet.
-class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
+class ApiFalsa
+    with ApiInventarioFalsa, ApiDeListaFalsa, ApiDeViajeFalsa
+    implements Api {
   @override
   bool conectada = true;
   @override
   Set<Funcion> encendidas = {};
   Map<Funcion, Motivo> motivos = {};
+  @override
   List<Producto> catalogo = [
     Producto(id: 'p1', nombre: 'Arroz 10 lb', precio: Decimal.parse('58.50')),
   ];
@@ -84,6 +88,7 @@ class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
   bool fallaDespuesDeGuardar = false;
 
   /// Guarda lo que le llega, pero la respuesta se pierde.
+  @override
   bool pierdeRespuestas = false;
 
   /// Lo que se espera antes de contestar la cola.

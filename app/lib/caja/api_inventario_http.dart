@@ -1,3 +1,5 @@
+import 'package:decimal/decimal.dart';
+
 import 'api.dart';
 import 'api_inventario.dart';
 
@@ -29,6 +31,23 @@ mixin ApiInventarioHttp implements ApiInventario {
       'lineas': [for (final l in entrada.lineas) l.aJson()],
     }) as Map<String, dynamic>,
   );
+
+  @override
+  Future<List<SinCosto>> sinCosto(Usuario usuario) async => _lista(
+    await delNegocio(usuario, 'GET', 'entradas/sin-costo'),
+    SinCosto.deJson,
+  );
+
+  @override
+  Future<void> completarCosto(Usuario usuario, SinCosto linea, Decimal costo) =>
+      delNegocio(
+        usuario,
+        'PUT',
+        linea.entradaId == null
+            ? 'encargos/${linea.encargoId}/lineas/${linea.lineaId}/costo'
+            : 'entradas/${linea.entradaId}/lineas/${linea.numero}/costo',
+        {'costo': '$costo'},
+      );
 
   @override
   Future<List<Existencias>> existencias(Usuario usuario) async => _lista(

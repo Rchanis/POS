@@ -79,6 +79,7 @@ class CambioDeLista {
   const CambioDeLista({
     required this.cosa,
     required this.en,
+    this.viajeId,
     this.marca,
     this.proveedorId,
     this.deLaTienda,
@@ -87,6 +88,7 @@ class CambioDeLista {
   factory CambioDeLista.deJson(Map<String, dynamic> json) => CambioDeLista(
     cosa: _cosa(json),
     en: DateTime.parse(json['en'] as String),
+    viajeId: json['viajeId'] as String?,
     marca: _objeto(json['marca'], Marca.deJson),
     proveedorId: json['proveedorId'] as String?,
     deLaTienda: _objeto(json['deLaTienda'], DeLaTienda.deJson),
@@ -94,6 +96,9 @@ class CambioDeLista {
 
   final Cosa cosa;
   final DateTime en;
+
+  /// El Viaje que se veía al hacerlo: si sube cuando ya se cerró, no cae en el siguiente. Nulo: el primero.
+  final String? viajeId;
   final Marca? marca;
   final String? proveedorId;
   final DeLaTienda? deLaTienda;
@@ -108,6 +113,7 @@ class CambioDeLista {
   Map<String, dynamic> aJson() => {
     ..._cosaAJson(cosa),
     'en': en.toUtc().toIso8601String(),
+    'viajeId': viajeId,
     'marca': marca?.aJson(),
     'proveedorId': proveedorId,
     'deLaTienda': deLaTienda?.aJson(),
@@ -173,6 +179,7 @@ class LineaDelViaje {
 /// Lo que baja para calcular la lista sin conexión. Los Encargos y el catálogo bajan aparte.
 class DatosDeLista {
   const DatosDeLista({
+    this.viajeId,
     this.lineas = const {},
     this.proveedores = const DatosDeCompras([], []),
     this.existencias = const {},
@@ -180,6 +187,7 @@ class DatosDeLista {
   });
 
   factory DatosDeLista.deJson(Map<String, dynamic> json) => DatosDeLista(
+    viajeId: json['viajeId'] as String?,
     lineas: {
       for (final l in _lista(json['lineas'], LineaDelViaje.deJson)) l.cosa: l,
     },
@@ -201,6 +209,9 @@ class DatosDeLista {
   /// Por id de Producto; el que falta no tiene Mínimo.
   final Map<String, Decimal> minimos;
 
+  /// El abierto; nulo si todavía no hay ninguno.
+  final String? viajeId;
+
   DatosDeLista conLinea(LineaDelViaje linea) =>
       _con(lineas: {...lineas, linea.cosa: linea});
 
@@ -214,6 +225,7 @@ class DatosDeLista {
     Map<Cosa, LineaDelViaje>? lineas,
     Map<String, Decimal>? minimos,
   }) => DatosDeLista(
+    viajeId: viajeId,
     lineas: lineas ?? this.lineas,
     proveedores: proveedores,
     existencias: existencias,
@@ -221,6 +233,7 @@ class DatosDeLista {
   );
 
   Map<String, dynamic> aJson() => {
+    'viajeId': viajeId,
     'lineas': [for (final l in lineas.values) l.aJson()],
     'proveedores': [for (final p in proveedores.proveedores) p.aJson()],
     'deProductos': [for (final p in proveedores.deProductos) p.aJson()],

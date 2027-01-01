@@ -6,6 +6,7 @@ import 'api_inventario.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
+import 'viaje.dart';
 
 enum Rol { dueno, cajero }
 
@@ -77,22 +78,28 @@ class Producto {
     required this.id,
     required this.nombre,
     required this.precio,
+    this.porCompletar = false,
   });
 
   factory Producto.deJson(Map<String, dynamic> json) => Producto(
     id: json['id'] as String,
     nombre: json['nombre'] as String,
     precio: Decimal.parse(json['precio'] as String),
+    porCompletar: json['porCompletar'] as bool? ?? false,
   );
 
   final String id;
   final String nombre;
   final Decimal precio;
 
+  /// Entró de un Encargo cancelado: el Dueño todavía no revisa sus datos.
+  final bool porCompletar;
+
   Map<String, dynamic> aJson() => {
     'id': id,
     'nombre': nombre,
     'precio': '$precio',
+    'porCompletar': porCompletar,
   };
 }
 
@@ -130,7 +137,7 @@ class EstadoFuncion {
 
 /// La API propia (ADR 0002), lo único con lo que habla la app.
 /// Todo puede lanzar [SinConexion] o [Rechazo].
-abstract interface class Api implements ApiInventario, ApiDeLista {
+abstract interface class Api implements ApiInventario, ApiDeLista, ApiDeViaje {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

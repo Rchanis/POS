@@ -48,9 +48,12 @@ class _ProductosYProveedoresState extends State<ProductosYProveedores> {
                     .firstOrNull;
                 return Fila(
                   titulo: producto.nombre,
-                  detalle: habitual == null
-                      ? textos.sinProveedor
-                      : widget.datos.proveedor(habitual.proveedorId).nombre,
+                  detalle: [
+                    if (producto.porCompletar) textos.productoPorCompletar,
+                    habitual == null
+                        ? textos.sinProveedor
+                        : widget.datos.proveedor(habitual.proveedorId).nombre,
+                  ].join(' · '),
                   derecha: habitual == null ? null : UltimoPrecio(habitual),
                   elegida: producto.id == _id,
                   alTocar: () => setState(() => _id = producto.id),

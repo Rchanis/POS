@@ -62,9 +62,9 @@ class ListaDeCompras extends StatelessWidget {
                         : textos.listaVaciaSinEncargos,
                   ),
                 for (final (proveedor, suyas) in grupos) ...[
-                  _Encabezado(
+                  Encabezado(
                     proveedor?.nombre ?? textos.sinProveedor,
-                    textos.compradoDe(
+                    cuantas: textos.compradoDe(
                       suyas.where((c) => c.comprada).length,
                       suyas.length,
                     ),
@@ -72,7 +72,7 @@ class ListaDeCompras extends StatelessWidget {
                   for (final c in suyas) _FilaDeCosa(caja: caja, cosa: c),
                 ],
                 if (noHabia.isNotEmpty) ...[
-                  _Encabezado(textos.noHabia),
+                  Encabezado(textos.noHabia),
                   for (final c in noHabia)
                     Fila(
                       titulo: _conCantidad(c.cantidad, c.nombre),
@@ -188,8 +188,9 @@ class _Viaje extends StatelessWidget {
   }
 }
 
-class _Encabezado extends StatelessWidget {
-  const _Encabezado(this.nombre, [this.cuantas = '']);
+/// El nombre de un grupo, con un dato opcional a la derecha.
+class Encabezado extends StatelessWidget {
+  const Encabezado(this.nombre, {super.key, this.cuantas = ''});
 
   final String nombre;
   final String cuantas;
@@ -579,6 +580,7 @@ class ComprasRechazadas extends StatelessWidget {
   Widget _fallido(BuildContext context, CambioQueNoSubio fallido) {
     final textos = Textos.of(context);
     final cambio = fallido.cambio;
+    final motivo = caja.compras.motivo(fallido);
     final que = switch (cambio.marca?.estado) {
       EstadoEnLista.comprado => textos.estadoComprado,
       EstadoEnLista.noHabia => textos.noHabia,
@@ -598,21 +600,22 @@ class ComprasRechazadas extends StatelessWidget {
           ].join(' · '),
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        Franja(textoDeError(textos, Rechazo(fallido.op.rechazo!)), falla: true),
+        Franja(textoDeError(textos, Rechazo(motivo)), falla: true),
         Wrap(
           spacing: 8,
           children: [
-            OutlinedButton(
-              onPressed: () {
-                _intentar(context, caja.compras.reintentar(fallido));
-                _cerrarSiNoQuedan(context);
-              },
-              child: Text(
-                fallido.op.rechazo == 'cambio_mas_nuevo'
-                    ? textos.marcarDeNuevo
-                    : textos.reintentar,
+            // Lo que ya entró se volvería a rechazar.
+            if (motivo != 'ya_entro' && motivo != 'ya_comprada')
+              OutlinedButton(
+                onPressed: () {
+                  _intentar(context, caja.compras.reintentar(fallido));
+                  _cerrarSiNoQuedan(context);
+                },
+                child: Text(switch (motivo) {
+                  'cambio_mas_nuevo' || 'viaje_cerrado' => textos.marcarDeNuevo,
+                  _ => textos.reintentar,
+                }),
               ),
-            ),
             TextButton(
               onPressed: () {
                 caja.cola.descartar(fallido.op.id);

@@ -9,6 +9,8 @@ import '../formato.dart';
 import '../textos/textos.dart';
 import 'con_panel.dart';
 import 'errores.dart';
+import 'hoja.dart';
+import 'lista_de_compras.dart';
 import 'nueva_entrada.dart';
 import 'piezas.dart';
 
@@ -86,6 +88,15 @@ class _EntradasState extends State<Entradas> {
     }
   }
 
+  Future<void> _ponerCosto(SinCosto linea) async {
+    await abrirHoja<void>(
+      context,
+      widget.caja,
+      _PonerCosto(inventario: _inventario, linea: linea),
+    );
+    if (mounted) _cargar(); // también si otro ya lo había puesto
+  }
+
   void _descartar() => setState(() {
     _inventario.borrador = null;
     _escribiendo = false;
@@ -115,7 +126,12 @@ class _EntradasState extends State<Entradas> {
             alGuardar: guardando ? null : _guardar,
             alDescartar: guardando ? null : _descartar,
           ),
-          (_, _, final abierta?) => _detalle(textos, abierta),
+          // La que se acaba de cargar: quizá ya tiene el costo que le faltaba.
+          (_, _, final abierta?) => _detalle(
+            textos,
+            datos.entradas.where((e) => e.id == abierta.id).firstOrNull ??
+                abierta,
+          ),
           _ => Vacio(textos.entradasPanelVacio),
         },
       ),
@@ -143,6 +159,26 @@ class _EntradasState extends State<Entradas> {
         ),
       ),
       const Divider(),
+      if (datos.sinCosto.isNotEmpty) ...[
+        Encabezado(
+          textos.entradasSinCosto,
+          cuantas: '${datos.sinCosto.length}',
+        ),
+        for (final linea in datos.sinCosto)
+          Fila(
+            titulo: '${cantidad(linea.cantidad)} × ${linea.nombre}',
+            detalle: [
+              fecha(linea.fecha),
+              if (linea.encargoId != null) textos.apartadoDeEncargo,
+              if (linea.deQuien != '') linea.deQuien,
+            ].join(' · '),
+            derecha: OutlinedButton(
+              onPressed: () => _ponerCosto(linea),
+              child: Text(textos.ponerCosto),
+            ),
+          ),
+        Encabezado(textos.entradas),
+      ],
       if (datos.entradas.isEmpty) Vacio(textos.entradasVacio),
       for (final entrada in datos.entradas)
         Fila(
@@ -150,7 +186,9 @@ class _EntradasState extends State<Entradas> {
           detalle:
               '${fecha(entrada.fecha)} · '
               '${[for (final l in entrada.lineas) nombreDelProducto(textos, widget.caja, l.productoId)].join(', ')}',
-          derecha: _monto(entrada.total),
+          derecha: entrada.sinCosto == entrada.lineas.length
+              ? Text(textos.sinCosto)
+              : _monto(entrada.total),
           elegida: !_escribiendo && entrada.id == _abierta?.id,
           alTocar: () => setState(() {
             _abierta = entrada;
@@ -181,8 +219,15 @@ class _EntradasState extends State<Entradas> {
         for (final linea in entrada.lineas)
           Fila(
             titulo: nombreDelProducto(textos, widget.caja, linea.productoId),
-            detalle: '${cantidad(linea.cantidad)} × ${quetzales(linea.costo)}',
-            derecha: _monto(linea.total),
+            detalle: switch (linea.costo) {
+              final costo? =>
+                '${cantidad(linea.cantidad)} × ${quetzales(costo)}',
+              null => cantidad(linea.cantidad),
+            },
+            derecha: switch (linea.total) {
+              final total? => _monto(total),
+              null => Text(textos.sinCosto),
+            },
           ),
         Padding(
           padding: const EdgeInsets.all(14),
@@ -194,6 +239,11 @@ class _EntradasState extends State<Entradas> {
             ],
           ),
         ),
+        if (entrada.sinCosto > 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Text(textos.cosasSinPrecio(entrada.sinCosto)),
+          ),
       ],
     );
   }
@@ -203,4 +253,71 @@ class _EntradasState extends State<Entradas> {
 
   Widget _monto(Decimal monto) =>
       Text(quetzales(monto), style: Theme.of(context).textTheme.titleSmall);
+}
+
+/// Lo que costó algo que llegó en un Viaje sin precio. Pide conexión.
+class _PonerCosto extends StatefulWidget {
+  const _PonerCosto({required this.inventario, required this.linea});
+
+  final Inventario inventario;
+  final SinCosto linea;
+
+  @override
+  State<_PonerCosto> createState() => _PonerCostoState();
+}
+
+class _PonerCostoState extends State<_PonerCosto> {
+  String _costo = '';
+  bool _guardando = false;
+  String? _error;
+
+  Future<void> _guardar(Decimal costo) async {
+    setState(() {
+      _guardando = true;
+      _error = null;
+    });
+    try {
+      await widget.inventario.completarCosto(widget.linea, costo);
+      if (!mounted) return;
+      avisar(context, Textos.of(context).costoGuardado);
+      Navigator.pop(context);
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _guardando = false;
+        _error = textoDeError(Textos.of(context), error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final costo = leerNumero(_costo);
+    return Hoja(
+      titulo: textos.ponerCosto,
+      error: _error,
+      ocupada: _guardando,
+      pie: BotonDePie(
+        texto: textos.guardarCosto,
+        alTocar: costo == null || _guardando ? null : () => _guardar(costo),
+      ),
+      contenido: [
+        Text(
+          '${cantidad(widget.linea.cantidad)} × ${widget.linea.nombre}',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Bloqueable(
+          bloqueado: _guardando,
+          child: Campo(
+            etiqueta: textos.costoCadaUno,
+            inicial: '',
+            numero: true,
+            invalido: _costo.trim().isNotEmpty && costo == null,
+            alCambiar: (t) => setState(() => _costo = t),
+          ),
+        ),
+      ],
+    );
+  }
 }

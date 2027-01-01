@@ -11,6 +11,7 @@ import 'package:pos/caja/api_inventario.dart';
 import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
+import 'package:pos/caja/viaje.dart';
 
 import 'api_falsa.dart';
 
@@ -251,7 +252,7 @@ void main() {
   test('lee la Lista de compras, con lo que falta en nulo', () async {
     final datos = await conRespuesta(
       200,
-      '{"lineas":[{"encargoId":"e1","lineaId":"l1","productoId":null,'
+      '{"viajeId":"v1","lineas":[{"encargoId":"e1","lineaId":"l1","productoId":null,'
       '"marca":{"estado":"comprado","cantidad":"2","proveedorId":null,"precio":"285.50"},'
       '"marcaEn":"2026-12-28T15:00:00Z","proveedorId":null,"proveedorEn":null,'
       '"deLaTienda":null,"deLaTiendaEn":null}],'
@@ -259,6 +260,7 @@ void main() {
       '"existencias":{"p1":"-2"},"minimos":{"p1":"4.000"}}',
     ).listaDeCompras(dueno);
 
+    expect(datos.viajeId, 'v1');
     final silla = datos.lineas[cosaDeEncargo('e1', 'l1')]!;
     expect(silla.comprada, isTrue);
     expect(silla.marca!.precio, Decimal.parse('285.5'));
@@ -283,6 +285,7 @@ void main() {
       CambioDeLista(
         cosa: cosaDeLaTienda('p1'),
         en: DateTime.utc(2026, 12, 28, 15),
+        viajeId: 'v1',
         deLaTienda: DeLaTienda(cantidad: Decimal.fromInt(5), agregado: true),
       ),
     );
@@ -298,11 +301,77 @@ void main() {
       'lineaId': null,
       'productoId': 'p1',
       'en': '2026-12-28T15:00:00.000Z',
+      'viajeId': 'v1',
       'marca': null,
       'proveedorId': null,
       'deLaTienda': {'cantidad': '5', 'agregado': true},
     });
     expect(jsonDecode(pedidos.last.body), {'minimo': null});
+  });
+
+  test('ve lo que llega y devuelve lo que vio al recibirlo', () async {
+    final pedidos = <http.Request>[];
+    final viaje = await conRespuesta(
+      200,
+      '{"viajeId":"v1","visto":"ab12","cosas":['
+      '{"encargoId":"e1","productoId":null,"nombre":"Silla","cantidad":"2","costo":"300.25","destino":"apartado"},'
+      '{"encargoId":"e2","productoId":null,"nombre":"Lámpara","cantidad":"1","costo":null,"destino":"existencias"},'
+      '{"encargoId":"e3","productoId":"p1","nombre":"Arroz","cantidad":"1","costo":null,"destino":"yaEstaba"}]}',
+      pedidos.add,
+    ).porLlegar(dueno);
+    await conRespuesta(
+      200,
+      '{"id":"v1"}',
+      pedidos.add,
+    ).llego(dueno, viaje, DateTime(2026, 12, 31, 23, 30));
+
+    expect(viaje.cosas.map((c) => c.destino), Destino.values);
+    expect(viaje.cosas.first.costo, Decimal.parse('300.25'));
+    expect(viaje.cosas.map((c) => c.quedaPorCompletar), [false, true, false]);
+    expect(pedidos.map((p) => '${p.method} ${p.url.path}'), [
+      'GET /negocios/n1/viaje/por-llegar',
+      'PUT /negocios/n1/viajes/v1/llego',
+    ]);
+    expect(jsonDecode(pedidos.last.body), {
+      'visto': 'ab12',
+      'fecha': '2026-12-31',
+    });
+  });
+
+  test('lee lo que llegó sin costo y lo completa donde va', () async {
+    final pedidos = <http.Request>[];
+    final faltan = await conRespuesta(
+      200,
+      '[{"entradaId":"v1","numero":2,"encargoId":null,"lineaId":null,"nombre":"Arroz",'
+      '"cantidad":"6","deQuien":"PriceSmart socio","fecha":"2026-12-31"},'
+      '{"entradaId":null,"numero":null,"encargoId":"e1","lineaId":"l1","nombre":"Silla",'
+      '"cantidad":"2","deQuien":"","fecha":"2026-12-31"}]',
+      pedidos.add,
+    ).sinCosto(dueno);
+    final api = conRespuesta(200, '{"costo":"48.50"}', pedidos.add);
+    for (final falta in faltan) {
+      await api.completarCosto(dueno, falta, Decimal.parse('48.50'));
+    }
+
+    expect(faltan.first.fecha, DateTime(2026, 12, 31));
+    expect(pedidos.map((p) => '${p.method} ${p.url.path}'), [
+      'GET /negocios/n1/entradas/sin-costo',
+      'PUT /negocios/n1/entradas/v1/lineas/2/costo',
+      'PUT /negocios/n1/encargos/e1/lineas/l1/costo',
+    ]);
+    expect(jsonDecode(pedidos.last.body), {'costo': '48.5'});
+  });
+
+  test('una Entrada con líneas sin costo suma solo lo que se sabe', () async {
+    final entrada = (await conRespuesta(
+      200,
+      '[{"id":"v1","fecha":"2026-12-31","deQuien":"","nota":"","lineas":['
+      '{"productoId":"p1","cantidad":"2","costo":"10.25"},'
+      '{"productoId":"p2","cantidad":"1","costo":null}]}]',
+    ).entradas(dueno)).single;
+
+    expect(entrada.total, Decimal.parse('20.50'));
+    expect(entrada.sinCosto, 1);
   });
 
   test('un rechazo trae su código', () {

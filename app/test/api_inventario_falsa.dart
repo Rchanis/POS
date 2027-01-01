@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_inventario.dart';
 
@@ -55,6 +56,35 @@ mixin ApiInventarioFalsa implements ApiInventario {
       throw const SinConexion();
     }
     return registradas.firstWhere((e) => e.id == entrada.id);
+  }
+
+  List<SinCosto> faltanCostos = [];
+
+  /// Los costos que se completaron después, en orden.
+  final completados = <(SinCosto, Decimal)>[];
+
+  /// Si no es nulo, completar un costo se rechaza con este código.
+  String? rechazoDeCosto;
+
+  @override
+  Future<List<SinCosto>> sinCosto(Usuario usuario) async {
+    _revisar(usuario);
+    return [...faltanCostos];
+  }
+
+  @override
+  Future<void> completarCosto(
+    Usuario usuario,
+    SinCosto linea,
+    Decimal costo,
+  ) async {
+    _revisar(usuario);
+    if (rechazoDeCosto case final codigo?) throw Rechazo(codigo);
+    completados.add((linea, costo));
+    faltanCostos = [
+      for (final l in faltanCostos)
+        if (l != linea) l,
+    ];
   }
 
   @override

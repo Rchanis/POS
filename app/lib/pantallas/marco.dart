@@ -63,7 +63,10 @@ class _MarcoState extends State<Marco> {
     _Pantalla.buscar => Vender(caja: _caja, alAnotar: _abrirEncargo),
     _Pantalla.encargos => Encargos(caja: _caja, elegido: _encargoPorAbrir),
     _Pantalla.entradas => Entradas(caja: _caja),
-    _Pantalla.compras => Compras(caja: _caja),
+    _Pantalla.compras => Compras(
+      caja: _caja,
+      alLlegar: () => setState(() => _elegida = _Pantalla.inicio),
+    ),
     _Pantalla.configuracion => PantallaConfiguracion(caja: _caja),
   };
 

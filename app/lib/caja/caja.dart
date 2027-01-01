@@ -7,6 +7,7 @@ import 'compras_de_caja.dart';
 import 'encargos_de_caja.dart';
 import 'inventario.dart';
 import 'lista_de_compras.dart';
+import 'viaje.dart';
 
 /// Motor de la Caja: lo que pasa en el dispositivo, debajo de la pantalla.
 /// Avisa a las pantallas cuando algo cambia.
@@ -24,6 +25,9 @@ class Caja extends ChangeNotifier {
 
   /// La Lista de compras.
   late final compras = ComprasDeCaja(this, _api, _base, _cambio);
+
+  /// Recibir el Viaje.
+  late final viaje = ViajeDeCaja(this, _api);
 
   void _cambio() {
     _bajada++;

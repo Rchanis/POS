@@ -81,6 +81,12 @@ class ComprasDeCaja {
         (op, CambioDeLista.deJson(op.datos)),
   ];
 
+  /// Algo de la lista todavía no llega al servidor.
+  bool get hayPorSubir => _porSubir.isNotEmpty;
+
+  /// Cuando contesta el servidor lo que va por su ruta.
+  Future<void> get alTerminarLoEnCamino => _anterior;
+
   /// Algo espera en la cola: lo que siga también va por ella, para no llegar antes.
   bool get _hayEnEspera => _porSubir.any((p) => !_enCamino.contains(p.$1.id));
 
@@ -320,6 +326,7 @@ class ComprasDeCaja {
     final cambio = CambioDeLista(
       cosa: cosa,
       en: _momentoPara(cosa),
+      viajeId: _datos?.viajeId,
       marca: marca,
       proveedorId: proveedorId,
       deLaTienda: deLaTienda,
@@ -335,13 +342,26 @@ class ComprasDeCaja {
         _caja.encargos.lista.any(
           (e) => e.id == cosa.encargoId && e.porSubir != null,
         );
-    final hecho = _caja.cola
-        .hacer(op, ruta: esperaAlgo ? null : () => _porSuRuta(op, cambio))
-        .whenComplete(() => _enCamino.remove(op.id));
+    final hecho = _mandar(op, esperaAlgo ? null : () => _porSuRuta(op, cambio));
     // Se ve sin esperar al servidor: ya está guardado en el dispositivo.
     _caja.cola.leer();
     _avisar();
     return hecho;
+  }
+
+  Future<void> _mandar(
+    OperacionPendiente op,
+    Future<void> Function()? ruta,
+  ) async {
+    try {
+      await _caja.cola.hacer(op, ruta: ruta);
+    } on Rechazo catch (rechazo) {
+      // Lo cerraron en otro dispositivo: hay que ver el siguiente.
+      if (_deViajeCerrado(rechazo.codigo)) _caja.sincronizar().ignore();
+      rethrow;
+    } finally {
+      _enCamino.remove(op.id);
+    }
   }
 
   /// La hora de este dispositivo, pero siempre después de lo que aquí se veía, por si algún reloj está mal.
@@ -391,11 +411,16 @@ class ComprasDeCaja {
     }
   }
 
+  static bool _deViajeCerrado(String? codigo) =>
+      codigo == 'viaje_cerrado' || codigo == 'ya_entro';
+
   /// Lo que antes no subió de la misma cosa ya no hace falta: se volvió a marcar.
+  /// Lo de un Viaje que se cerró es otra compra: se queda hasta que la persona decida.
   void _quitarReemplazadas(OperacionPendiente op, CambioDeLista cambio) {
     for (final vieja in _base.cola(op.usuario.negocioId)) {
       if (vieja.id == op.id) return;
       if (vieja.tipo == _tipo &&
+          !_deViajeCerrado(vieja.rechazo) &&
           cambio.reemplazaA(CambioDeLista.deJson(vieja.datos))) {
         _base.quitar(vieja.id);
       }
@@ -432,10 +457,24 @@ class ComprasDeCaja {
     );
   }
 
-  /// Vuelve a intentar uno que no subió. Si perdió contra un cambio más nuevo, lo hace de nuevo, ahora.
+  /// Por qué no subió, visto ahora. Lo de un Viaje cerrado que ya se compró en el siguiente no se marca de nuevo:
+  /// pisaría esa otra compra.
+  String motivo(CambioQueNoSubio fallido) =>
+      fallido.op.rechazo == 'viaje_cerrado' &&
+          (_lineas[fallido.cambio.cosa]?.comprada ?? false)
+      ? 'ya_comprada'
+      : fallido.op.rechazo!;
+
+  /// Vuelve a intentar uno que no subió. Si perdió contra un cambio más nuevo o su Viaje ya
+  /// se cerró, lo hace de nuevo, ahora.
   Future<void> reintentar(CambioQueNoSubio fallido) {
-    if (fallido.op.rechazo != 'cambio_mas_nuevo') {
-      return _caja.cola.reintentar(fallido.op.id);
+    switch (motivo(fallido)) {
+      case 'cambio_mas_nuevo' || 'viaje_cerrado':
+        break;
+      case 'ya_comprada':
+        return Future.error(const Rechazo('ya_comprada'));
+      default:
+        return _caja.cola.reintentar(fallido.op.id);
     }
     final CambioDeLista(:cosa, :marca) = fallido.cambio;
     final hecho = _hacer(cosa, marca: marca);

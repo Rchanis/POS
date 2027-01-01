@@ -118,6 +118,7 @@ class LineaDeEncargo {
     required this.precio,
     this.productoId,
     this.costoEstimado,
+    this.costo,
     this.enlace,
     this.fotoId,
     this.estado = EstadoDeLinea.pendiente,
@@ -131,6 +132,10 @@ class LineaDeEncargo {
     cantidad: Decimal.parse(json['cantidad'] as String),
     precio: Decimal.parse(json['precio'] as String),
     costoEstimado: switch (json['costoEstimado']) {
+      final String costo => Decimal.parse(costo),
+      _ => null,
+    },
+    costo: switch (json['costo']) {
       final String costo => Decimal.parse(costo),
       _ => null,
     },
@@ -155,6 +160,9 @@ class LineaDeEncargo {
 
   /// Por unidad. Solo lo ve el Dueño.
   final Decimal? costoEstimado;
+
+  /// Lo que costó cada uno de verdad, cuando ya llegó y se sabe. Solo lo ve el Dueño.
+  final Decimal? costo;
   final String? enlace;
   final String? fotoId;
   final EstadoDeLinea estado;
@@ -183,6 +191,7 @@ class LineaDeEncargo {
   Map<String, dynamic> aJson() => {
     ...datos(),
     'estado': estado.name,
+    'costo': costo?.toString(),
     'cambios': [for (final c in cambios) c.aJson()],
   };
 }
@@ -274,11 +283,15 @@ class Encargo {
     lineas: lineas,
   );
 
-  /// Como lo ve [usuario]: el Cajero, sin costo estimado.
+  /// Como lo ve [usuario]: el Cajero, sin costos.
   Encargo para(Usuario usuario) => usuario.esDueno
       ? this
       : conLineas([
           for (final l in lineas)
-            LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),
+            LineaDeEncargo.deJson({
+              ...l.aJson(),
+              'costoEstimado': null,
+              'costo': null,
+            }),
         ]);
 }
