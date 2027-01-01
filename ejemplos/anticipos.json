@@ -1,0 +1,11 @@
+{
+  "cuentas": [
+    { "caso": "sin Anticipos falta todo", "lineas": [["2", "342.50", "pendiente"]], "anticipos": [], "porEntregar": "685.00", "falta": "685.00", "sobra": "0" },
+    { "caso": "el del spec", "lineas": [["1", "3240", "comprado"]], "anticipos": ["1470"], "porEntregar": "3240", "falta": "1770", "sobra": "0" },
+    { "caso": "varios Anticipos", "lineas": [["1", "100.01", "pendiente"]], "anticipos": ["50.01", "0.01"], "porEntregar": "100.01", "falta": "49.99", "sobra": "0" },
+    { "caso": "cada línea se redondea al centavo, el medio hacia arriba", "lineas": [["0.5", "0.01", "pendiente"], ["1.125", "10.20", "tienda"]], "anticipos": [], "porEntregar": "11.49", "falta": "11.49", "sobra": "0" },
+    { "caso": "pagado exacto", "lineas": [["3", "33.33", "tienda"]], "anticipos": ["99.99"], "porEntregar": "99.99", "falta": "0", "sobra": "0" },
+    { "caso": "dos Cajas recibieron de más", "lineas": [["1", "500", "pendiente"]], "anticipos": ["300", "300"], "porEntregar": "500", "falta": "0", "sobra": "100" },
+    { "caso": "lo cancelado no se cobra", "lineas": [["1", "500", "cancelado"], ["1", "80", "pendiente"]], "anticipos": ["100"], "porEntregar": "80", "falta": "0", "sobra": "20" }
+  ]
+}

@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pos/caja/anticipo.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
@@ -92,6 +93,22 @@ void main() {
     ]);
 
     expect(e.faltaPagarDeLoQueLlego, Decimal.parse('695.25'));
+
+    // Los Anticipos se usan enteros antes de cobrar el resto.
+    Encargo con(String monto) => e.conAnticipos([
+      Anticipo(
+        id: 'a1',
+        numero: 'C1-0001',
+        monto: Decimal.parse(monto),
+        metodo: MetodoDePago.efectivo,
+        usuario: 'Luis',
+        recibidoEn: DateTime.utc(2027, 1, 9),
+        total: e.totalPorEntregar,
+        dejado: Decimal.parse(monto),
+      ),
+    ]);
+    expect(con('95.24').faltaPagarDeLoQueLlego, Decimal.parse('600.01'));
+    expect(con('800').faltaPagarDeLoQueLlego, Decimal.zero);
   });
 
   test('el teléfono lleva el código de Guatemala si tiene 8 dígitos', () {

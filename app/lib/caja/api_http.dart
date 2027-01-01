@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show IOException;
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 import 'package:http/http.dart' as http;
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'api_inventario_http.dart';
 import 'cola.dart';
@@ -134,6 +136,38 @@ class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
       });
 
   @override
+  Future<CajaRegistrada> registrarCaja(Usuario usuario, String id) async =>
+      CajaRegistrada.deJson(
+        await delNegocio(usuario, 'PUT', 'cajas/$id') as Map<String, dynamic>,
+      );
+
+  @override
+  Future<Set<MetodoDePago>> pedirComprobante(
+    Usuario usuario,
+    MetodoDePago metodo,
+    bool pedir,
+  ) async => {
+    for (final m in await delNegocio(
+      usuario,
+      'PUT',
+      'metodos-de-pago/${metodo.name}',
+      {'pideComprobante': pedir},
+    ) as List)
+      MetodoDePago.values.byName(m as String),
+  };
+
+  @override
+  Future<Encargo> recibirAnticipo(OperacionPendiente anticipo) async =>
+      Encargo.deJson(
+        await delNegocio(
+          anticipo.usuario,
+          'PUT',
+          'anticipos/${anticipo.id}',
+          anticipo.datos,
+        ) as Map<String, dynamic>,
+      );
+
+  @override
   Future<String?> subirOperacion(OperacionPendiente operacion) async {
     final respuestas = await delNegocio(operacion.usuario, 'POST', 'cola', [
       {'id': operacion.id, 'tipo': operacion.tipo, 'datos': operacion.datos},
@@ -175,19 +209,21 @@ class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
     String ruta, [
     Usuario? usuario,
     Object? cuerpo,
-  ]) async => jsonDecode(
-    utf8.decode(
-      await _enviar(
-        metodo,
-        ruta,
-        usuario: usuario,
-        cuerpo: cuerpo,
-        espera: cuerpo is Uint8List
-            ? _esperaDeFoto
-            : const Duration(seconds: 10),
-      ),
-    ),
-  );
+  ]) async {
+    final respuesta = await _enviar(
+      metodo,
+      ruta,
+      usuario: usuario,
+      cuerpo: cuerpo,
+      espera: cuerpo is Uint8List ? _esperaDeFoto : const Duration(seconds: 10),
+    );
+    try {
+      return jsonDecode(utf8.decode(respuesta));
+    } on FormatException {
+      // No contestó el servidor sino la red, como un wifi que pide entrar.
+      throw const SinConexion();
+    }
+  }
 
   /// Un [Uint8List] va tal cual; lo demás, como JSON.
   Future<Uint8List> _enviar(
@@ -215,6 +251,8 @@ class ApiHttp with ApiInventarioHttp, ApiDeListaHttp implements Api {
           .timeout(espera);
     } on http.ClientException {
       throw const SinConexion();
+    } on IOException {
+      throw const SinConexion(); // la conexión segura no se pudo abrir
     } on TimeoutException {
       throw const SinConexion();
     }

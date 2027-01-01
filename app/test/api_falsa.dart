@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
+import 'package:pos/caja/anticipo.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
@@ -49,6 +50,7 @@ class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
     final respuesta = Configuracion(
       negocio: 'Mi Tienda',
       funciones: {...encendidas},
+      conComprobante: {...conComprobante},
     );
     await demora;
     if (rechazo case final codigo?) throw Rechazo(codigo);
@@ -235,6 +237,7 @@ class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
   Future<String?> subirOperacion(OperacionPendiente operacion) async {
     _conexion();
     subidas.add((operacion.usuario, operacion.id));
+    tiposSubidos.add(operacion.tipo);
     await demoraDeCola;
     if (rechazosDeCola[operacion.id] case final codigo?) return codigo;
     if (operacion.fotos.any((f) => !fotos.containsKey(f))) {
@@ -243,6 +246,15 @@ class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
     final falla = fallas.contains(operacion.id);
     if (operacion.tipo == 'encargo' && (!falla || fallaDespuesDeGuardar)) {
       _guardarEncargo(operacion.id, operacion.datos);
+    }
+    if (!falla || fallaDespuesDeGuardar) {
+      final rechazo = switch (operacion.tipo) {
+        'turno' => _abrirTurno(operacion),
+        'corte' => _cortar(operacion),
+        'anticipo' => _guardarAnticipo(operacion),
+        _ => null,
+      };
+      if (rechazo != null) return rechazo;
     }
     if (operacion.tipo == 'lista_de_compras' && !falla) {
       final rechazo = aplicarALaLista(
@@ -253,6 +265,113 @@ class ApiFalsa with ApiInventarioFalsa, ApiDeListaFalsa implements Api {
     }
     if (falla) throw const FallaDelServidor();
     _responder();
+    return null;
+  }
+
+  Set<MetodoDePago> conComprobante = {};
+
+  /// Por id: su serie.
+  Map<String, String> cajas = {};
+
+  /// Por id: lo que se mandó al abrirlo y al cortarlo.
+  Map<String, Map<String, dynamic>> turnos = {};
+
+  /// Lo que se espera antes de contestar la ruta de recibir un Anticipo.
+  Future<void>? demoraDeAnticipo;
+
+  /// Los tipos de lo que llegó por la cola, en orden.
+  List<String> tiposSubidos = [];
+
+  @override
+  Future<CajaRegistrada> registrarCaja(Usuario usuario, String id) async {
+    _conexion();
+    if (!usuario.esDueno) throw const Rechazo('solo_dueno');
+    final serie = cajas.putIfAbsent(id, () => 'C${cajas.length + 1}');
+    _responder();
+    return CajaRegistrada(
+      id: id,
+      nombre: 'Caja ${serie.substring(1)}',
+      serie: serie,
+    );
+  }
+
+  @override
+  Future<Set<MetodoDePago>> pedirComprobante(
+    Usuario usuario,
+    MetodoDePago metodo,
+    bool pedir,
+  ) async {
+    _conexion();
+    if (!usuario.esDueno) throw const Rechazo('solo_dueno');
+    pedir ? conComprobante.add(metodo) : conComprobante.remove(metodo);
+    return {...conComprobante};
+  }
+
+  @override
+  Future<Encargo> recibirAnticipo(OperacionPendiente anticipo) async {
+    _conexion();
+    await demoraDeAnticipo;
+    final encargo = anotados.firstWhere(
+      (e) => e.id == anticipo.datos['encargoId'],
+    );
+    if (Anticipo.deLaCola(anticipo).monto > encargo.falta) {
+      throw const Rechazo('anticipo_de_mas');
+    }
+    final conLoDelServidor = OperacionPendiente(
+      id: anticipo.id,
+      usuario: anticipo.usuario,
+      tipo: anticipo.tipo,
+      datos: {
+        ...anticipo.datos,
+        'total': '${encargo.totalPorEntregar}',
+        'dejado': '${encargo.dejado + Anticipo.deLaCola(anticipo).monto}',
+      },
+    );
+    if (_guardarAnticipo(conLoDelServidor) case final codigo?) {
+      throw Rechazo(codigo);
+    }
+    _responder();
+    return anotados
+        .firstWhere((e) => e.id == encargo.id)
+        .para(anticipo.usuario);
+  }
+
+  String? _abrirTurno(OperacionPendiente op) {
+    if (turnos.containsKey(op.id)) return null;
+    if (!cajas.containsKey(op.datos['cajaId'])) return 'caja_desconocida';
+    if (turnos.values.any(
+      (t) => t['cajaId'] == op.datos['cajaId'] && t['contado'] == null,
+    )) {
+      return 'turno_abierto';
+    }
+    turnos[op.id] = {...op.datos};
+    return null;
+  }
+
+  String? _cortar(OperacionPendiente op) {
+    final turno = turnos[op.datos['turnoId']];
+    if (turno == null) return 'turno_desconocido';
+    if (turno['contado'] == null) turno.addAll(op.datos);
+    return null;
+  }
+
+  String? _guardarAnticipo(OperacionPendiente op) {
+    final anticipo = Anticipo.deJson(Anticipo.deLaCola(op).aJson());
+    final guardados = [for (final e in anotados) ...e.anticipos];
+    if (guardados.any((a) => a.id == anticipo.id)) return null;
+    if (!turnos.containsKey(op.datos['turnoId'])) return 'turno_desconocido';
+    if (anotados.every((e) => e.id != op.datos['encargoId'])) {
+      return 'encargo_desconocido';
+    }
+    if (guardados.any((a) => a.numero == anticipo.numero)) {
+      return 'numero_repetido';
+    }
+    anotados = [
+      for (final e in anotados)
+        e.id == op.datos['encargoId']
+            ? e.conAnticipos([...e.anticipos, anticipo])
+            : e,
+    ];
     return null;
   }
 

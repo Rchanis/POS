@@ -23,7 +23,7 @@ public abstract class EncargosPruebas(IAlmacen almacen)
         Assert.True(await _repositorio.CrearEncargo(encargo, soloSiEstaEncendida: false));
 
         var leido = Assert.Single(await _repositorio.Encargos(n.Id));
-        Assert.Equal(encargo with { Lineas = [] }, leido with { Lineas = [] });
+        Assert.Equal(encargo with { Lineas = [], Anticipos = [] }, leido with { Lineas = [], Anticipos = [] });
         Assert.Equal(encargo.Lineas, leido.Lineas.Select(l => l with { Cambios = encargo.Lineas[0].Cambios }));
         Assert.All(leido.Lineas, l => Assert.Empty(l.Cambios));
         Assert.Empty(await _repositorio.Encargos((await Nuevo()).Id));

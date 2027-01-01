@@ -6,6 +6,7 @@ import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'errores.dart';
+import 'turno.dart';
 
 /// Solo el Dueño. Pide conexión.
 class PantallaConfiguracion extends StatefulWidget {
@@ -88,6 +89,7 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
                 ),
                 if (widget.caja.encendida(Funcion.encargos))
                   _Porcentaje(caja: widget.caja),
+                EsteDispositivo(caja: widget.caja),
               ],
             ),
           ),

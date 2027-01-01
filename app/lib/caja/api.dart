@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
+import 'anticipo.dart';
 import 'api_inventario.dart';
 import 'cola.dart';
 import 'encargo.dart';
@@ -50,13 +51,21 @@ class Usuario {
 
 /// Lo que baja a cada Caja.
 class Configuracion {
-  const Configuracion({required this.negocio, required this.funciones});
+  const Configuracion({
+    required this.negocio,
+    required this.funciones,
+    this.conComprobante = const {},
+  });
 
   factory Configuracion.deJson(Map<String, dynamic> json) => Configuracion(
     negocio: json['negocio'] as String,
     funciones: {
       for (final f in json['funciones'] as List)
         Funcion.values.byName(f as String),
+    },
+    conComprobante: {
+      for (final m in json['conComprobante'] as List? ?? [])
+        MetodoDePago.values.byName(m as String),
     },
   );
 
@@ -65,9 +74,13 @@ class Configuracion {
   /// Las encendidas.
   final Set<Funcion> funciones;
 
+  /// Los métodos para los que el Dueño pide Comprobante de pago.
+  final Set<MetodoDePago> conComprobante;
+
   Map<String, dynamic> aJson() => {
     'negocio': negocio,
     'funciones': [for (final f in funciones) f.name],
+    'conComprobante': [for (final m in conComprobante) m.name],
   };
 }
 
@@ -179,6 +192,19 @@ abstract interface class Api implements ApiInventario, ApiDeLista {
 
   /// Solo el Dueño.
   Future<void> cambiarPorcentaje(Usuario usuario, Decimal porcentaje);
+
+  /// Solo el Dueño. Este dispositivo como Caja, con su serie; repetir el [id] da la misma.
+  Future<CajaRegistrada> registrarCaja(Usuario usuario, String id);
+
+  /// Solo el Dueño. Devuelve todos los que lo piden.
+  Future<Set<MetodoDePago>> pedirComprobante(
+    Usuario usuario,
+    MetodoDePago metodo,
+    bool pedir,
+  );
+
+  /// Con conexión: se rechaza si pasa de lo que falta. Devuelve cómo quedó el Encargo.
+  Future<Encargo> recibirAnticipo(OperacionPendiente anticipo);
 
   /// Lo que quedó pendiente sin conexión, a nombre de quien lo hizo.
   /// Devuelve por qué no se aceptó, o nulo.

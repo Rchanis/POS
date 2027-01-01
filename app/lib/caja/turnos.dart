@@ -1,0 +1,251 @@
+import 'dart:typed_data';
+
+import 'package:decimal/decimal.dart';
+
+import 'anticipo.dart';
+import 'api.dart';
+import 'base_local.dart';
+import 'caja.dart';
+import 'cola.dart';
+import 'encargo.dart';
+import 'id.dart';
+
+/// La parte de la [Caja] que lleva su serie, su Turno, los Anticipos y el Corte. Registrarla pide conexión;
+/// lo demás no.
+class TurnosDeCaja {
+  TurnosDeCaja(this._caja, this._api, this._base, this._avisar);
+
+  static const _tipos = ['turno', 'anticipo', 'corte'];
+  static final _maximo = Decimal.fromInt(1000000000);
+
+  final Caja _caja;
+  final Api _api;
+  final BaseLocal _base;
+  final void Function() _avisar;
+
+  String get _negocio => _caja.usuario!.negocioId;
+
+  /// Nulo: este dispositivo no es una Caja de este Negocio.
+  CajaRegistrada? get registrada => _base.caja(_negocio);
+
+  /// Nulo: no hay Turno abierto.
+  Turno? get abierto => _abiertoEn(registrada);
+
+  Turno? _abiertoEn(CajaRegistrada? caja) =>
+      caja?.turno?.corte == null ? caja?.turno : null;
+
+  /// Lo que no subió. No se descarta: es dinero que sí se recibió o se contó, y quizá ya llegó.
+  List<OperacionPendiente> get fallidas => [
+    for (final tipo in _tipos)
+      for (final op in _caja.cola.de(tipo))
+        if (op.rechazo != null) op,
+  ];
+
+  /// Solo el Dueño. Pide conexión.
+  Future<void> registrar() async {
+    final usuario = _caja.usuario!;
+    final nueva = await _api.registrarCaja(usuario, _base.dispositivo());
+    _base.juntos(() {
+      if (_base.caja(usuario.negocioId) == null) {
+        _base.guardarCaja(usuario.negocioId, nueva);
+      }
+    });
+    _avisar();
+  }
+
+  Future<void> abrir(Decimal fondoInicial) async {
+    _revisar(fondoInicial >= Decimal.zero && _enCentavos(fondoInicial));
+    await _caja.cola.hacer(
+      _guardar((caja) {
+        if (_abiertoEn(caja) != null) throw const Rechazo('turno_abierto');
+        final turno = Turno(
+          id: nuevoId(),
+          usuario: _caja.usuario!.nombre,
+          abiertoEn: DateTime.now(),
+          fondoInicial: fondoInicial,
+        );
+        return (
+          caja.con(turno: turno),
+          _operacion(
+            turno.id,
+            'turno',
+            {
+              'cajaId': caja.id,
+              'abiertoEn': turno.aJson()['abiertoEn'],
+              'fondoInicial': '$fondoInicial',
+            },
+            // El servidor no abre uno mientras no le llegue el Corte del anterior.
+            despuesDe: [?caja.turno?.corte?.id],
+          ),
+        );
+      }),
+    );
+  }
+
+  /// Con conexión puede lanzar [Rechazo] y no queda nada; sin ella queda en la cola.
+  Future<Anticipo> recibir(
+    String encargoId, {
+    required Decimal monto,
+    required MetodoDePago metodo,
+    String? referencia,
+    Uint8List? foto,
+  }) async {
+    final usuario = _caja.usuario!;
+    final encargo = _caja.encargos.lista.firstWhere((e) => e.id == encargoId);
+    if (encargo.porSubir?.rechazo case final rechazo?
+        when rechazo != fallaDelServidor) {
+      throw const Rechazo('encargo_no_subio');
+    }
+    _revisar(monto > Decimal.zero && _enCentavos(monto));
+    if (monto > encargo.falta) throw const Rechazo('anticipo_de_mas');
+    if (referencia == null &&
+        foto == null &&
+        _caja.configuracion!.conComprobante.contains(metodo)) {
+      throw const Rechazo('falta_comprobante');
+    }
+    if (foto != null) revisarFoto(foto);
+
+    final fotos = {nuevoId(): ?foto};
+    late Anticipo anticipo;
+    final op = _guardar((caja) {
+      final turno = _abiertoEn(caja);
+      if (turno == null) throw const Rechazo('sin_turno');
+      final conNumero = caja.con(ultimoNumero: caja.ultimoNumero + 1);
+      anticipo = Anticipo(
+        id: nuevoId(),
+        numero: conNumero.numero,
+        monto: monto,
+        metodo: metodo,
+        referencia: referencia,
+        fotoId: fotos.keys.firstOrNull,
+        usuario: usuario.nombre,
+        recibidoEn: DateTime.now(),
+        total: encargo.totalPorEntregar,
+        dejado: encargo.dejado + monto,
+      );
+      return (
+        conNumero.con(
+          turno: turno.con(anticipos: [...turno.anticipos, anticipo]),
+        ),
+        _operacion(
+          anticipo.id,
+          'anticipo',
+          {
+            ...anticipo.aJson()
+              ..remove('id')
+              ..remove('usuario'),
+            'encargoId': encargoId,
+            'turnoId': turno.id,
+          },
+          despuesDe: [encargoId, turno.id],
+          fotos: [...fotos.keys],
+        ),
+      );
+    }, fotos);
+    await _caja.cola.hacer(
+      op,
+      fotos: fotos,
+      ruta: () async {
+        final encargo = await _api.recibirAnticipo(op);
+        // El servidor sabe de lo que otra Caja recibió: el documento lleva su total y lo dejado.
+        anticipo = encargo.anticipos.firstWhere((a) => a.id == op.id);
+        _caja.encargos.recordar(usuario, encargo);
+        _caja.encargos.recordarAnticipo(op);
+      },
+      // Con un número repetido no: se volvería a dar el mismo. Queda a la vista entre lo que no subió.
+      deshacer: (codigo) =>
+          codigo != 'numero_repetido' &&
+          _deshacer(op.usuario.negocioId, anticipo),
+    );
+    return anticipo;
+  }
+
+  /// Quita un Anticipo que el servidor no aceptó y libera su número. Falso si ya no se puede sin dejar un hueco en
+  /// la serie o cambiar un Corte.
+  bool _deshacer(String negocioId, Anticipo anticipo) {
+    final caja = _base.caja(negocioId)!;
+    final turno = _abiertoEn(caja);
+    if (caja.numero != anticipo.numero ||
+        turno == null ||
+        turno.anticipos.lastOrNull?.id != anticipo.id) {
+      return false;
+    }
+    _base.guardarCaja(
+      negocioId,
+      caja.con(
+        ultimoNumero: caja.ultimoNumero - 1,
+        turno: turno.con(
+          anticipos: turno.anticipos.sublist(0, turno.anticipos.length - 1),
+        ),
+      ),
+    );
+    return true;
+  }
+
+  Future<CorteDeCaja> cortar(Decimal contado) async {
+    _revisar(contado >= Decimal.zero && _enCentavos(contado));
+    late CorteDeCaja corte;
+    await _caja.cola.hacer(
+      _guardar((caja) {
+        final turno = _abiertoEn(caja);
+        if (turno == null) throw const Rechazo('sin_turno');
+        corte = CorteDeCaja(
+          id: nuevoId(),
+          usuario: _caja.usuario!.nombre,
+          cortadoEn: DateTime.now(),
+          esperado: turno.esperado,
+          contado: contado,
+        );
+        return (
+          caja.con(turno: turno.con(corte: corte)),
+          _operacion(
+            corte.id,
+            'corte',
+            {
+              ...corte.aJson()
+                ..remove('id')
+                ..remove('usuario'),
+              'turnoId': turno.id,
+            },
+            despuesDe: [turno.id],
+          ),
+        );
+      }),
+    );
+    return corte;
+  }
+
+  /// Lee la Caja, la cambia y encola la operación, todo o nada: un cierre a medias no salta ni repite un número.
+  OperacionPendiente _guardar(
+    (CajaRegistrada, OperacionPendiente) Function(CajaRegistrada caja) cambio, [
+    Map<String, Uint8List> fotos = const {},
+  ]) => _base.juntos(() {
+    final antes = registrada;
+    if (antes == null) throw const Rechazo('sin_caja');
+    final (despues, op) = cambio(antes);
+    _base.guardarCaja(_negocio, despues);
+    _base.encolar(op, fotos);
+    return op;
+  });
+
+  OperacionPendiente _operacion(
+    String id,
+    String tipo,
+    Map<String, dynamic> datos, {
+    required List<String> despuesDe,
+    List<String> fotos = const [],
+  }) => OperacionPendiente(
+    id: id,
+    usuario: _caja.usuario!,
+    tipo: tipo,
+    datos: {...datos, 'despuesDe': despuesDe},
+    fotos: fotos,
+  );
+
+  static bool _enCentavos(Decimal monto) =>
+      monto < _maximo && monto.round(scale: 2) == monto;
+
+  static void _revisar(bool bien) {
+    if (!bien) throw const Rechazo('datos_invalidos');
+  }
+}

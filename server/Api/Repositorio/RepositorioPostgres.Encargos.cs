@@ -117,23 +117,33 @@ public partial class RepositorioPostgres
     public async Task<IReadOnlyList<Encargo>> Encargos(Guid negocioId)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
+        return await LeerEncargos(conexion, null, negocioId, null);
+    }
+
+    /// <summary>Uno, o todos sin <paramref name="encargoId"/>. Dentro de una transacción, para decidir con él bloqueado.</summary>
+    private static async Task<IReadOnlyList<Encargo>> LeerEncargos(
+        NpgsqlConnection conexion, NpgsqlTransaction? transaccion, Guid negocioId, Guid? encargoId)
+    {
+        var cuales = new { negocioId, encargoId };
         var encargos = await conexion.QueryAsync<FilaDeEncargo>(
             """
             select id, cliente_id, nota, anotado_por, anotado_en from encargo
-            where negocio_id = @negocioId order by anotado_en desc
-            """, new { negocioId });
+            where negocio_id = @negocioId and (@encargoId::uuid is null or id = @encargoId) order by anotado_en desc
+            """, cuales, transaccion);
         var lineas = (await conexion.QueryAsync<FilaDeLineaDeEncargo>(
             """
             select encargo_id, id, producto_id, descripcion, cantidad, precio, costo_estimado, enlace, foto_id, estado
-            from encargo_linea where negocio_id = @negocioId order by orden
-            """, new { negocioId })).ToLookup(l => l.EncargoId);
+            from encargo_linea
+            where negocio_id = @negocioId and (@encargoId::uuid is null or encargo_id = @encargoId) order by orden
+            """, cuales, transaccion)).ToLookup(l => l.EncargoId);
         var cambios = (await conexion.QueryAsync<FilaDeCambio>(
             """
             select c.encargo_id, c.linea_id, u.nombre as usuario, c.en, c.antes, c.despues
             from encargo_cambio_de_precio c
             join usuario u on u.negocio_id = c.negocio_id and u.id = c.usuario_id
-            where c.negocio_id = @negocioId order by c.numero
-            """, new { negocioId })).ToLookup(c => (c.EncargoId, c.LineaId));
+            where c.negocio_id = @negocioId and (@encargoId::uuid is null or c.encargo_id = @encargoId) order by c.numero
+            """, cuales, transaccion)).ToLookup(c => (c.EncargoId, c.LineaId));
+        var anticipos = await LeerAnticipos(conexion, transaccion, negocioId, encargoId);
 
         return
         [
@@ -145,7 +155,10 @@ public partial class RepositorioPostgres
                 {
                     Cambios = [.. cambios[(e.Id, l.Id)].Select(c => new CambioDePrecio(c.Usuario, c.En, c.Antes, c.Despues))],
                 }),
-            ])),
+            ])
+            {
+                Anticipos = [.. anticipos[e.Id]],
+            }),
         ];
     }
 

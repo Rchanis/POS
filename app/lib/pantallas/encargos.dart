@@ -7,6 +7,7 @@ import '../caja/encargo.dart';
 import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
+import 'anticipos.dart';
 import 'cambiar_precio.dart';
 import 'con_panel.dart';
 import 'errores.dart';
@@ -139,7 +140,7 @@ class _EncargosState extends State<Encargos> {
         _EtiquetaDeEncargo(caja: _caja, encargo: encargo),
         Text(
           encargo.abierto
-              ? quetzales(encargo.totalPorEntregar)
+              ? loQueFalta(textos, encargo)
               : fecha(encargo.anotadoEn),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
@@ -295,13 +296,7 @@ class _Detalle extends StatelessWidget {
               children: [
                 if (encargo.nota case final nota?)
                   Text(nota, style: estilos.bodyLarge),
-                if (encargo.abierto) ...[
-                  Dato(
-                    textos.totalPorEntregar,
-                    quetzales(encargo.totalPorEntregar),
-                  ),
-                  Text(textos.precioPuedeCambiar, style: estilos.bodyMedium),
-                ],
+                CuentaDeEncargo(caja: caja, encargo: encargo),
                 if (encargo.enLaTienda.isNotEmpty)
                   OutlinedButton(
                     onPressed: () => avisarQueLlego(context, caja, encargo),
@@ -476,6 +471,7 @@ class _Rechazado extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Franja(textoDeError(textos, Rechazo(op.rechazo!)), falla: true),
+        if (caja.cola.laEsperan(op.id)) Franja(textos.encargoConAnticipo),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Wrap(
@@ -485,7 +481,8 @@ class _Rechazado extends StatelessWidget {
                 onPressed: () => caja.cola.reintentar(encargo.id),
                 child: Text(textos.reintentar),
               ),
-              if (usuario.esDueno || usuario == op.usuario)
+              if ((usuario.esDueno || usuario == op.usuario) &&
+                  !caja.cola.laEsperan(op.id))
                 TextButton(
                   onPressed: () => _descartar(context),
                   child: Text(textos.descartar),
