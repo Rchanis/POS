@@ -9,6 +9,7 @@ import 'package:pos/caja/lista_de_compras.dart';
 
 import 'api_cancelaciones_falsa.dart';
 import 'api_codigos_falsa.dart';
+import 'api_dinero_falsa.dart';
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
 import 'api_ventas_falsa.dart';
@@ -28,6 +29,7 @@ class ApiFalsa
         ApiInventarioFalsa,
         ApiDeCodigosFalsa,
         ApiDeListaFalsa,
+        ApiDeDineroFalsa,
         ApiDeViajeFalsa,
         ApiDeVentasFalsa,
         ApiDeCancelacionesFalsa
@@ -273,6 +275,7 @@ class ApiFalsa
         'turno' => _abrirTurno(operacion),
         'corte' => _cortar(operacion),
         'anticipo' => _guardarAnticipo(operacion),
+        'salida_de_efectivo' || 'gasto' => guardarDinero(operacion),
         'venta' => aplicarVenta(operacion),
         'devolucion_de_anticipo' => aplicarDevolucion(operacion),
         'cancelacion' => aplicarCancelacion(operacion),

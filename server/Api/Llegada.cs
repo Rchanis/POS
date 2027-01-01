@@ -16,7 +16,7 @@ public enum Destino
 }
 
 /// <summary>De dónde sale el precio con que se compara lo pagado. Como Referencia en la app (revision_de_precios.dart).</summary>
-public enum Referencia { UltimoPrecio, CostoEstimado }
+public enum Referencia { Confirmado, UltimoPrecio, CostoEstimado }
 
 /// <summary>
 /// Algo comprado en el Viaje. Sin ProductoId es algo descrito en un Encargo. El Costo es lo que se pagó por cada uno, y
@@ -30,11 +30,15 @@ public record CosaPorLlegar(
     public decimal? PrecioAnterior { get; private init; }
     public Referencia? Referencia { get; private init; }
 
-    /// <summary>El último precio en ese Proveedor o, si no hay, el costo estimado del Encargo.</summary>
-    public CosaPorLlegar ComparadaCon(decimal? ultimoPrecio, decimal? costoEstimado) => this with
+    /// <summary>
+    /// El precio confirmado en ese Proveedor antes de comprar; si no hay, el último precio en él o el costo estimado del
+    /// Encargo.
+    /// </summary>
+    public CosaPorLlegar ComparadaCon(decimal? confirmado, decimal? ultimoPrecio, decimal? costoEstimado) => this with
     {
-        PrecioAnterior = ultimoPrecio ?? costoEstimado,
-        Referencia = ultimoPrecio is not null ? Pos.Referencia.UltimoPrecio
+        PrecioAnterior = confirmado ?? ultimoPrecio ?? costoEstimado,
+        Referencia = confirmado is not null ? Pos.Referencia.Confirmado
+            : ultimoPrecio is not null ? Pos.Referencia.UltimoPrecio
             : costoEstimado is not null ? Pos.Referencia.CostoEstimado : null,
     };
 
@@ -62,10 +66,11 @@ public record PorLlegar(Guid? ViajeId, IReadOnlyList<CosaPorLlegar> Cosas)
 
 /// <summary>
 /// Una cosa de un Viaje cerrado, con las cifras de ese momento; solo el Costo se completa después. Trae costos: nunca es
-/// para el Cajero.
+/// para el Cajero. ParaLaTienda: entró a Existencias, también si era de un Encargo cancelado.
 /// </summary>
 public record CosaRecibida(
-    Cosa Cosa, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, Referencia? Referencia);
+    Cosa Cosa, string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta,
+    decimal? PrecioAnterior, Referencia? Referencia);
 
 /// <summary>Lo que hay que guardar al llegar un Viaje. La Entrada lleva el id del Viaje: uno no puede hacer dos.</summary>
 public record Llegada(

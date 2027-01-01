@@ -6,9 +6,11 @@ import 'base_local.dart';
 import 'caja.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'id.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'revision_de_precios.dart';
 
 /// Un cambio a la lista que no subió.
@@ -23,6 +25,7 @@ typedef CambioQueNoSubio = ({
 class ComprasDeCaja {
   ComprasDeCaja(this._caja, this._api, this._base, this._avisar) {
     _caja.cola.alSubir[_tipo] = _subido;
+    dinero = DineroDeCaja(_caja, _api, _base, _avisar);
   }
 
   static const _tipo = 'lista_de_compras';
@@ -33,6 +36,9 @@ class ComprasDeCaja {
 
   /// Algo cambió aquí: lo que venga bajando ya es viejo.
   final void Function() _avisar;
+
+  /// El efectivo, los gastos y lo que se espera ganar.
+  late final DineroDeCaja dinero;
 
   DatosDeLista? _datos;
 
@@ -69,9 +75,10 @@ class ComprasDeCaja {
     }
   }
 
-  void poner(DatosDeLista datos) => _guardar(_usuario, datos);
+  void poner(DatosDeLista datos) => guardar(_usuario, datos);
 
-  void _guardar(Usuario usuario, DatosDeLista datos) {
+  /// En la copia de ese Dueño y, si es quien está, también a la vista.
+  void guardar(Usuario usuario, DatosDeLista datos) {
     _base.guardarListaDeCompras(usuario, datos);
     if (_caja.usuario == usuario) _datos = datos;
   }
@@ -160,6 +167,11 @@ class ComprasDeCaja {
         _proveedor(datos, delViaje, linea.productoId) ??
         // De algo que no es Producto solo se sabe dónde tiene código.
         (delViaje.comprada ? null : linea.codigos.firstOrNull?.proveedorId);
+    final confirmado = _confirmado(
+      _dondeSeConfirma(cosa),
+      delViaje,
+      proveedorId,
+    );
     final ultimo = _ultimoPrecio(datos, linea.productoId, proveedorId);
     final producto = linea.estado == EstadoDeLinea.cancelado
         ? _caja.productos.where((p) => p.id == linea.productoId).firstOrNull
@@ -171,8 +183,11 @@ class ComprasDeCaja {
       estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
       proveedorId: proveedorId,
       precio: delViaje.marca?.precio,
-      precioAnterior: ultimo ?? linea.costoEstimado,
-      referencia: ultimo != null
+      precioAnterior: confirmado?.precio ?? ultimo ?? linea.costoEstimado,
+      confirmado: confirmado,
+      referencia: confirmado != null
+          ? Referencia.confirmado
+          : ultimo != null
           ? Referencia.ultimoPrecio
           : linea.costoEstimado != null
           ? Referencia.costoEstimado
@@ -204,6 +219,7 @@ class ComprasDeCaja {
       return null;
     }
     final proveedorId = _proveedor(datos, delViaje, producto.id);
+    final confirmado = _confirmado(cosa, delViaje, proveedorId);
     final ultimo = _ultimoPrecio(datos, producto.id, proveedorId);
     return CosaPorComprar(
       cosa: cosa,
@@ -215,8 +231,13 @@ class ComprasDeCaja {
       estado: delViaje.marca?.estado ?? EstadoEnLista.porComprar,
       proveedorId: proveedorId,
       precio: delViaje.marca?.precio,
-      precioAnterior: ultimo,
-      referencia: ultimo == null ? null : Referencia.ultimoPrecio,
+      precioAnterior: confirmado?.precio ?? ultimo,
+      confirmado: confirmado,
+      referencia: confirmado != null
+          ? Referencia.confirmado
+          : ultimo != null
+          ? Referencia.ultimoPrecio
+          : null,
       precioDeVenta: producto.precio,
       codigo: _codigo(_caja.codigos.deProducto(producto.id), proveedorId),
       agregada: agregada,
@@ -243,6 +264,37 @@ class ComprasDeCaja {
 
   String? _codigo(List<CodigoEnProveedor> codigos, String? proveedorId) =>
       codigos.where((c) => c.proveedorId == proveedorId).firstOrNull?.codigo;
+
+  /// Lo comprado se compara con lo que se había confirmado antes de comprarlo.
+  PrecioConfirmado? _confirmado(
+    Cosa cosa,
+    LineaDelViaje delViaje,
+    String? proveedorId,
+  ) => switch (delViaje.compradoEn) {
+    final en? => _caja.confirmados.alComprar(cosa, proveedorId, en),
+    null => _caja.confirmados.vigente(cosa, proveedorId),
+  };
+
+  /// Cuándo se compró algo en ese Proveedor en el Viaje abierto, si ya se escribió lo pagado. Un Producto cuenta
+  /// también si fue para un Encargo.
+  Iterable<DateTime> pagadoEn(Cosa cosa, String proveedorId) => [
+    for (final linea in _lineas.values)
+      if (linea.marca case Marca(precio: _?, proveedorId: final suyo)
+          when suyo == proveedorId && _dondeSeConfirma(linea.cosa) == cosa)
+        ?linea.compradoEn,
+  ];
+
+  /// La línea de un Encargo que es un Producto usa lo confirmado del Producto.
+  Cosa _dondeSeConfirma(Cosa cosa) {
+    if (cosa.productoId != null) return cosa;
+    final productoId = _caja.encargos.lista
+        .where((e) => e.id == cosa.encargoId)
+        .expand((e) => e.lineas)
+        .where((l) => l.id == cosa.lineaId)
+        .firstOrNull
+        ?.productoId;
+    return productoId == null ? cosa : cosaDeLaTienda(productoId);
+  }
 
   Decimal? _ultimoPrecio(
     DatosDeLista datos,
@@ -393,10 +445,13 @@ class ComprasDeCaja {
   DateTime _momentoPara(Cosa cosa) {
     final ahora = DateTime.now().toUtc();
     final visto = _lineas[cosa];
+    final de = _dondeSeConfirma(cosa);
     final ultimo = [
       ?visto?.marcaEn,
       ?visto?.proveedorEn,
       ?visto?.deLaTiendaEn,
+      for (final c in _datos?.confirmados ?? const <PrecioConfirmado>[])
+        if (c.cosa == de) c.en,
     ].fold(ahora, (a, b) => b.isAfter(a) ? b : a);
     return ultimo == ahora
         ? ahora
@@ -431,7 +486,7 @@ class ComprasDeCaja {
     for (final u in {usuario, ?_caja.usuario}) {
       if (!u.esDueno || u.negocioId != usuario.negocioId) continue;
       if (_base.listaDeCompras(u) case final guardados?) {
-        _guardar(u, guardados.conLinea(linea));
+        guardar(u, guardados.conLinea(linea));
       }
     }
   }
@@ -515,7 +570,7 @@ class ComprasDeCaja {
     final usuario = _usuario;
     await _api.ponerMinimo(usuario, productoId, minimo);
     if (_base.listaDeCompras(usuario) case final guardados?) {
-      _guardar(usuario, guardados.conMinimo(productoId, minimo));
+      guardar(usuario, guardados.conMinimo(productoId, minimo));
     }
     _avisar();
   }
@@ -529,7 +584,7 @@ class ComprasDeCaja {
     final usuario = _usuario;
     await _api.ponerCodigoDeProducto(usuario, productoId, proveedorId, codigo);
     if (_base.listaDeCompras(usuario) case final guardados?) {
-      _guardar(
+      guardar(
         usuario,
         guardados.conCodigoDeProducto(productoId, proveedorId, codigo),
       );
@@ -538,5 +593,24 @@ class ComprasDeCaja {
     _caja
         .sincronizar()
         .ignore(); // quizá ese Proveedor es nuevo para el Producto
+  }
+
+  /// Ver ConfirmadosDeCaja. Pide conexión.
+  Future<void> confirmarPrecio(
+    Cosa cosa,
+    String proveedorId,
+    Decimal precio,
+  ) async {
+    final usuario = _usuario;
+    final confirmado = await _api.confirmarPrecio(
+      usuario,
+      cosa,
+      proveedorId,
+      precio,
+    );
+    if (_base.listaDeCompras(usuario) case final guardados?) {
+      guardar(usuario, guardados.conConfirmado(confirmado));
+    }
+    _avisar();
   }
 }

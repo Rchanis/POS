@@ -8,8 +8,10 @@ import 'api_ventas.dart';
 import 'cancelaciones.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'viaje.dart';
 
 enum Rol { dueno, cajero }
@@ -175,7 +177,9 @@ abstract interface class Api
         ApiInventario,
         ApiDeLista,
         ApiDeViaje,
+        ApiDeDinero,
         ApiDeCodigos,
+        ApiDeConfirmados,
         ApiDeVentas,
         ApiDeCancelaciones {
   /// Solo desarrollo, mientras no haya inicio de sesión.

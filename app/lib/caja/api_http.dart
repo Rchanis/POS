@@ -13,8 +13,10 @@ import 'api_ventas_http.dart';
 import 'cancelaciones.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'viaje.dart';
 
 class ApiHttp
@@ -22,7 +24,9 @@ class ApiHttp
         ApiInventarioHttp,
         ApiDeListaHttp,
         ApiDeViajeHttp,
+        ApiDeDineroHttp,
         ApiDeCodigosHttp,
+        ApiDeConfirmadosHttp,
         ApiDeVentasHttp,
         ApiDeCancelacionesHttp
     implements Api {

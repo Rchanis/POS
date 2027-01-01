@@ -8,6 +8,7 @@ import '../caja/lista_de_compras.dart';
 import '../caja/revision_de_precios.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'confirmar_precio.dart';
 import 'errores.dart';
 import 'hoja.dart';
 import 'mensaje.dart';
@@ -165,16 +166,16 @@ class _CambiarPrecioState extends State<_CambiarPrecio> {
     final propuesto = _caja.encargos.propuesto(linea);
     final cliente = _caja.encargos.cliente(encargo.clienteId);
 
-    // Lo que costó en el Viaje o, si todavía no se sabe, el costo estimado.
-    final pagado = _caja.compras.cosas
+    // Lo que costó en el Viaje o, si todavía no se sabe, lo confirmado con el Proveedor o el costo estimado.
+    final enLista = _caja.compras.cosas
         .where((c) => c.cosa == cosaDeEncargo(encargo.id, linea.id))
-        .firstOrNull
-        ?.revision
-        .pagado;
+        .firstOrNull;
+    final pagado = enLista?.revision.pagado;
+    final confirmado = enLista?.confirmado;
     final cuenta = Revision(
       cantidad: linea.cantidad,
       precioDeVenta: linea.precio,
-      pagado: pagado ?? linea.costoEstimado,
+      pagado: pagado ?? confirmado?.precio ?? linea.costoEstimado,
     );
     final porcentaje = _caja.encargos.porcentaje;
     final sugerido = cuenta.sugerido(porcentaje);
@@ -200,6 +201,8 @@ class _CambiarPrecioState extends State<_CambiarPrecio> {
             Text(textos.precioActual(quetzales(linea.precio))),
             if (pagado != null)
               Text(textos.costoCadaUnoEs(quetzales(pagado)))
+            else if (confirmado != null)
+              Text(textoDeConfirmado(textos, confirmado))
             else if (linea.costoEstimado case final costo?)
               Text(textos.costoEstimadoCadaUno(quetzales(costo))),
           ],

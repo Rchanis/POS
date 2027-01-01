@@ -109,7 +109,21 @@ mixin ApiInventarioFalsa implements ApiInventario {
     return susProveedores = [
       for (final p in susProveedores)
         if (p.id != proveedor.id) p,
-      proveedor,
+      Proveedor(
+        id: proveedor.id,
+        nombre: proveedor.nombre,
+        telefono: proveedor.telefono,
+        nota: proveedor.nota,
+        busqueda: switch (proveedor.busqueda) {
+          '' => null,
+          final nueva =>
+            nueva ??
+                susProveedores
+                    .where((p) => p.id == proveedor.id)
+                    .firstOrNull
+                    ?.busqueda,
+        },
+      ),
     ]..sort((a, b) => a.nombre.compareTo(b.nombre));
   }
 

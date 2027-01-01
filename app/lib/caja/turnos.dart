@@ -7,6 +7,7 @@ import 'api.dart';
 import 'base_local.dart';
 import 'caja.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'id.dart';
 
@@ -20,6 +21,7 @@ class TurnosDeCaja {
     'anticipo',
     'venta',
     'devolucion_de_anticipo',
+    DineroDeCaja.tipoSalida,
     'corte',
   ];
   static final _maximo = Decimal.fromInt(1000000000);
@@ -199,6 +201,36 @@ class TurnosDeCaja {
       ),
     );
     return true;
+  }
+
+  /// Saca efectivo de la gaveta para el Viaje que se ve. Solo el Dueño, también sin conexión. No se compara con lo
+  /// que debería haber, que no se dice antes de contar.
+  Future<void> sacarParaElViaje(Decimal monto) async {
+    if (!_caja.usuario!.esDueno) throw const Rechazo('solo_dueno');
+    DineroDeCaja.revisarMonto(monto);
+    await _caja.cola.hacer(
+      guardar((caja) {
+        final turno = abiertoEn(caja);
+        if (turno == null) throw const Rechazo('sin_turno');
+        final viaje = _caja.compras.datos;
+        // Todavía no baja: se iría al primer Viaje sin saber si es el de ahora.
+        if (viaje == null) throw const SinConexion();
+        final salida = Salida(id: nuevoId(), monto: monto, en: DateTime.now());
+        return (
+          caja.con(turno: turno.con(salidas: [...turno.salidas, salida])),
+          operacion(
+            salida.id,
+            DineroDeCaja.tipoSalida,
+            {
+              ...salida.aJson()..remove('id'),
+              'turnoId': turno.id,
+              'viajeId': viaje.viajeId,
+            },
+            despuesDe: [turno.id],
+          ),
+        );
+      }),
+    );
   }
 
   Future<CorteDeCaja> cortar(Decimal contado) async {

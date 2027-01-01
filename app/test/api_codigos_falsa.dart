@@ -1,9 +1,12 @@
+import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/codigos_del_proveedor.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/lista_de_compras.dart';
+import 'package:pos/caja/precio_confirmado.dart';
 
 /// Lo de Códigos del proveedor de ApiFalsa. Las reglas finas se prueban en el servidor.
-mixin ApiDeCodigosFalsa implements ApiDeCodigos {
+mixin ApiDeCodigosFalsa implements ApiDeCodigos, ApiDeConfirmados {
   bool get conectada;
   Set<Funcion> get encendidas;
   List<Encargo> get anotados;
@@ -47,6 +50,29 @@ mixin ApiDeCodigosFalsa implements ApiDeCodigos {
     ]);
     anotados = [for (final e in anotados) e.id == encargoId ? nuevo : e];
     return nuevo;
+  }
+
+  List<PrecioConfirmado> confirmados = [];
+
+  /// Cuánto adelante va el reloj del servidor.
+  Duration adelanto = Duration.zero;
+
+  @override
+  Future<PrecioConfirmado> confirmarPrecio(
+    Usuario usuario,
+    Cosa cosa,
+    String proveedorId,
+    Decimal precio,
+  ) async {
+    _revisar(usuario);
+    final confirmado = PrecioConfirmado(
+      cosa: cosa,
+      proveedorId: proveedorId,
+      precio: precio,
+      en: DateTime.now().toUtc().add(adelanto),
+    );
+    confirmados = [...confirmados, confirmado];
+    return confirmado;
   }
 
   void _revisar(Usuario usuario) {

@@ -601,4 +601,87 @@ void main() {
     ]);
     expect(lista.codigos['p1'], [const CodigoEnProveedor('ps', '0012')]);
   });
+
+  test('confirma un precio y lo baja exacto, con su fecha', () async {
+    final pedidos = <http.Request>[];
+    ApiHttp api(String cuerpo) => conRespuesta(200, cuerpo, pedidos.add);
+    const deLaSilla =
+        '{"encargoId":"e1","lineaId":"l1","productoId":null,"proveedorId":"ps",'
+        '"precio":"300.10","en":"2026-12-30T16:00:00.1234567Z","hasta":null}';
+
+    final confirmado = await api(deLaSilla)
+        .confirmarPrecio(dueno, cosaDeEncargo('e1', 'l1'), 'ps', d('300.10'));
+    await api(deLaSilla)
+        .confirmarPrecio(dueno, cosaDeLaTienda('p1'), 'ps', d('42.1'));
+    final lista = await conRespuesta(
+      200,
+      '{"lineas":[],"deProductos":[],"existencias":{},"minimos":{},"codigos":{},'
+      '"proveedores":[{"id":"ps","nombre":"Socio","telefono":"","nota":"",'
+      '"busqueda":"https://ejemplo.com/{codigo}"}],"confirmados":[$deLaSilla]}',
+    ).listaDeCompras(dueno);
+
+    expect(pedidos.map((p) => '${p.method} ${p.url.path} ${p.body}'), [
+      'POST /negocios/n1/encargos/e1/lineas/l1/precios-confirmados/ps {"precio":"300.1"}',
+      'POST /negocios/n1/productos/p1/precios-confirmados/ps {"precio":"42.1"}',
+    ]);
+    expect(confirmado.precio, d('300.10'));
+    // Lo guardado en el dispositivo se lee igual.
+    for (final leida in [lista, DatosDeLista.deJson(lista.aJson())]) {
+      expect(leida.confirmados.single.aJson(), confirmado.aJson());
+      expect(
+        leida.proveedores.proveedores.single.busqueda,
+        'https://ejemplo.com/{codigo}',
+      );
+    }
+  });
+
+  test('lee los Viajes anteriores y quita un gasto', () async {
+    late http.Request pedido;
+    const dinero =
+        '{"salidas":[{"id":"s1","monto":"500.25","en":"2026-12-30T18:00:00Z"}],'
+        '"gastos":[{"id":"g1","motivo":"Gasolina","monto":"150","en":"2026-12-30T18:00:00Z"}]}';
+    final viajes = await conRespuesta(
+      200,
+      '[{"id":"v1","llegoEl":"2026-12-31","cosas":[{"nombre":"Arroz 10 lb",'
+      '"paraLaTienda":true,"cantidad":"6","costo":"48","precioDeVenta":"58"},'
+      '{"nombre":"Café","paraLaTienda":false,"cantidad":"1","costo":null,'
+      '"precioDeVenta":"90"}],"dinero":$dinero}]',
+      (p) => pedido = p,
+    ).viajesAnteriores(dueno);
+
+    expect(pedido.url.path, '/negocios/n1/viajes');
+    final viaje = viajes.single;
+    expect(viaje.llegoEl, DateTime(2026, 12, 31));
+    expect(viaje.dinero.efectivo, Decimal.parse('500.25'));
+    expect(viaje.resumen.deLaTienda, Decimal.fromInt(60));
+    expect(viaje.resumen.ganancia, Decimal.fromInt(-90));
+    expect(viaje.resumen.sinPrecio, 1);
+
+    await conRespuesta(200, '{"id":"g1"}', (p) => pedido = p).anotarGasto(
+      const OperacionPendiente(
+        id: 'g1',
+        usuario: dueno,
+        tipo: 'gasto',
+        datos: {'motivo': 'Flete', 'monto': '40', 'viajeId': null},
+      ),
+    );
+    expect((pedido.method, pedido.url.path), ('PUT', '/negocios/n1/gastos/g1'));
+    expect(jsonDecode(pedido.body), {
+      'motivo': 'Flete',
+      'monto': '40',
+      'viajeId': null,
+    });
+
+    await conRespuesta(
+      200,
+      '{"id":"g1"}',
+      (p) => pedido = p,
+    ).quitarGasto(dueno, 'g1');
+    expect(
+      (pedido.method, pedido.url.path),
+      ('DELETE', '/negocios/n1/gastos/g1'),
+    );
+  });
 }
+
+Decimal d(String monto) => Decimal.parse(monto);

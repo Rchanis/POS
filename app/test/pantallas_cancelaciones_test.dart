@@ -141,7 +141,7 @@ void main() {
         await tocar(tester, 'Guardar Corte');
         expect(find.text('Cuadra'), findsOneWidget);
         expect(dato('Anticipos devueltos', '−Q1,470.00'), findsOneWidget);
-        expect(dato('Ventas', 'Q0.00'), findsOneWidget);
+        expect(find.text('Ventas'), findsNothing);
       },
     );
   }

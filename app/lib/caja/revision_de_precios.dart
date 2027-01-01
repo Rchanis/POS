@@ -3,7 +3,7 @@ import 'package:decimal/decimal.dart';
 import 'encargo.dart';
 
 /// De dónde sale el precio con el que se compara lo pagado.
-enum Referencia { ultimoPrecio, costoEstimado }
+enum Referencia { confirmado, ultimoPrecio, costoEstimado }
 
 /// Qué cambió y cuánto se gana con una cosa comprada. Solo hace la cuenta con lo que recibe:
 /// no sabe de qué Viaje es ni si sigue abierto.
@@ -39,6 +39,12 @@ class Revision {
   /// Lo que se cobra menos lo que se pagó, los dos al centavo.
   Decimal? gananciaCon(Decimal precio) => switch (pagado) {
     final pagado? => _total(precio) - _total(pagado),
+    null => null,
+  };
+
+  /// Por toda la Cantidad, al centavo. Nulo si falta escribirlo.
+  Decimal? get totalPagado => switch (pagado) {
+    final pagado? => _total(pagado),
     null => null,
   };
 

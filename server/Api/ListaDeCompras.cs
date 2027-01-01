@@ -61,6 +61,8 @@ public record LineaDelViaje(Cosa Cosa)
 {
     public Marca? Marca { get; init; }
     public DateTime? MarcaEn { get; init; }
+    /// <summary>Desde cuándo está comprada con ese Proveedor, aunque el Proveedor se diga después o se corrija lo demás. Nula si no lo está.</summary>
+    public DateTime? CompradoEn { get; init; }
     public Guid? ProveedorId { get; init; }
     public DateTime? ProveedorEn { get; init; }
     public DeLaTienda? DeLaTienda { get; init; }
@@ -80,7 +82,9 @@ public record LineaDelViaje(Cosa Cosa)
             {
                 if (Comprada && marca.Estado != EstadoEnLista.Comprado && deEncargo is { } estado && estado.YaLlego())
                     return (this, ResultadoDeCambio.YaLlego);
-                nueva = nueva with { Marca = marca, MarcaEn = en };
+                DateTime? compradoEn = marca.Estado != EstadoEnLista.Comprado ? null
+                    : Comprada && (Marca?.ProveedorId is null || marca.ProveedorId == Marca.ProveedorId) ? CompradoEn : en;
+                nueva = nueva with { Marca = marca, MarcaEn = en, CompradoEn = compradoEn };
             }
             else if (marca.Estado == EstadoEnLista.Comprado && !Comprada)
             {
@@ -248,18 +252,23 @@ public static class RutasDeListaDeCompras
             var viajeId = await repositorio.ViajeAbierto(sesion.NegocioId);
             var lineas = await repositorio.LineasDelViaje(sesion.NegocioId);
             var deProductos = await repositorio.ProveedoresDeProductos(sesion.NegocioId);
+            var seVen = await CodigosDelProveedor.SeVen(sesion, repositorio);
             return new
             {
                 ViajeId = viajeId,
                 Lineas = lineas.Select(Ver),
                 DeProductos = deProductos,
-                Proveedores = (await repositorio.Proveedores(sesion.NegocioId))
-                    .Select(p => new { p.Id, p.Nombre, p.Telefono, p.Nota }),
+                Proveedores = (await repositorio.Proveedores(sesion.NegocioId)).Select(p => RutasDeProveedores.Ver(p, seVen)),
                 Existencias = (await repositorio.Existencias(sesion.NegocioId)).ToDictionary(e => e.ProductoId, e => e.Cantidad),
                 Minimos = await repositorio.Minimos(sesion.NegocioId),
-                Codigos = await CodigosDelProveedor.SeVen(sesion, repositorio)
+                Codigos = seVen
                     ? await repositorio.CodigosDeProductos(sesion.NegocioId)
                     : new Dictionary<Guid, IReadOnlyList<CodigoEnProveedor>>(),
+                Confirmados = seVen
+                    ? (await PreciosConfirmados.QueSirven(repositorio, sesion.NegocioId, lineas)).Select(RutasDePreciosConfirmados.Ver)
+                    : [],
+                Dinero = RutasDeDineroDelViaje.Ver(
+                    viajeId is { } viaje ? await repositorio.DineroDelViaje(sesion.NegocioId, viaje) : new([], [])),
             };
         }).SoloDueno().Requiere(Funcion.Compras);
         negocio.MapPut("/lista-de-compras/cambios/{id:guid}", async (Guid id, DatosDeCambioDeLista datos, ListaDeCompras lista) =>
@@ -280,6 +289,7 @@ public static class RutasDeListaDeCompras
         l.Cosa.ProductoId,
         l.Marca,
         l.MarcaEn,
+        l.CompradoEn,
         l.ProveedorId,
         l.ProveedorEn,
         l.DeLaTienda,

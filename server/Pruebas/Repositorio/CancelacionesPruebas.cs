@@ -138,6 +138,8 @@ public abstract class CancelacionesPruebas(IAlmacen almacen)
         Assert.Equal(new(n.Arroz, 2m, 45m), Assert.Single(await _repositorio.Existencias(n.Id)));
         Assert.Empty(await _repositorio.SinCosto(n.Id));
         Assert.Null(await _repositorio.Entrada(n.Id, viaje.ViajeId.Value));
+        // En la ganancia de ese Viaje cuentan como de la tienda: ya no son para el Cliente.
+        Assert.All(await _repositorio.Recibido(n.Id, viaje.ViajeId.Value), c => Assert.True(c.ParaLaTienda));
     }
 
     [Fact]

@@ -149,6 +149,8 @@ class Inventario extends ChangeNotifier {
         proveedorId: conCompras ? borrador.proveedorId : null,
       );
       if (this.borrador == borrador) this.borrador = null;
+      // La lista muestra con qué precio se compara.
+      if (conCompras) _caja.sincronizar().ignore();
       return guardada;
     } finally {
       _guardando = false;
@@ -172,10 +174,11 @@ class Inventario extends ChangeNotifier {
   Future<DatosDeCompras> guardarProveedor(
     DatosDeCompras datos,
     Proveedor proveedor,
-  ) async => DatosDeCompras(
-    await _api.guardarProveedor(_usuario, proveedor),
-    datos.deProductos,
-  );
+  ) async {
+    final proveedores = await _api.guardarProveedor(_usuario, proveedor);
+    _caja.sincronizar().ignore(); // la lista tiene su nombre y su búsqueda
+    return DatosDeCompras(proveedores, datos.deProductos);
+  }
 
   Future<DatosDeCompras> agregarProveedor(
     DatosDeCompras datos,

@@ -68,6 +68,7 @@ mixin ApiInventarioHttp implements ApiInventario {
       'nombre': proveedor.nombre,
       'telefono': proveedor.telefono,
       'nota': proveedor.nota,
+      'busqueda': proveedor.busqueda,
     }),
     Proveedor.deJson,
   );

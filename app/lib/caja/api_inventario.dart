@@ -9,6 +9,7 @@ class Proveedor {
     required this.nombre,
     this.telefono = '',
     this.nota = '',
+    this.busqueda,
   });
 
   factory Proveedor.deJson(Map<String, dynamic> json) => Proveedor(
@@ -16,6 +17,7 @@ class Proveedor {
     nombre: json['nombre'] as String,
     telefono: json['telefono'] as String,
     nota: json['nota'] as String,
+    busqueda: json['busqueda'] as String?,
   );
 
   final String id;
@@ -23,11 +25,16 @@ class Proveedor {
   final String telefono;
   final String nota;
 
+  /// La dirección para buscar un código en su página (ver enlaceDeBusqueda); nula si no tiene o si no se ven los
+  /// Códigos del proveedor. Al guardar, nula no la cambia y vacía la quita.
+  final String? busqueda;
+
   Map<String, dynamic> aJson() => {
     'id': id,
     'nombre': nombre,
     'telefono': telefono,
     'nota': nota,
+    'busqueda': busqueda,
   };
 }
 

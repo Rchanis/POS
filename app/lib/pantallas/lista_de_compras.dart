@@ -3,27 +3,40 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
 import '../caja/caja.dart';
+import '../caja/cola.dart';
 import '../caja/compras_de_caja.dart';
+import '../caja/dinero_del_viaje.dart';
 import '../caja/encargo.dart';
 import '../caja/lista_de_compras.dart';
 import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
 import 'codigo_del_proveedor.dart';
+import 'confirmar_precio.dart';
 import 'con_panel.dart';
+import 'dinero_del_viaje.dart';
 import 'encargos.dart';
 import 'errores.dart';
 import 'hoja.dart';
 import 'piezas.dart';
 
 /// Lo que falta comprar, por Proveedor. Se usa de pie en una tienda y sin señal: todo se marca con un toque.
-class ListaDeCompras extends StatelessWidget {
+class ListaDeCompras extends StatefulWidget {
   const ListaDeCompras({super.key, required this.caja});
 
   final Caja caja;
 
   @override
+  State<ListaDeCompras> createState() => _ListaDeComprasState();
+}
+
+class _ListaDeComprasState extends State<ListaDeCompras> {
+  /// En celular, el panel del Viaje en lugar de la lista.
+  bool _viendoViaje = false;
+
+  @override
   Widget build(BuildContext context) {
+    final caja = widget.caja;
     final textos = Textos.of(context);
     if (caja.compras.datos == null) {
       return ListView(
@@ -47,9 +60,12 @@ class ListaDeCompras extends StatelessWidget {
       for (final c in cosas)
         if (c.estado == EstadoEnLista.noHabia) c,
     ];
-    final resumen = _Resumen(cosas);
+    final van = [for (final (_, suyas) in grupos) ...suyas];
+    final resumen = caja.compras.dinero.resumen;
     return PantallaConPanel(
-      panel: PanelDelViaje(cosas),
+      panel: PanelDelViaje(caja: caja),
+      panelAbierto: _viendoViaje,
+      alVolver: () => setState(() => _viendoViaje = false),
       contenido: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -102,22 +118,36 @@ class ListaDeCompras extends StatelessWidget {
               ],
             ),
           ),
-          if (!esComputadora(context) && grupos.isNotEmpty) ...[
+          if (!esComputadora(context)) ...[
             const Divider(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
+                spacing: 12,
                 children: [
-                  Dato(
-                    textos.compradoDe(resumen.compradas, resumen.total),
-                    quetzales(resumen.pagado),
-                  ),
-                  if (resumen.sinPrecio > 0)
-                    Text(
-                      textos.cosasSinPrecio(resumen.sinPrecio),
-                      style: Theme.of(context).textTheme.bodyMedium,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Dato(
+                          textos.compradoDe(
+                            van.where((c) => c.comprada).length,
+                            van.length,
+                          ),
+                          quetzales(resumen.comprado),
+                        ),
+                        if (resumen.sinPrecio > 0)
+                          Text(
+                            textos.cosasSinPrecio(resumen.sinPrecio),
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                      ],
                     ),
+                  ),
+                  OutlinedButton(
+                    onPressed: () => setState(() => _viendoViaje = true),
+                    child: Text(textos.verViaje),
+                  ),
                 ],
               ),
             ),
@@ -139,55 +169,6 @@ Future<void> _intentar(BuildContext context, Future<void> cambio) async {
     await cambio;
   } on Exception catch (error) {
     avisos.showSnackBar(SnackBar(content: Text(textoDeError(textos, error))));
-  }
-}
-
-/// Cuánto va comprado en el Viaje.
-class _Resumen {
-  _Resumen(List<CosaPorComprar> cosas) {
-    for (final c in cosas) {
-      if (c.estado != EstadoEnLista.noHabia) total++;
-      if (!c.comprada) continue;
-      compradas++;
-      final precio = c.precio;
-      precio == null
-          ? sinPrecio++
-          : pagado += (c.cantidad * precio).round(scale: 2);
-    }
-  }
-
-  int total = 0;
-  int compradas = 0;
-  int sinPrecio = 0;
-  Decimal pagado = Decimal.zero;
-}
-
-/// Cuánto va comprado en el Viaje, al lado de la lista o de la revisión.
-class PanelDelViaje extends StatelessWidget {
-  const PanelDelViaje(this.cosas, {super.key});
-
-  final List<CosaPorComprar> cosas;
-
-  @override
-  Widget build(BuildContext context) {
-    final resumen = _Resumen(cosas);
-    final textos = Textos.of(context);
-    if (resumen.compradas == 0) return Vacio(textos.comprasPanelVacio);
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Text(
-          textos.viajeDeCompras,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 12),
-        Text(textos.compradoDe(resumen.compradas, resumen.total)),
-        const SizedBox(height: 8),
-        Dato(textos.estadoComprado, quetzales(resumen.pagado), grande: true),
-        if (resumen.sinPrecio > 0)
-          Text(textos.cosasSinPrecio(resumen.sinPrecio)),
-      ],
-    );
   }
 }
 
@@ -344,8 +325,11 @@ class _FilaDeCosa extends StatelessWidget {
                               _paraQuien(textos, caja, cosa),
                               style: estilos.bodyMedium,
                             ),
-                            if (cosa.codigo case final codigo?)
-                              CodigoDelProveedor(codigo),
+                            CodigoYPrecio(
+                              caja: caja,
+                              cosa: cosa.conCodigos,
+                              proveedorId: cosa.proveedorId,
+                            ),
                             for (final aviso in [
                               ?textoDeCambio(textos, cosa),
                               ?avisoDeCosa(textos, caja, cosa),
@@ -602,6 +586,8 @@ class ComprasRechazadas extends StatelessWidget {
       contenido: [
         for (final fallido in caja.compras.rechazados)
           _fallido(context, fallido),
+        for (final op in caja.compras.dinero.gastosFallidos)
+          _gastoFallido(context, op),
       ],
     ),
   );
@@ -609,7 +595,48 @@ class ComprasRechazadas extends StatelessWidget {
   void _cerrarSiNoQuedan(BuildContext context) {
     // Mientras se reintentaba, la persona pudo cerrarla.
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
-    if (caja.compras.rechazados.isEmpty) Navigator.pop(context);
+    if (caja.compras.rechazados.isEmpty &&
+        caja.compras.dinero.gastosFallidos.isEmpty) {
+      Navigator.pop(context);
+    }
+  }
+
+  Widget _gastoFallido(BuildContext context, OperacionPendiente op) {
+    final textos = Textos.of(context);
+    final gasto = Gasto.deJson({...op.datos, 'id': op.id});
+    return Column(
+      key: ValueKey(op.id),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Text(
+          '${textos.gastoDelViaje}: ${gasto.motivo} · ${quetzales(gasto.monto)}',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        Franja(textoDeError(textos, Rechazo(op.rechazo!)), falla: true),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: () => _intentar(
+                context,
+                caja.cola.reintentar(op.id).whenComplete(() {
+                  if (context.mounted) _cerrarSiNoQuedan(context);
+                }),
+              ),
+              child: Text(textos.reintentar),
+            ),
+            TextButton(
+              onPressed: () {
+                caja.cola.descartar(op.id);
+                _cerrarSiNoQuedan(context);
+              },
+              child: Text(textos.descartar),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 
   Widget _fallido(BuildContext context, CambioQueNoSubio fallido) {

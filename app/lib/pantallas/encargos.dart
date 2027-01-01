@@ -5,13 +5,14 @@ import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../caja/codigos_del_proveedor.dart';
 import '../caja/encargo.dart';
+import '../caja/lista_de_compras.dart';
 import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
 import 'anticipos.dart';
 import 'cambiar_precio.dart';
 import 'cancelar_encargo.dart';
-import 'codigo_del_proveedor.dart';
+import 'confirmar_precio.dart';
 import 'con_panel.dart';
 import 'entregar.dart';
 import 'errores.dart';
@@ -436,9 +437,14 @@ class _Detalle extends StatelessWidget {
               style: estilos.bodyMedium,
             ),
           for (final c in _codigos(linea))
-            CodigoDelProveedor(
-              c.codigo,
-              proveedor: caja.codigos.proveedor(c.proveedorId),
+            CodigoYPrecio(
+              caja: caja,
+              cosa: switch (linea.productoId) {
+                final productoId? => cosaDeLaTienda(productoId),
+                null => cosaDeEncargo(encargo.id, linea.id),
+              },
+              proveedorId: c.proveedorId,
+              conNombre: true,
             ),
           for (final c in linea.cambios)
             Text(

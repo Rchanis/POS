@@ -27,6 +27,9 @@ public partial class RepositorioEnMemoria
     {
         if (!_viajesAbiertos.TryGetValue(negocioId, out var viajeId)) return new(null, []);
         var cosas = new List<CosaPorLlegar>();
+        var confirmados = _funciones.Contains((negocioId, Funcion.CodigosDelProveedor)) ? LeerConfirmados(negocioId) : [];
+        decimal? AlComprar(LineaDelViaje linea) => PrecioConfirmado.AlComprar(
+            confirmados, DondeSeConfirma(negocioId, linea.Cosa), linea.Marca!.ProveedorId, linea.CompradoEn);
         foreach (var ((negocio, cosa), delViaje) in _delViaje)
         {
             if (negocio != negocioId || !delViaje.Comprada) continue;
@@ -37,13 +40,13 @@ public partial class RepositorioEnMemoria
                     ? _productos[(negocioId, suyo)].Precio : linea.Precio;
                 cosas.Add(new CosaPorLlegar(cosa, linea.ProductoId, linea.Descripcion, linea.Cantidad, precioDeVenta,
                         marca.ProveedorId, marca.Precio, CosaPorLlegar.DestinoDe(linea.Estado, linea.EntradaNumero is not null))
-                    .ComparadaCon(UltimoPrecio(negocioId, linea.ProductoId, marca.ProveedorId), linea.CostoEstimado));
+                    .ComparadaCon(AlComprar(delViaje), UltimoPrecio(negocioId, linea.ProductoId, marca.ProveedorId), linea.CostoEstimado));
                 continue;
             }
             var producto = _productos[(negocioId, cosa.ProductoId!.Value)];
             cosas.Add(new CosaPorLlegar(cosa, producto.Id, producto.Nombre, marca.Cantidad!.Value, producto.Precio,
                     marca.ProveedorId, marca.Precio, Destino.Existencias)
-                .ComparadaCon(UltimoPrecio(negocioId, producto.Id, marca.ProveedorId), null));
+                .ComparadaCon(AlComprar(delViaje), UltimoPrecio(negocioId, producto.Id, marca.ProveedorId), null));
         }
         return new(viajeId, [.. cosas.OrderBy(c => c.Nombre, StringComparer.Ordinal)]);
     }
@@ -61,13 +64,16 @@ public partial class RepositorioEnMemoria
         lock (_candado)
         {
             var viaje = _viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == viajeId);
-            return Task.FromResult<IReadOnlyList<CosaRecibida>>(
-            [
-                .. (viaje?.Recibido ?? []).Select(c => new CosaRecibida(c.Cosa, c.Cantidad,
-                    viaje!.Lineas[c.Cosa].Linea.Marca!.Precio, c.PrecioDeVenta, c.PrecioAnterior, c.Referencia)),
-            ]);
+            return Task.FromResult(viaje is null ? [] : LoRecibido(viaje));
         }
     }
+
+    private IReadOnlyList<CosaRecibida> LoRecibido(ViajeCerrado viaje) =>
+    [
+        .. viaje.Recibido.Select(c => new CosaRecibida(c.Cosa, c.Nombre,
+            c.Destino == Destino.Existencias || LineaDe(viaje.NegocioId, c.Cosa) is { Estado: EstadoDeLinea.Cancelado, EntradaNumero: not null }, c.Cantidad,
+            viaje.Lineas[c.Cosa].Linea.Marca!.Precio, c.PrecioDeVenta, c.PrecioAnterior, c.Referencia)),
+    ];
 
     public Task<ResultadoDeLlegada> CerrarViaje(
         Guid negocioId, Guid viajeId, string visto, DateOnly fecha, Guid usuarioId)
