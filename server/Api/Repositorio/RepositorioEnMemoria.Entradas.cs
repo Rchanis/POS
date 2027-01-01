@@ -7,7 +7,13 @@ public partial class RepositorioEnMemoria
 
     public Task<bool> RegistrarEntrada(Entrada entrada)
     {
-        lock (_candado) return Task.FromResult(Registrar(entrada));
+        lock (_candado)
+        {
+            if (!Registrar(entrada)) return Task.FromResult(false);
+            // La de un Viaje no pasa por aquí: ahí cada cosa dejó de usarlo cuando se compró (ver LeerConfirmados).
+            DejarDeUsar(entrada);
+            return Task.FromResult(true);
+        }
     }
 
     private bool Registrar(Entrada entrada)

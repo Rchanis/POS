@@ -9,6 +9,7 @@ import 'compras_de_caja.dart';
 import 'encargos_de_caja.dart';
 import 'inventario.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'turnos.dart';
 import 'viaje.dart';
 
@@ -37,6 +38,9 @@ class Caja extends ChangeNotifier {
 
   /// Los Códigos del proveedor.
   late final codigos = CodigosDeCaja(this);
+
+  /// Los precios que alguien vio con un Proveedor, sin comprar.
+  late final confirmados = ConfirmadosDeCaja(this);
 
   void _cambio() {
     _bajada++;

@@ -14,6 +14,8 @@ public partial class RepositorioPostgres
         await using var transaccion = await conexion.BeginTransactionAsync();
         await BloquearInventario(conexion, transaccion, entrada.NegocioId);
         if (!await RegistrarEntrada(conexion, transaccion, entrada)) return false;
+        // La de un Viaje no pasa por aquí: ahí cada cosa dejó de usarlo cuando se compró (ver LeerConfirmados).
+        await DejarDeUsar(conexion, transaccion, entrada);
         await transaccion.CommitAsync();
         return true;
     }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
 import '../caja/cola.dart';
+import '../caja/precio_confirmado.dart';
 import '../textos/textos.dart';
 
 /// Lo que se le dice a la persona cuando algo falla.
@@ -17,6 +18,9 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'foto_invalida') => textos.errorFotoInvalida,
   Rechazo(codigo: 'foto_muy_grande') => textos.errorFotoMuyGrande,
   Rechazo(codigo: 'enlace_invalido') => textos.errorEnlaceInvalido,
+  Rechazo(codigo: 'busqueda_invalida') => textos.errorBusquedaInvalida(
+    marcaDeCodigo,
+  ),
   Rechazo(codigo: 'linea_cerrada') => textos.errorLineaCerrada,
   Rechazo(codigo: 'datos_invalidos') => textos.errorDatosInvalidos,
   Rechazo(codigo: 'sin_usuario') => textos.errorSinUsuario,

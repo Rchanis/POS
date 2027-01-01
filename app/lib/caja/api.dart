@@ -8,6 +8,7 @@ import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
+import 'precio_confirmado.dart';
 import 'viaje.dart';
 
 enum Rol { dueno, cajero }
@@ -152,7 +153,12 @@ class EstadoFuncion {
 /// La API propia (ADR 0002), lo único con lo que habla la app.
 /// Todo puede lanzar [SinConexion] o [Rechazo].
 abstract interface class Api
-    implements ApiInventario, ApiDeLista, ApiDeViaje, ApiDeCodigos {
+    implements
+        ApiInventario,
+        ApiDeLista,
+        ApiDeViaje,
+        ApiDeCodigos,
+        ApiDeConfirmados {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

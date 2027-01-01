@@ -172,10 +172,11 @@ class Inventario extends ChangeNotifier {
   Future<DatosDeCompras> guardarProveedor(
     DatosDeCompras datos,
     Proveedor proveedor,
-  ) async => DatosDeCompras(
-    await _api.guardarProveedor(_usuario, proveedor),
-    datos.deProductos,
-  );
+  ) async {
+    final proveedores = await _api.guardarProveedor(_usuario, proveedor);
+    _caja.sincronizar().ignore(); // la lista tiene su nombre y su búsqueda
+    return DatosDeCompras(proveedores, datos.deProductos);
+  }
 
   Future<DatosDeCompras> agregarProveedor(
     DatosDeCompras datos,

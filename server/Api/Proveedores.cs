@@ -2,8 +2,11 @@ using Pos.Repositorio;
 
 namespace Pos;
 
-/// <summary>A quien el Negocio le compra. Una empresa a la que se le compra de dos formas son dos Proveedores.</summary>
-public record Proveedor(Guid NegocioId, Guid Id, string Nombre, string Telefono, string Nota);
+/// <summary>
+/// A quien el Negocio le compra. Una empresa a la que se le compra de dos formas son dos Proveedores. Busqueda es la
+/// dirección para buscar un código en su página (ver <see cref="Pos.Busqueda"/>); nula si no tiene.
+/// </summary>
+public record Proveedor(Guid NegocioId, Guid Id, string Nombre, string Telefono, string Nota, string? Busqueda = null);
 
 /// <summary>
 /// Un Proveedor de un Producto. Mientras el Producto tenga alguno, exactamente uno es el habitual.
@@ -12,7 +15,8 @@ public record Proveedor(Guid NegocioId, Guid Id, string Nombre, string Telefono,
 public record ProveedorDeProducto(
     Guid ProductoId, Guid ProveedorId, bool Habitual, decimal? UltimoPrecio, DateOnly? UltimoPrecioFecha);
 
-public record DatosDeProveedor(string Nombre, string Telefono, string Nota);
+/// <summary>Sin Busqueda queda la que tenía; vacía la quita.</summary>
+public record DatosDeProveedor(string Nombre, string Telefono, string Nota, string? Busqueda = null);
 
 public record EleccionDeProveedor(Guid ProveedorId);
 
@@ -27,7 +31,10 @@ public class Proveedores(Sesion sesion, IRepositorio repositorio)
     {
         var nombre = datos.Nombre.Trim();
         if (nombre == "") throw new Rechazo("falta_nombre", StatusCodes.Status400BadRequest);
-        await repositorio.GuardarProveedor(new(sesion.NegocioId, id, nombre, datos.Telefono.Trim(), datos.Nota.Trim()));
+        if (datos.Busqueda is not null && !await CodigosDelProveedor.SeVen(sesion, repositorio))
+            throw new Rechazo("funcion_apagada");
+        await repositorio.GuardarProveedor(new(
+            sesion.NegocioId, id, nombre, datos.Telefono.Trim(), datos.Nota.Trim(), Busqueda.Revisar(datos.Busqueda)));
         return await Todos();
     }
 
@@ -62,9 +69,11 @@ public static class RutasDeProveedores
         // Los precios de compra solo salen por rutas de Dueño.
         static void Proteger(RouteHandlerBuilder ruta) => ruta.SoloDueno().Requiere(Funcion.Compras);
 
-        Proteger(negocio.MapGet("/proveedores", async (Proveedores proveedores) => Ver(await proveedores.Todos())));
-        Proteger(negocio.MapPut("/proveedores/{id:guid}", async (Guid id, DatosDeProveedor datos, Proveedores proveedores) =>
-            Ver(await proveedores.Guardar(id, datos))));
+        Proteger(negocio.MapGet("/proveedores", async (Proveedores proveedores, Sesion sesion, IRepositorio repositorio) =>
+            await Ver(await proveedores.Todos(), sesion, repositorio)));
+        Proteger(negocio.MapPut("/proveedores/{id:guid}", async (
+                Guid id, DatosDeProveedor datos, Proveedores proveedores, Sesion sesion, IRepositorio repositorio) =>
+            await Ver(await proveedores.Guardar(id, datos), sesion, repositorio)));
         Proteger(negocio.MapGet("/productos/proveedores", (Proveedores proveedores) => proveedores.DeProductos()));
         Proteger(negocio.MapPut("/productos/{productoId:guid}/proveedores/{proveedorId:guid}",
             (Guid productoId, Guid proveedorId, Proveedores proveedores) => proveedores.Agregar(productoId, proveedorId)));
@@ -73,6 +82,14 @@ public static class RutasDeProveedores
                 proveedores.PonerHabitual(productoId, eleccion.ProveedorId)));
     }
 
-    private static IEnumerable<object> Ver(IEnumerable<Proveedor> proveedores) =>
-        proveedores.Select(p => new { p.Id, p.Nombre, p.Telefono, p.Nota });
+    private static async Task<IEnumerable<object>> Ver(
+        IEnumerable<Proveedor> proveedores, Sesion sesion, IRepositorio repositorio)
+    {
+        var conBusqueda = await CodigosDelProveedor.SeVen(sesion, repositorio);
+        return proveedores.Select(p => Ver(p, conBusqueda));
+    }
+
+    /// <summary>La dirección de búsqueda es de los Códigos del proveedor: apagados no sale.</summary>
+    internal static object Ver(Proveedor p, bool conBusqueda) =>
+        new { p.Id, p.Nombre, p.Telefono, p.Nota, Busqueda = conBusqueda ? p.Busqueda : null };
 }

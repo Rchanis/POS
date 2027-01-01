@@ -11,6 +11,7 @@ import '../caja/id.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'codigo_del_proveedor.dart';
+import 'confirmar_precio.dart';
 import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
@@ -367,11 +368,16 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
             ),
             Text(textos.precioCadaUno(quetzales(linea.precio))),
             if (widget.caja.codigos.seVen)
-              for (final c in linea.codigos)
+              for (final c in linea.codigos) ...[
                 CodigoDelProveedor(
                   c.codigo,
                   proveedor: widget.caja.codigos.proveedor(c.proveedorId),
                 ),
+                BuscarCodigo(
+                  proveedor: widget.caja.codigos.proveedor(c.proveedorId),
+                  codigo: c.codigo,
+                ),
+              ],
           ],
         ),
       ),

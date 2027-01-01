@@ -10,6 +10,7 @@ import '../formato.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
 import 'codigo_del_proveedor.dart';
+import 'confirmar_precio.dart';
 import 'con_panel.dart';
 import 'encargos.dart';
 import 'errores.dart';
@@ -342,8 +343,11 @@ class _FilaDeCosa extends StatelessWidget {
                               _paraQuien(textos, caja, cosa),
                               style: estilos.bodyMedium,
                             ),
-                            if (cosa.codigo case final codigo?)
-                              CodigoDelProveedor(codigo),
+                            CodigoYPrecio(
+                              caja: caja,
+                              cosa: cosa.conCodigos,
+                              proveedorId: cosa.proveedorId,
+                            ),
                             for (final aviso in [
                               ?textoDeCambio(textos, cosa),
                               ?avisoDeCosa(textos, caja, cosa),

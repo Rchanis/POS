@@ -3,7 +3,7 @@ import 'package:decimal/decimal.dart';
 import 'encargo.dart';
 
 /// De dónde sale el precio con el que se compara lo pagado.
-enum Referencia { ultimoPrecio, costoEstimado }
+enum Referencia { confirmado, ultimoPrecio, costoEstimado }
 
 /// Qué cambió y cuánto se gana con una cosa comprada. Solo hace la cuenta con lo que recibe:
 /// no sabe de qué Viaje es ni si sigue abierto.

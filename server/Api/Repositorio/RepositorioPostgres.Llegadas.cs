@@ -8,11 +8,14 @@ public partial class RepositorioPostgres
     private record FilaPorLlegar(
         Guid? EncargoId, Guid? LineaId, Guid? ProductoId, Guid? DelProducto, string Nombre, decimal Cantidad,
         decimal PrecioDeVenta, Guid? ProveedorId, decimal? Costo, string? Estado, decimal? UltimoPrecio,
-        decimal? CostoEstimado)
+        decimal? CostoEstimado, DateTime? CompradoEn)
     {
-        public CosaPorLlegar Cosa => new CosaPorLlegar(new(EncargoId, LineaId, ProductoId), DelProducto, Nombre, Cantidad, PrecioDeVenta,
+        public CosaPorLlegar Por(IReadOnlyList<PrecioConfirmado> confirmados) => new CosaPorLlegar(new(EncargoId, LineaId, ProductoId), DelProducto, Nombre, Cantidad, PrecioDeVenta,
             ProveedorId, Costo, CosaPorLlegar.DestinoDe(Estado is null ? null : Enum.Parse<EstadoDeLinea>(Estado)))
-            .ComparadaCon(UltimoPrecio, CostoEstimado);
+            .ComparadaCon(
+                PrecioConfirmado.AlComprar(confirmados,
+                    DelProducto is { } producto ? Cosa.DeLaTienda(producto) : new(EncargoId, LineaId, null), ProveedorId, CompradoEn),
+                UltimoPrecio, CostoEstimado);
     }
 
     private record FilaRecibida(
@@ -58,7 +61,8 @@ public partial class RepositorioPostgres
               coalesce(l.descripcion, p.nombre) as nombre, coalesce(v.cantidad_comprada, l.cantidad) as cantidad,
               case when l.estado is null or l.estado = 'Cancelado' then coalesce(p.precio, l.precio) else l.precio end
                 as precio_de_venta,
-              v.proveedor_comprado_id as proveedor_id, v.precio as costo, l.estado, pp.ultimo_precio, l.costo_estimado
+              v.proveedor_comprado_id as proveedor_id, v.precio as costo, l.estado, pp.ultimo_precio, l.costo_estimado,
+              v.comprado_en
             from viaje_linea v
             left join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id
             left join producto p on p.negocio_id = v.negocio_id and p.id = coalesce(v.producto_id, l.producto_id)
@@ -67,7 +71,12 @@ public partial class RepositorioPostgres
             where v.negocio_id = @negocioId and v.viaje_id = @viajeId and v.estado = 'Comprado'
             order by nombre, v.encargo_id, v.linea_id, v.producto_id
             """, new { negocioId, viajeId }, transaccion);
-        return new(viajeId, [.. filas.Select(f => f.Cosa)]);
+        var seVen = await conexion.ExecuteScalarAsync<bool>(
+            """
+            select exists (select 1 from funcion_encendida where negocio_id = @negocioId and funcion = 'CodigosDelProveedor')
+            """, new { negocioId }, transaccion);
+        var confirmados = seVen ? await LeerConfirmados(conexion, transaccion, negocioId) : [];
+        return new(viajeId, [.. filas.Select(f => f.Por(confirmados))]);
     }
 
     public async Task<ResultadoDeLlegada> CerrarViaje(

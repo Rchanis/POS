@@ -10,6 +10,7 @@ import '../formato.dart';
 import '../textos/textos.dart';
 import 'cambiar_precio.dart';
 import 'codigo_del_proveedor.dart';
+import 'confirmar_precio.dart';
 import 'con_panel.dart';
 import 'encargos.dart';
 import 'errores.dart';
@@ -148,7 +149,9 @@ class _Cosa extends StatelessWidget {
                 Text(
                   [
                     textos.escribaElRecibo,
-                    if (cosa.precioAnterior case final antes?)
+                    if (cosa.confirmado case final confirmado?)
+                      '${textoDeConfirmado(textos, confirmado)}.'
+                    else if (cosa.precioAnterior case final antes?)
                       textos.antesCosto(quetzales(antes)),
                   ].join(' '),
                   style: estilos.bodyMedium,
@@ -168,6 +171,10 @@ class _Cosa extends StatelessWidget {
 
   Widget _cambio(Textos textos, TextTheme estilos) {
     final contra = switch (cosa.referencia) {
+      Referencia.confirmado => textos.comparadoConConfirmado(
+        proveedor ?? textos.sinProveedor,
+        fecha(cosa.confirmado!.en),
+      ),
       Referencia.ultimoPrecio => textos.comparadoConUltimo(
         proveedor ?? textos.sinProveedor,
       ),

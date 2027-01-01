@@ -5,6 +5,7 @@ import 'api_inventario.dart';
 import 'codigos_del_proveedor.dart';
 import 'encargo.dart';
 import 'inventario.dart';
+import 'precio_confirmado.dart';
 import 'revision_de_precios.dart';
 
 /// Una cosa de la Lista de compras: una línea de un Encargo, o un Producto para la tienda.
@@ -16,13 +17,13 @@ Cosa cosaDeEncargo(String encargoId, String lineaId) =>
 Cosa cosaDeLaTienda(String productoId) =>
     (encargoId: null, lineaId: null, productoId: productoId);
 
-Cosa _cosa(Map<String, dynamic> json) => (
+Cosa cosaDeJson(Map<String, dynamic> json) => (
   encargoId: json['encargoId'] as String?,
   lineaId: json['lineaId'] as String?,
   productoId: json['productoId'] as String?,
 );
 
-Map<String, dynamic> _cosaAJson(Cosa cosa) => {
+Map<String, dynamic> cosaAJson(Cosa cosa) => {
   'encargoId': cosa.encargoId,
   'lineaId': cosa.lineaId,
   'productoId': cosa.productoId,
@@ -88,7 +89,7 @@ class CambioDeLista {
   });
 
   factory CambioDeLista.deJson(Map<String, dynamic> json) => CambioDeLista(
-    cosa: _cosa(json),
+    cosa: cosaDeJson(json),
     en: DateTime.parse(json['en'] as String),
     viajeId: json['viajeId'] as String?,
     marca: _objeto(json['marca'], Marca.deJson),
@@ -113,7 +114,7 @@ class CambioDeLista {
       (otro.deLaTienda == null || deLaTienda != null);
 
   Map<String, dynamic> aJson() => {
-    ..._cosaAJson(cosa),
+    ...cosaAJson(cosa),
     'en': en.toUtc().toIso8601String(),
     'viajeId': viajeId,
     'marca': marca?.aJson(),
@@ -128,6 +129,7 @@ class LineaDelViaje {
     this.cosa, {
     this.marca,
     this.marcaEn,
+    this.compradoEn,
     this.proveedorId,
     this.proveedorEn,
     this.deLaTienda,
@@ -135,9 +137,10 @@ class LineaDelViaje {
   });
 
   factory LineaDelViaje.deJson(Map<String, dynamic> json) => LineaDelViaje(
-    _cosa(json),
+    cosaDeJson(json),
     marca: _objeto(json['marca'], Marca.deJson),
     marcaEn: _momento(json['marcaEn']),
+    compradoEn: _momento(json['compradoEn']),
     proveedorId: json['proveedorId'] as String?,
     proveedorEn: _momento(json['proveedorEn']),
     deLaTienda: _objeto(json['deLaTienda'], DeLaTienda.deJson),
@@ -147,6 +150,9 @@ class LineaDelViaje {
   final Cosa cosa;
   final Marca? marca;
   final DateTime? marcaEn;
+
+  /// Desde cuándo está comprada con ese Proveedor, aunque después se corrija el precio. Nulo si no lo está.
+  final DateTime? compradoEn;
 
   /// Con quién se va a comprar en este Viaje, si se cambió.
   final String? proveedorId;
@@ -161,6 +167,12 @@ class LineaDelViaje {
     cosa,
     marca: cambio.marca ?? marca,
     marcaEn: cambio.marca == null ? marcaEn : cambio.en,
+    compradoEn: switch (cambio.marca) {
+      null => compradoEn,
+      Marca(estado: EstadoEnLista.comprado, :final proveedorId) =>
+        comprada && proveedorId == marca!.proveedorId ? compradoEn : cambio.en,
+      _ => null,
+    },
     proveedorId: cambio.proveedorId ?? proveedorId,
     proveedorEn: cambio.proveedorId == null ? proveedorEn : cambio.en,
     deLaTienda: cambio.deLaTienda ?? deLaTienda,
@@ -168,9 +180,10 @@ class LineaDelViaje {
   );
 
   Map<String, dynamic> aJson() => {
-    ..._cosaAJson(cosa),
+    ...cosaAJson(cosa),
     'marca': marca?.aJson(),
     'marcaEn': marcaEn?.toIso8601String(),
+    'compradoEn': compradoEn?.toIso8601String(),
     'proveedorId': proveedorId,
     'proveedorEn': proveedorEn?.toIso8601String(),
     'deLaTienda': deLaTienda?.aJson(),
@@ -187,6 +200,7 @@ class DatosDeLista {
     this.existencias = const {},
     this.minimos = const {},
     this.codigos = const {},
+    this.confirmados = const [],
   });
 
   factory DatosDeLista.deJson(Map<String, dynamic> json) => DatosDeLista(
@@ -206,6 +220,10 @@ class DatosDeLista {
           in (json['codigos'] as Map<String, dynamic>? ?? const {}).entries)
         key: _lista(value, CodigoEnProveedor.deJson),
     },
+    confirmados: _lista(
+      json['confirmados'] ?? const [],
+      PrecioConfirmado.deJson,
+    ),
   );
 
   /// Solo lo que alguien cambió en el Viaje abierto.
@@ -223,6 +241,9 @@ class DatosDeLista {
 
   /// Por id de Producto. Se leen con CodigosDeCaja, que sabe quién los ve.
   final Map<String, List<CodigoEnProveedor>> codigos;
+
+  /// Del más viejo al más nuevo. Se leen con ConfirmadosDeCaja, que sabe cuál se usa.
+  final List<PrecioConfirmado> confirmados;
 
   DatosDeLista conLinea(LineaDelViaje linea) =>
       _con(lineas: {...lineas, linea.cosa: linea});
@@ -244,10 +265,14 @@ class DatosDeLista {
     },
   );
 
+  DatosDeLista conConfirmado(PrecioConfirmado confirmado) =>
+      _con(confirmados: [...confirmados, confirmado]);
+
   DatosDeLista _con({
     Map<Cosa, LineaDelViaje>? lineas,
     Map<String, Decimal>? minimos,
     Map<String, List<CodigoEnProveedor>>? codigos,
+    List<PrecioConfirmado>? confirmados,
   }) => DatosDeLista(
     viajeId: viajeId,
     lineas: lineas ?? this.lineas,
@@ -255,6 +280,7 @@ class DatosDeLista {
     existencias: existencias,
     minimos: minimos ?? this.minimos,
     codigos: codigos ?? this.codigos,
+    confirmados: confirmados ?? this.confirmados,
   );
 
   Map<String, dynamic> aJson() => {
@@ -267,6 +293,7 @@ class DatosDeLista {
     'codigos': codigos.map(
       (id, suyos) => MapEntry(id, [for (final c in suyos) c.aJson()]),
     ),
+    'confirmados': [for (final c in confirmados) c.aJson()],
   };
 }
 
@@ -293,6 +320,7 @@ class CosaPorComprar {
     this.precioAnterior,
     this.codigo,
     this.referencia,
+    this.confirmado,
     this.agregada = false,
     this.porSubir = false,
     this.encargo,
@@ -310,7 +338,7 @@ class CosaPorComprar {
   /// Lo que se pagó por cada uno, si se escribió.
   final Decimal? precio;
 
-  /// El último en ese Proveedor o, si no hay, el costo estimado del Encargo.
+  /// El confirmado en ese Proveedor; si no hay, el último en él o el costo estimado del Encargo.
   final Decimal? precioAnterior;
 
   /// El de [proveedorId], si tiene y lo puede ver este Usuario.
@@ -318,6 +346,9 @@ class CosaPorComprar {
 
   /// De dónde sale [precioAnterior]; nulo si no hay.
   final Referencia? referencia;
+
+  /// Si [referencia] es ese, para decir de cuándo es.
+  final PrecioConfirmado? confirmado;
 
   /// Por cada uno: el precio al Cliente o, si es para la tienda, el de venta.
   final Decimal precioDeVenta;
