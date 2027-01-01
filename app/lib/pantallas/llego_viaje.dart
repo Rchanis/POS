@@ -171,7 +171,7 @@ class _LlegoViajeState extends State<LlegoViaje> {
             derecha: Text(switch (c.costo) {
               final costo? => textos.precioCadaUno(quetzales(costo)),
               null => textos.sinPrecio,
-            }),
+            }, style: Theme.of(context).textTheme.bodyMedium),
           ),
       ],
   ];

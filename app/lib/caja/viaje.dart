@@ -110,9 +110,12 @@ class ViajeDeCaja {
   final Caja _caja;
   final Api _api;
 
-  /// Lo que va a llegar, con todo lo que se marcó en este dispositivo ya en el servidor.
+  /// Lo que va a llegar, con todo lo que se marcó en este dispositivo ya en el servidor. También baja lo demás:
+  /// quizá se compró en otro algo de un Encargo que aquí no se conoce.
   Future<ViajePorLlegar> porLlegar() async {
     final usuario = _caja.usuario!;
+    await _caja.compras.alTerminarLoEnCamino;
+    await _caja.sincronizar();
     await _subirLoMarcado();
     return _api.porLlegar(usuario);
   }

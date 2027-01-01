@@ -187,7 +187,10 @@ class _EntradasState extends State<Entradas> {
               '${fecha(entrada.fecha)} · '
               '${[for (final l in entrada.lineas) nombreDelProducto(textos, widget.caja, l.productoId)].join(', ')}',
           derecha: entrada.sinCosto == entrada.lineas.length
-              ? Text(textos.sinCosto)
+              ? Text(
+                  textos.sinCosto,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                )
               : _monto(entrada.total),
           elegida: !_escribiendo && entrada.id == _abierta?.id,
           alTocar: () => setState(() {
@@ -226,7 +229,10 @@ class _EntradasState extends State<Entradas> {
             },
             derecha: switch (linea.total) {
               final total? => _monto(total),
-              null => Text(textos.sinCosto),
+              null => Text(
+                textos.sinCosto,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             },
           ),
         Padding(
