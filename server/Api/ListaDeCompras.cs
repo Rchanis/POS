@@ -28,6 +28,8 @@ public record DeLaTienda(decimal? Cantidad, bool Agregado);
 /// </summary>
 public record CambioDeLista(Cosa Cosa, DateTime En)
 {
+    /// <summary>El Viaje que se veía al hacerlo. Nulo: todavía no había ninguno, así que es del primero.</summary>
+    public Guid? ViajeId { get; init; }
     public Marca? Marca { get; init; }
     /// <summary>Con quién se va a comprar en este Viaje. No cambia al Proveedor habitual.</summary>
     public Guid? ProveedorId { get; init; }
@@ -43,6 +45,10 @@ public enum ResultadoDeCambio
     YaLlego,
     /// <summary>Es una compra, pero un cambio más nuevo la dejó sin comprar. No se guardó.</summary>
     HayUnoMasNuevo,
+    /// <summary>Es una compra de un Viaje que se cerró sin ella. No se guardó, ni en ese ni en el de ahora.</summary>
+    ViajeCerrado,
+    /// <summary>Cambia algo que ya llegó con un Viaje cerrado. No se guardó.</summary>
+    YaEntro,
 }
 
 /// <summary>
@@ -85,12 +91,43 @@ public record LineaDelViaje(Cosa Cosa)
             nueva = nueva with { DeLaTienda = deLaTienda, DeLaTiendaEn = en };
         return (nueva, ResultadoDeCambio.Hecho);
     }
+
+    /// <summary>
+    /// Qué hacer con un cambio de este Viaje, ya cerrado. Una compra nunca pasa sola al siguiente: o ya entró, o la
+    /// persona tiene que saberlo. El <c>Resto</c>, si hay, es un plan de algo sin comprar y vale para el Viaje abierto.
+    /// </summary>
+    public (ResultadoDeCambio Resultado, CambioDeLista? Resto) YaCerrada(CambioDeLista cambio)
+    {
+        if (Comprada)
+        {
+            var sinEfecto = cambio.Marca is null || cambio.Marca == Marca || MarcaEn > cambio.En;
+            return (sinEfecto ? ResultadoDeCambio.Hecho : ResultadoDeCambio.YaEntro, null);
+        }
+        if (cambio.Marca?.Estado == EstadoEnLista.Comprado) return (ResultadoDeCambio.ViajeCerrado, null);
+        var plan = cambio with { Marca = null };
+        return (ResultadoDeCambio.Hecho, plan.ProveedorId is null && plan.DeLaTienda is null ? null : plan);
+    }
+
+    /// <summary>
+    /// Lo que pasa al siguiente Viaje de algo que no se compró; nulo si nada. Las marcas no pasan. Sí lo agregado a mano,
+    /// que si no nadie volvería a pedir, y dónde comprar lo que no tiene Proveedor habitual. Los demás cambios de
+    /// Cantidad y de Proveedor eran solo de este Viaje.
+    /// </summary>
+    public LineaDelViaje? ParaElSiguiente(EstadoDeLinea? deEncargo, bool tieneHabitual)
+    {
+        if (Comprada || deEncargo is not (null or EstadoDeLinea.Pendiente)) return null;
+        var siguiente = new LineaDelViaje(Cosa);
+        if (DeLaTienda is { Agregado: true })
+            siguiente = siguiente with { DeLaTienda = DeLaTienda, DeLaTiendaEn = DeLaTiendaEn };
+        if (!tieneHabitual) siguiente = siguiente with { ProveedorId = ProveedorId, ProveedorEn = ProveedorEn };
+        return siguiente == new LineaDelViaje(Cosa) ? null : siguiente;
+    }
 }
 
 /// <summary>Lo que manda la app, igual por la ruta y por la cola.</summary>
 public record DatosDeCambioDeLista(
     DateTimeOffset En, Guid? EncargoId = null, Guid? LineaId = null, Guid? ProductoId = null,
-    Marca? Marca = null, Guid? ProveedorId = null, DeLaTienda? DeLaTienda = null);
+    Marca? Marca = null, Guid? ProveedorId = null, DeLaTienda? DeLaTienda = null, Guid? ViajeId = null);
 
 public record NuevoMinimo(decimal? Minimo);
 
@@ -124,6 +161,7 @@ public class ListaDeCompras(Sesion sesion, IRepositorio repositorio)
 
         var cambio = new CambioDeLista(cosa, datos.En.UtcDateTime)
         {
+            ViajeId = datos.ViajeId,
             Marca = datos.Marca,
             ProveedorId = datos.ProveedorId,
             DeLaTienda = datos.DeLaTienda,
@@ -131,11 +169,15 @@ public class ListaDeCompras(Sesion sesion, IRepositorio repositorio)
         var resultado = await repositorio.CambiarLista(sesion.NegocioId, id, cambio, soloSiEstaEncendida: !deLaCola);
         return resultado switch
         {
-            ResultadoDeCambio.Hecho => (await repositorio.LineasDelViaje(sesion.NegocioId)).Single(l => l.Cosa == cosa),
+            // Sin línea: era de un Viaje que ya se cerró y no dejó nada en el de ahora.
+            ResultadoDeCambio.Hecho =>
+                (await repositorio.LineasDelViaje(sesion.NegocioId)).SingleOrDefault(l => l.Cosa == cosa) ?? new(cosa),
             ResultadoDeCambio.FuncionApagada => throw new Rechazo("funcion_apagada"),
             ResultadoDeCambio.NoExiste => throw new Rechazo(deLaTienda ? "producto_desconocido" : "linea_desconocida"),
             ResultadoDeCambio.YaLlego => throw new Rechazo("ya_llego"),
             ResultadoDeCambio.HayUnoMasNuevo => throw new Rechazo("cambio_mas_nuevo"),
+            ResultadoDeCambio.ViajeCerrado => throw new Rechazo("viaje_cerrado"),
+            ResultadoDeCambio.YaEntro => throw new Rechazo("ya_entro"),
             _ => throw new InvalidOperationException($"{resultado}"),
         };
     }
@@ -186,11 +228,14 @@ public static class RutasDeListaDeCompras
         // Los Encargos y el catálogo ya los baja aparte.
         negocio.MapGet("/lista-de-compras", async (Sesion sesion, IRepositorio repositorio) =>
         {
-            // En este orden: lo que se agregue en medio no nombra a un Proveedor que falte.
+            // En este orden: lo que se agregue en medio no nombra a un Proveedor que falte, y si el Viaje se cierra en
+            // medio, lo que se marque con el viejo lo dirá en vez de caer en el nuevo.
+            var viajeId = await repositorio.ViajeAbierto(sesion.NegocioId);
             var lineas = await repositorio.LineasDelViaje(sesion.NegocioId);
             var deProductos = await repositorio.ProveedoresDeProductos(sesion.NegocioId);
             return new
             {
+                ViajeId = viajeId,
                 Lineas = lineas.Select(Ver),
                 DeProductos = deProductos,
                 Proveedores = (await repositorio.Proveedores(sesion.NegocioId))

@@ -2,7 +2,7 @@ namespace Pos.Repositorio;
 
 public partial class RepositorioEnMemoria
 {
-    /// <summary>Las del Viaje abierto; ninguno se cierra todavía.</summary>
+    /// <summary>Las del Viaje abierto. Las de los cerrados están en _viajesCerrados.</summary>
     private readonly Dictionary<(Guid NegocioId, Cosa Cosa), LineaDelViaje> _delViaje = [];
     private readonly HashSet<(Guid NegocioId, Guid Id)> _cambiosDeLista = [];
     private readonly Dictionary<(Guid NegocioId, Guid ProductoId), decimal> _minimos = [];
@@ -22,18 +22,27 @@ public partial class RepositorioEnMemoria
         if (cosa.ProductoId is { } producto ? !_productos.ContainsKey((negocioId, producto)) : deEncargo is null)
             return ResultadoDeCambio.NoExiste;
 
+        // Como en PostgreSQL, el Viaje se abre con el primer cambio que sí se guarda.
+        var viajeId = _viajesAbiertos.GetValueOrDefault(negocioId, Guid.NewGuid());
+        var primero = _viajesCerrados.Find(v => v.NegocioId == negocioId)?.Id ?? viajeId;
+        if (_viajesAbiertos.ContainsKey(negocioId) && (cambio.ViajeId ?? primero) is var suViaje && suViaje != viajeId)
+        {
+            var cerrada = _viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == suViaje)?.Lineas
+                .GetValueOrDefault(cosa)?.Linea ?? new(cosa);
+            var (alCerrar, resto) = cerrada.YaCerrada(cambio);
+            if (resto is null) return alCerrar;
+            cambio = resto;
+        }
+
         var (linea, resultado) = _delViaje.GetValueOrDefault((negocioId, cosa), new(cosa))
             .Con(cambio, DateTime.UtcNow, deEncargo);
         if (resultado != ResultadoDeCambio.Hecho) return resultado;
+        _viajesAbiertos.TryAdd(negocioId, viajeId);
         _delViaje[(negocioId, cosa)] = linea;
         if (cambio.Marca is not null && deEncargo is EstadoDeLinea.Pendiente or EstadoDeLinea.Comprado)
         {
-            var encargo = _encargos[(negocioId, cosa.EncargoId!.Value)];
             var estado = linea.Comprada ? EstadoDeLinea.Comprado : EstadoDeLinea.Pendiente;
-            _encargos[(negocioId, encargo.Id)] = encargo with
-            {
-                Lineas = [.. encargo.Lineas.Select(l => l.Id == cosa.LineaId ? l with { Estado = estado } : l)],
-            };
+            CambiarLinea(negocioId, cosa.EncargoId!.Value, cosa.LineaId!.Value, l => l with { Estado = estado });
         }
         _cambiosDeLista.Add((negocioId, operacionId));
         return resultado;

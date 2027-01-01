@@ -91,14 +91,17 @@ public partial class RepositorioEnMemoria
     {
         lock (_candado)
         {
-            var encargo = _encargos.GetValueOrDefault((negocioId, encargoId));
-            var linea = encargo?.Lineas.FirstOrDefault(l => l.Id == lineaId);
-            if (linea is null || !linea.Estado.Abierta()) return Task.FromResult(false);
-            var nueva = linea with { Estado = EstadoDeLinea.Tienda };
-            _encargos[(negocioId, encargoId)] =
-                encargo! with { Lineas = [.. encargo.Lineas.Select(l => l.Id == lineaId ? nueva : l)] };
+            if (LineaDe(negocioId, Cosa.DeEncargo(encargoId, lineaId))?.Estado.Abierta() != true) return Task.FromResult(false);
+            CambiarLinea(negocioId, encargoId, lineaId, l => l with { Estado = EstadoDeLinea.Tienda });
             return Task.FromResult(true);
         }
+    }
+
+    private void CambiarLinea(Guid negocioId, Guid encargoId, Guid lineaId, Func<LineaDeEncargo, LineaDeEncargo> cambio)
+    {
+        var encargo = _encargos[(negocioId, encargoId)];
+        _encargos[(negocioId, encargoId)] =
+            encargo with { Lineas = [.. encargo.Lineas.Select(l => l.Id == lineaId ? cambio(l) : l)] };
     }
 
     public Task<decimal> PorcentajeSugerido(Guid negocioId)

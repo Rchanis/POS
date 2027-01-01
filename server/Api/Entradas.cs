@@ -8,18 +8,34 @@ namespace Pos;
 /// </summary>
 public record Existencias(Guid ProductoId, decimal Cantidad, decimal? Costo)
 {
-    /// <summary>Con cero o menos, el Costo de lo que llega reemplaza al anterior.</summary>
-    public Existencias Recibir(decimal cantidad, decimal costo) => this with
+    /// <summary>
+    /// Con cero o menos, el Costo de lo que llega reemplaza al anterior. Sin Costo solo sube la Cantidad.
+    /// </summary>
+    public Existencias Recibir(decimal cantidad, decimal? costo) =>
+        (this with { Cantidad = Cantidad + cantidad }).Completar(cantidad, costo);
+
+    /// <summary>
+    /// El Costo de una <paramref name="cantidad"/> que ya está contada en las Existencias: se promedia con las demás de
+    /// este momento, y si no hay más lo reemplaza.
+    /// </summary>
+    public Existencias Completar(decimal cantidad, decimal? costo)
     {
-        Cantidad = Cantidad + cantidad,
-        Costo = Cantidad <= 0 || Costo is null
-            ? costo
-            : decimal.Round((Cantidad * Costo.Value + cantidad * costo) / (Cantidad + cantidad), 4, MidpointRounding.AwayFromZero),
-    };
+        if (costo is null) return this;
+        var lasDemas = Cantidad - cantidad;
+        return this with
+        {
+            Costo = lasDemas <= 0 || Costo is null
+                ? costo
+                : decimal.Round((lasDemas * Costo.Value + cantidad * costo.Value) / Cantidad, 4, MidpointRounding.AwayFromZero),
+        };
+    }
 }
 
-/// <summary>El Costo es por cada uno. El Proveedor va por línea porque un Viaje compra a varios.</summary>
-public record LineaDeEntrada(Guid ProductoId, decimal Cantidad, decimal Costo, Guid? ProveedorId);
+/// <summary>
+/// El Costo es por cada uno; nulo mientras esté en "Entradas sin costo". El Proveedor va por línea porque un Viaje compra
+/// a varios.
+/// </summary>
+public record LineaDeEntrada(Guid ProductoId, decimal Cantidad, decimal? Costo, Guid? ProveedorId);
 
 /// <summary>Mercadería que llega y aumenta Existencias. DeQuien es el texto libre de cuando Compras está apagada.</summary>
 public record Entrada(Guid NegocioId, Guid Id, DateOnly Fecha, string DeQuien, string Nota, Guid UsuarioId,
@@ -40,7 +56,7 @@ public class Entradas(Sesion sesion, IRepositorio repositorio, Funciones funcion
 
     public async Task<Entrada> Registrar(EntradaPedida pedida)
     {
-        if (pedida.Lineas.Length == 0 || !pedida.Lineas.All(l => l is not null && Sirve(l.Cantidad, 3) && Sirve(l.Costo, 2)))
+        if (pedida.Lineas.Length == 0 || !pedida.Lineas.All(l => l is not null && Sirve(l.Cantidad, 3) && CostoSirve(l.Costo)))
             throw new Rechazo("entrada_invalida", StatusCodes.Status400BadRequest);
         // Una fecha futura por error dejaría fijo el último precio. En Guatemala el día nunca va adelante del UTC.
         if (pedida.Fecha > DateOnly.FromDateTime(DateTime.UtcNow))
@@ -70,6 +86,8 @@ public class Entradas(Sesion sesion, IRepositorio repositorio, Funciones funcion
                 ? true
                 : throw new Rechazo("entrada_ya_guardada");
     }
+
+    public static bool CostoSirve(decimal costo) => Sirve(costo, 2);
 
     private static bool Sirve(decimal numero, int decimales) =>
         numero is > 0 and < Maximo && decimal.Round(numero, decimales) == numero;

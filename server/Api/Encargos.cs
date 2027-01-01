@@ -206,7 +206,7 @@ public static class RutasDeEncargos
 
     private static object Vista(Cliente c) => new { c.Id, c.Nombre, c.Telefono };
 
-    /// <summary>La única forma en que un Encargo sale del servidor: sin el costo estimado para el Cajero.</summary>
+    /// <summary>La única forma en que un Encargo sale del servidor: sin costos para el Cajero.</summary>
     private static object Vista(Encargo e, Rol rol) => new
     {
         e.Id,
@@ -221,6 +221,7 @@ public static class RutasDeEncargos
             l.Cantidad,
             l.Precio,
             CostoEstimado = rol == Rol.Dueno ? l.CostoEstimado : null,
+            Costo = rol == Rol.Dueno ? l.Costo : null,
             l.Enlace,
             l.FotoId,
             l.Estado,
