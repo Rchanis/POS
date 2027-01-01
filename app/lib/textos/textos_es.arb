@@ -385,6 +385,7 @@
   "faltaRepartir": "Falta por pagar",
   "pasaDeLoQueSeCobra": "Pasa de lo que se cobra",
   "recibido": "Recibido",
+  "recibidoEnEfectivo": "Recibido en efectivo",
   "recibidoNoAlcanza": "Es menos de lo que se cobra en efectivo.",
   "vuelto": "Vuelto",
   "comprobanteDe": "Comprobante de pago: {metodo}",

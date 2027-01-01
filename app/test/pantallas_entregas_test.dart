@@ -121,9 +121,9 @@ void main() {
       expect(dato('Anticipo que se usa', 'Q1,470.00'), findsOneWidget);
       expect(dato('A cobrar', 'Q1,770.00'), findsOneWidget);
       expect(find.text('Fiado'), findsNothing);
-      await escribir(tester, 'Recibido', '1700');
+      await escribir(tester, 'Recibido en efectivo', '1700');
       expect(sePuede(tester, 'Cobrar y entregar'), isFalse);
-      await escribir(tester, 'Recibido', '1800');
+      await escribir(tester, 'Recibido en efectivo', '1800');
       expect(dato('Vuelto', 'Q30.00'), findsOneWidget);
       await tocar(tester, 'Cobrar y entregar');
 

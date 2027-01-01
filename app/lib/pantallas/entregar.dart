@@ -300,7 +300,7 @@ class _EntregarState extends State<_Entregar> {
                 ),
                 if (enEfectivo != null) ...[
                   _numero(
-                    textos.recibido,
+                    textos.recibidoEnEfectivo,
                     _recibido,
                     error: recibidoBien
                         ? null
