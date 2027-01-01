@@ -29,7 +29,7 @@ public partial class RepositorioEnMemoria
         {
             var cerrada = _viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == suViaje)?.Lineas
                 .GetValueOrDefault(cosa)?.Linea ?? new(cosa);
-            var (alCerrar, resto) = cerrada.YaCerrada(cambio);
+            var (alCerrar, resto) = cerrada.CambiarCerrada(cambio, TieneHabitual(negocioId, cosa));
             if (resto is null) return alCerrar;
             cambio = resto;
         }

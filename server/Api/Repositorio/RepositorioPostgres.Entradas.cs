@@ -74,15 +74,15 @@ public partial class RepositorioPostgres
             """, llave, transaccion);
         var existencias = await conexion.QuerySingleAsync<Existencias>(
             """
-            select producto_id, cantidad, costo from existencias
+            select producto_id, cantidad, costo, sin_costo from existencias
             where negocio_id = @negocioId and producto_id = @productoId for update
             """, llave, transaccion);
         existencias = cambio(existencias);
         await conexion.ExecuteAsync(
             """
-            update existencias set cantidad = @Cantidad, costo = @Costo
+            update existencias set cantidad = @Cantidad, costo = @Costo, sin_costo = @SinCosto
             where negocio_id = @negocioId and producto_id = @productoId
-            """, new { negocioId, productoId, existencias.Cantidad, existencias.Costo }, transaccion);
+            """, new { negocioId, productoId, existencias.Cantidad, existencias.Costo, existencias.SinCosto }, transaccion);
     }
 
     /// <summary>El último precio es el de la fecha más nueva. Sin Costo, solo queda que se le compra a ese Proveedor.</summary>
@@ -136,6 +136,6 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         return [.. await conexion.QueryAsync<Existencias>(
-            "select producto_id, cantidad, costo from existencias where negocio_id = @negocioId", new { negocioId })];
+            "select producto_id, cantidad, costo, sin_costo from existencias where negocio_id = @negocioId", new { negocioId })];
     }
 }

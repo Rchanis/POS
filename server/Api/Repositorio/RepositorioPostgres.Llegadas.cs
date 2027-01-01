@@ -7,11 +7,17 @@ public partial class RepositorioPostgres
 {
     private record FilaPorLlegar(
         Guid? EncargoId, Guid? LineaId, Guid? ProductoId, Guid? DelProducto, string Nombre, decimal Cantidad,
-        decimal PrecioDeVenta, Guid? ProveedorId, decimal? Costo, string? Estado)
+        decimal PrecioDeVenta, Guid? ProveedorId, decimal? Costo, string? Estado, decimal? UltimoPrecio,
+        decimal? CostoEstimado)
     {
-        public CosaPorLlegar Cosa => new(new(EncargoId, LineaId, ProductoId), DelProducto, Nombre, Cantidad, PrecioDeVenta,
-            ProveedorId, Costo, CosaPorLlegar.DestinoDe(Estado is null ? null : Enum.Parse<EstadoDeLinea>(Estado)));
+        public CosaPorLlegar Cosa => new CosaPorLlegar(new(EncargoId, LineaId, ProductoId), DelProducto, Nombre, Cantidad, PrecioDeVenta,
+            ProveedorId, Costo, CosaPorLlegar.DestinoDe(Estado is null ? null : Enum.Parse<EstadoDeLinea>(Estado)))
+            .ComparadaCon(UltimoPrecio, CostoEstimado);
     }
+
+    private record FilaRecibida(
+        Guid? EncargoId, Guid? LineaId, Guid? ProductoId, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta,
+        decimal? PrecioAnterior, string? Referencia);
 
     private record FilaDeViaje(DateTime? CerradoEn, string? Visto);
 
@@ -50,11 +56,14 @@ public partial class RepositorioPostgres
             """
             select v.encargo_id, v.linea_id, v.producto_id, coalesce(v.producto_id, l.producto_id) as del_producto,
               coalesce(l.descripcion, p.nombre) as nombre, coalesce(v.cantidad_comprada, l.cantidad) as cantidad,
-              coalesce(l.precio, p.precio) as precio_de_venta, v.proveedor_comprado_id as proveedor_id, v.precio as costo,
-              l.estado
+              case when l.estado is null or l.estado = 'Cancelado' then coalesce(p.precio, l.precio) else l.precio end
+                as precio_de_venta,
+              v.proveedor_comprado_id as proveedor_id, v.precio as costo, l.estado, pp.ultimo_precio, l.costo_estimado
             from viaje_linea v
             left join encargo_linea l on l.negocio_id = v.negocio_id and l.encargo_id = v.encargo_id and l.id = v.linea_id
-            left join producto p on p.negocio_id = v.negocio_id and p.id = v.producto_id
+            left join producto p on p.negocio_id = v.negocio_id and p.id = coalesce(v.producto_id, l.producto_id)
+            left join producto_proveedor pp on pp.negocio_id = v.negocio_id and pp.producto_id = p.id
+              and pp.proveedor_id = v.proveedor_comprado_id
             where v.negocio_id = @negocioId and v.viaje_id = @viajeId and v.estado = 'Comprado'
             order by nombre, v.encargo_id, v.linea_id, v.producto_id
             """, new { negocioId, viajeId }, transaccion);
@@ -85,25 +94,31 @@ public partial class RepositorioPostgres
         if (porLlegar.Cosas.Count == 0) return ResultadoDeLlegada.NadaEnCamino;
 
         var llegada = Llegada.De(negocioId, porLlegar, fecha, usuarioId);
-        foreach (var cosa in llegada.DeEncargos)
-            await Apartar(conexion, transaccion, negocioId, cosa, fecha);
         foreach (var producto in llegada.Nuevos) await CrearProducto(conexion, transaccion, producto);
         if (llegada.Entrada is { } entrada && !await RegistrarEntrada(conexion, transaccion, entrada))
             throw new InvalidOperationException("Ya hay una Entrada con el id de este Viaje.");
+        foreach (var cosa in llegada.DeEncargos)
+            await Apartar(conexion, transaccion, negocioId, cosa, fecha);
+        var numeros = llegada.AExistencias.Index().ToDictionary(c => c.Item.Cosa, c => c.Index + 1);
         await conexion.ExecuteAsync(
             """
-            update viaje_linea set entrada_numero = @numero
+            update viaje_linea set entrada_numero = @numero, recibida = @Cantidad, precio_de_venta = @PrecioDeVenta,
+              precio_anterior = @PrecioAnterior, referencia = @referencia
             where negocio_id = @negocioId and viaje_id = @viajeId and encargo_id is not distinct from @EncargoId
               and linea_id is not distinct from @LineaId and producto_id is not distinct from @ProductoId
             """,
-            llegada.AExistencias.Index().Select(c => new
+            porLlegar.Cosas.Select(c => new
             {
                 negocioId,
                 viajeId,
-                numero = c.Index + 1,
-                c.Item.Cosa.EncargoId,
-                c.Item.Cosa.LineaId,
-                c.Item.Cosa.ProductoId,
+                numero = numeros.TryGetValue(c.Cosa, out var numero) ? numero : (int?)null,
+                c.Cantidad,
+                c.PrecioDeVenta,
+                c.PrecioAnterior,
+                referencia = c.Referencia?.ToString(),
+                c.Cosa.EncargoId,
+                c.Cosa.LineaId,
+                c.Cosa.ProductoId,
             }), transaccion);
 
         await AbrirElSiguiente(conexion, transaccion, negocioId, viajeId, visto, fecha);
@@ -153,6 +168,22 @@ public partial class RepositorioPostgres
             new { negocioId, viajeId }, transaccion, splitOn: "de_encargo,tiene_habitual");
         foreach (var linea in lineas.OfType<LineaDelViaje>())
             await GuardarLinea(conexion, transaccion, negocioId, siguienteId, linea);
+    }
+
+    public async Task<IReadOnlyList<CosaRecibida>> Recibido(Guid negocioId, Guid viajeId)
+    {
+        await using var conexion = await fuente.OpenConnectionAsync();
+        var filas = await conexion.QueryAsync<FilaRecibida>(
+            """
+            select encargo_id, linea_id, producto_id, recibida as cantidad, precio as costo, precio_de_venta, precio_anterior,
+              referencia
+            from viaje_linea where negocio_id = @negocioId and viaje_id = @viajeId and recibida is not null
+            """, new { negocioId, viajeId });
+        return
+        [
+            .. filas.Select(f => new CosaRecibida(new(f.EncargoId, f.LineaId, f.ProductoId), f.Cantidad, f.Costo,
+                f.PrecioDeVenta, f.PrecioAnterior, f.Referencia is null ? null : Enum.Parse<Referencia>(f.Referencia))),
+        ];
     }
 
     public async Task<IReadOnlyList<SinCosto>> SinCosto(Guid negocioId)

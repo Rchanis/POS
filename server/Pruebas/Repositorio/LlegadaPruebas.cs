@@ -92,6 +92,37 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
     }
 
     [Fact]
+    public async Task El_Viaje_cerrado_recuerda_con_que_se_comparo_y_a_cuanto_se_vendia()
+    {
+        var n = await Nuevo();
+        await Entrar(n, n.Arroz, 2m, 40m, n.Socio, Dia.AddDays(-9));
+        var (silla, arroz, cancelado) =
+            (await Encargar(n), await Encargar(n, n.Arroz), await Encargar(n, n.Arroz, EstadoDeLinea.Cancelado));
+        var (deTienda, cafe) = (Cosa.DeLaTienda(n.Arroz), Cosa.DeLaTienda(n.Cafe));
+        await Comprar(n, silla, null, n.Socio, 300m);
+        await Comprar(n, arroz, null, n.Socio, 47m);
+        await Comprar(n, cancelado, null, n.Empresas, 46m);
+        await Comprar(n, deTienda, 6m, n.Socio, 48m);
+        await Comprar(n, cafe, 1.5m, n.Socio, null);
+
+        var viaje = await Llego(n);
+        // Lo que cambia después no cambia lo que se recuerda, salvo el Costo que faltaba.
+        await Entrar(n, n.Arroz, 1m, 55m, n.Socio, Dia);
+        var falta = Assert.Single(await _repositorio.SinCosto(n.Id));
+        await _repositorio.CompletarCostoDeEntrada(n.Id, viaje, falta.Numero!.Value, 90m);
+
+        Assert.Equivalent(new CosaRecibida[]
+        {
+            new(silla, 2m, 300m, 342m, 285m, Referencia.CostoEstimado),
+            new(arroz, 2m, 47m, 342m, 40m, Referencia.UltimoPrecio),
+            new(cancelado, 2m, 46m, 58m, 285m, Referencia.CostoEstimado),
+            new(deTienda, 6m, 48m, 58m, 40m, Referencia.UltimoPrecio),
+            new(cafe, 1.5m, 90m, 150m, null, null),
+        }, await _repositorio.Recibido(n.Id, viaje), strict: true);
+        Assert.Empty(await _repositorio.Recibido(n.Id, Guid.NewGuid()));
+    }
+
+    [Fact]
     public async Task Cierra_el_Viaje_y_abre_el_siguiente_vacio()
     {
         var n = await Nuevo();
@@ -238,7 +269,7 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
 
         var viaje = await Llego(n);
 
-        Assert.Equal(new(n.Arroz, 15m, 8m), await Hay(n, n.Arroz));
+        Assert.Equal(new(n.Arroz, 15m, 8m, 5m), await Hay(n, n.Arroz));
         Assert.Equal((8m, Dia.AddDays(-9)), await UltimoPrecio(n, n.Arroz, n.Socio));
         var sinCosto = await _repositorio.SinCosto(n.Id);
         Assert.Equivalent(new SinCosto[]
@@ -270,12 +301,41 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
     }
 
     [Fact]
+    public async Task Lo_que_entra_mientras_falta_un_Costo_no_cuenta_lo_que_no_tiene()
+    {
+        var n = await Nuevo();
+        await Entrar(n, n.Arroz, 10m, 5m, null, Dia.AddDays(-9));
+        await Comprar(n, Cosa.DeLaTienda(n.Arroz), 10m, null, null);
+        var viaje = await Llego(n);
+
+        await Entrar(n, n.Arroz, 10m, 8m, null, Dia);
+        // (10 × 5 + 10 × 8) ÷ 20
+        Assert.Equal((30m, 6.50m), await CantidadYCosto(n, n.Arroz));
+
+        await _repositorio.CompletarCostoDeEntrada(n.Id, viaje, 1, 2m);
+        // (10 × 5 + 10 × 8 + 10 × 2) ÷ 30
+        Assert.Equal((30m, 5m), await CantidadYCosto(n, n.Arroz));
+    }
+
+    [Fact]
+    public async Task Lo_comprado_para_un_Cliente_y_para_la_tienda_deja_un_solo_ultimo_precio()
+    {
+        var n = await Nuevo();
+        await Comprar(n, await Encargar(n, n.Arroz), null, n.Socio, 10m);
+        await Comprar(n, Cosa.DeLaTienda(n.Arroz), 1m, n.Socio, 12m);
+
+        await Llego(n);
+
+        Assert.Equal((10m, Dia), await UltimoPrecio(n, n.Arroz, n.Socio));
+    }
+
+    [Fact]
     public async Task Completar_un_Producto_que_no_tenia_Costo_lo_estrena()
     {
         var n = await Nuevo();
         await Comprar(n, Cosa.DeLaTienda(n.Arroz), 5m, null, null);
         var viaje = await Llego(n);
-        Assert.Equal(new(n.Arroz, 5m, null), await Hay(n, n.Arroz));
+        Assert.Equal(new(n.Arroz, 5m, null, 5m), await Hay(n, n.Arroz));
 
         await _repositorio.CompletarCostoDeEntrada(n.Id, viaje, 1, 11m);
 
@@ -349,6 +409,9 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
 
         Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, Compra(arroz, 6m, n.Socio, null, 9) with { ViajeId = viaje }));
         Assert.Equal(ResultadoDeCambio.YaEntro, await Cambiar(n, Compra(arroz, 6m, n.Socio, 48m, 9) with { ViajeId = viaje }));
+        // Como en el Viaje abierto, otro precio más viejo no se pierde en silencio; sin precio no dice nada nuevo.
+        Assert.Equal(ResultadoDeCambio.YaEntro, await Cambiar(n, Compra(arroz, 6m, n.Socio, 48m, -9) with { ViajeId = viaje }));
+        Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, Compra(arroz, 5m, n.Socio, null, -9) with { ViajeId = viaje }));
         // Quitarla de comprado cuando ya entró tampoco se pierde en silencio, salvo que la compra sea más nueva.
         var quitar = new CambioDeLista(arroz, Ayer.AddMinutes(9)) { Marca = new(EstadoEnLista.NoHabia), ViajeId = viaje };
         Assert.Equal(ResultadoDeCambio.YaEntro, await Cambiar(n, quitar));
@@ -376,6 +439,24 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
 
         Assert.Equal(new LineaDelViaje(cafe) { DeLaTienda = new(3m, true), DeLaTiendaEn = Ayer },
             Assert.Single(await _repositorio.LineasDelViaje(n.Id)));
+    }
+
+    [Fact]
+    public async Task Un_cambio_que_era_solo_del_Viaje_cerrado_no_cae_en_el_siguiente()
+    {
+        var n = await Nuevo();
+        await _repositorio.PonerProveedorHabitual(n.Id, n.Arroz, n.Socio);
+        await Comprar(n, Cosa.DeLaTienda(n.Cafe), 1m, null, null);
+        var viaje = await Llego(n);
+
+        Assert.Equal(ResultadoDeCambio.Hecho, await Cambiar(n, new(Cosa.DeLaTienda(n.Arroz), Ayer)
+        {
+            ViajeId = viaje,
+            DeLaTienda = new(20m, false),
+            ProveedorId = n.Empresas,
+        }));
+
+        Assert.Empty(await _repositorio.LineasDelViaje(n.Id));
     }
 
     [Fact]
@@ -490,6 +571,12 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
 
     private async Task<Existencias> Hay(Tienda n, Guid producto) =>
         (await _repositorio.Existencias(n.Id)).Single(e => e.ProductoId == producto);
+
+    private async Task<(decimal, decimal?)> CantidadYCosto(Tienda n, Guid producto)
+    {
+        var hay = await Hay(n, producto);
+        return (hay.Cantidad, hay.Costo);
+    }
 
     private async Task<(decimal?, DateOnly?)> UltimoPrecio(Tienda n, Guid producto, Guid proveedor)
     {

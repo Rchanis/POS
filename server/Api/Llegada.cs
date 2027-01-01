@@ -15,14 +15,29 @@ public enum Destino
     YaEstaba,
 }
 
+/// <summary>De dónde sale el precio con que se compara lo pagado. Como Referencia en la app (revision_de_precios.dart).</summary>
+public enum Referencia { UltimoPrecio, CostoEstimado }
+
 /// <summary>
 /// Algo comprado en el Viaje. Sin ProductoId es algo descrito en un Encargo. El Costo es lo que se pagó por cada uno, y
-/// puede faltar. PrecioDeVenta es el del Producto o el que se le dio al Cliente.
+/// puede faltar. PrecioDeVenta es el del Cliente o, si es para la tienda, el del Producto.
 /// </summary>
 public record CosaPorLlegar(
     Cosa Cosa, Guid? ProductoId, string Nombre, decimal Cantidad, decimal PrecioDeVenta, Guid? ProveedorId, decimal? Costo,
     Destino Destino)
 {
+    /// <summary>Por cada uno, el precio con que se compara el Costo; nulo si no hay ninguno.</summary>
+    public decimal? PrecioAnterior { get; private init; }
+    public Referencia? Referencia { get; private init; }
+
+    /// <summary>El último precio en ese Proveedor o, si no hay, el costo estimado del Encargo.</summary>
+    public CosaPorLlegar ComparadaCon(decimal? ultimoPrecio, decimal? costoEstimado) => this with
+    {
+        PrecioAnterior = ultimoPrecio ?? costoEstimado,
+        Referencia = ultimoPrecio is not null ? Pos.Referencia.UltimoPrecio
+            : costoEstimado is not null ? Pos.Referencia.CostoEstimado : null,
+    };
+
     public static Destino DestinoDe(EstadoDeLinea? deEncargo) => deEncargo switch
     {
         null or EstadoDeLinea.Cancelado => Destino.Existencias,
@@ -43,6 +58,13 @@ public record PorLlegar(Guid? ViajeId, IReadOnlyList<CosaPorLlegar> Cosas)
             $"{c.Cosa.EncargoId}|{c.Cosa.LineaId}|{c.Cosa.ProductoId}|{c.Cantidad:0.###}|{c.ProveedorId}|{c.Costo:0.##}|{c.Destino}"))
         .Order(StringComparer.Ordinal)))));
 }
+
+/// <summary>
+/// Una cosa de un Viaje cerrado, con las cifras de ese momento; solo el Costo se completa después. Trae costos: nunca es
+/// para el Cajero.
+/// </summary>
+public record CosaRecibida(
+    Cosa Cosa, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, Referencia? Referencia);
 
 /// <summary>Lo que hay que guardar al llegar un Viaje. La Entrada lleva el id del Viaje: uno no puede hacer dos.</summary>
 public record Llegada(

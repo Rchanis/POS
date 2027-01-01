@@ -2,7 +2,8 @@ namespace Pos.Repositorio;
 
 public partial class RepositorioEnMemoria
 {
-    private record ViajeCerrado(Guid NegocioId, Guid Id, string Visto, DateOnly LlegoEl, Dictionary<Cosa, LineaCerrada> Lineas);
+    private record ViajeCerrado(Guid NegocioId, Guid Id, string Visto, DateOnly LlegoEl, Dictionary<Cosa, LineaCerrada> Lineas,
+        IReadOnlyList<CosaPorLlegar> Recibido);
 
     /// <summary>EntradaNumero es su línea en la Entrada del Viaje; nulo si no entró a Existencias.</summary>
     private record LineaCerrada(LineaDelViaje Linea, int? EntradaNumero);
@@ -32,15 +33,40 @@ public partial class RepositorioEnMemoria
             var marca = delViaje.Marca!;
             if (LineaDe(negocioId, cosa) is { } linea)
             {
-                cosas.Add(new(cosa, linea.ProductoId, linea.Descripcion, linea.Cantidad, linea.Precio, marca.ProveedorId,
-                    marca.Precio, CosaPorLlegar.DestinoDe(linea.Estado)));
+                var precioDeVenta = linea.Estado == EstadoDeLinea.Cancelado && linea.ProductoId is { } suyo
+                    ? _productos[(negocioId, suyo)].Precio : linea.Precio;
+                cosas.Add(new CosaPorLlegar(cosa, linea.ProductoId, linea.Descripcion, linea.Cantidad, precioDeVenta,
+                        marca.ProveedorId, marca.Precio, CosaPorLlegar.DestinoDe(linea.Estado))
+                    .ComparadaCon(UltimoPrecio(negocioId, linea.ProductoId, marca.ProveedorId), linea.CostoEstimado));
                 continue;
             }
             var producto = _productos[(negocioId, cosa.ProductoId!.Value)];
-            cosas.Add(new(cosa, producto.Id, producto.Nombre, marca.Cantidad!.Value, producto.Precio, marca.ProveedorId,
-                marca.Precio, Destino.Existencias));
+            cosas.Add(new CosaPorLlegar(cosa, producto.Id, producto.Nombre, marca.Cantidad!.Value, producto.Precio,
+                    marca.ProveedorId, marca.Precio, Destino.Existencias)
+                .ComparadaCon(UltimoPrecio(negocioId, producto.Id, marca.ProveedorId), null));
         }
         return new(viajeId, [.. cosas.OrderBy(c => c.Nombre, StringComparer.Ordinal)]);
+    }
+
+    private bool TieneHabitual(Guid negocioId, Cosa cosa) =>
+        (cosa.ProductoId ?? LineaDe(negocioId, cosa)?.ProductoId) is { } productoId
+        && _habituales.ContainsKey((negocioId, productoId));
+
+    private decimal? UltimoPrecio(Guid negocioId, Guid? productoId, Guid? proveedorId) =>
+        productoId is { } producto && proveedorId is { } proveedor
+            ? _proveedoresDeProductos.GetValueOrDefault((negocioId, producto, proveedor))?.Precio : null;
+
+    public Task<IReadOnlyList<CosaRecibida>> Recibido(Guid negocioId, Guid viajeId)
+    {
+        lock (_candado)
+        {
+            var viaje = _viajesCerrados.Find(v => v.NegocioId == negocioId && v.Id == viajeId);
+            return Task.FromResult<IReadOnlyList<CosaRecibida>>(
+            [
+                .. (viaje?.Recibido ?? []).Select(c => new CosaRecibida(c.Cosa, c.Cantidad,
+                    viaje!.Lineas[c.Cosa].Linea.Marca!.Precio, c.PrecioDeVenta, c.PrecioAnterior, c.Referencia)),
+            ]);
+        }
     }
 
     public Task<ResultadoDeLlegada> CerrarViaje(
@@ -79,14 +105,12 @@ public partial class RepositorioEnMemoria
         var numeros = llegada.AExistencias.Index().ToDictionary(c => c.Item.Cosa, c => c.Index + 1);
         var lineas = _delViaje.Where(l => l.Key.NegocioId == negocioId).Select(l => l.Value).ToList();
         _viajesCerrados.Add(new(negocioId, viajeId, visto, fecha, lineas.ToDictionary(
-            l => l.Cosa, l => new LineaCerrada(l, numeros.TryGetValue(l.Cosa, out var numero) ? numero : null))));
+            l => l.Cosa, l => new LineaCerrada(l, numeros.TryGetValue(l.Cosa, out var numero) ? numero : null)), porLlegar.Cosas));
         _viajesAbiertos[negocioId] = Guid.NewGuid();
         foreach (var linea in lineas)
         {
-            var deEncargo = LineaDe(negocioId, linea.Cosa);
-            var tieneHabitual = (linea.Cosa.ProductoId ?? deEncargo?.ProductoId) is { } productoId
-                && _habituales.ContainsKey((negocioId, productoId));
-            if (linea.ParaElSiguiente(deEncargo?.Estado, tieneHabitual) is { } siguiente)
+            var deEncargo = LineaDe(negocioId, linea.Cosa)?.Estado;
+            if (linea.ParaElSiguiente(deEncargo, TieneHabitual(negocioId, linea.Cosa)) is { } siguiente)
                 _delViaje[(negocioId, linea.Cosa)] = siguiente;
             else
                 _delViaje.Remove((negocioId, linea.Cosa));

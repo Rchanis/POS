@@ -105,7 +105,7 @@ class Producto {
   final String nombre;
   final Decimal precio;
 
-  /// Entró de un Encargo cancelado: el Dueño todavía no revisa sus datos.
+  /// Se creó solo con lo indispensable: el Dueño todavía no revisa sus datos.
   final bool porCompletar;
 
   Map<String, dynamic> aJson() => {

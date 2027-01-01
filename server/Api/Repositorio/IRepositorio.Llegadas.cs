@@ -15,6 +15,9 @@ public partial interface IRepositorio
     /// </summary>
     Task<ResultadoDeLlegada> CerrarViaje(Guid negocioId, Guid viajeId, string visto, DateOnly fecha, Guid usuarioId);
 
+    /// <summary>Lo que llegó en un Viaje cerrado, para revisarlo después.</summary>
+    Task<IReadOnlyList<CosaRecibida>> Recibido(Guid negocioId, Guid viajeId);
+
     /// <summary>De la llegada más vieja a la más nueva.</summary>
     Task<IReadOnlyList<SinCosto>> SinCosto(Guid negocioId);
     /// <summary>

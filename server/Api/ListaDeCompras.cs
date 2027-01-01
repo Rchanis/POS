@@ -100,17 +100,25 @@ public record LineaDelViaje(Cosa Cosa)
 
     /// <summary>
     /// Qué hacer con un cambio de este Viaje, ya cerrado. Una compra nunca pasa sola al siguiente: o ya entró, o la
-    /// persona tiene que saberlo. El <c>Resto</c>, si hay, es un plan de algo sin comprar y vale para el Viaje abierto.
+    /// persona tiene que saberlo. El <c>Resto</c>, si hay, es lo que habría pasado al siguiente (ver ParaElSiguiente) de un
+    /// plan de algo sin comprar, y vale para el Viaje abierto.
     /// </summary>
-    public (ResultadoDeCambio Resultado, CambioDeLista? Resto) YaCerrada(CambioDeLista cambio)
+    public (ResultadoDeCambio Resultado, CambioDeLista? Resto) CambiarCerrada(CambioDeLista cambio, bool tieneHabitual)
     {
         if (Comprada)
         {
-            var sinEfecto = cambio.Marca is null || cambio.Marca == Marca || MarcaEn > cambio.En;
+            // Igual que en Con: lo más viejo ya no cuenta, pero otro precio no se pierde sin decirlo.
+            var otroPrecio = cambio.Marca is { Estado: EstadoEnLista.Comprado, Precio: { } precio } && precio != Marca?.Precio;
+            var sinEfecto = cambio.Marca is null || cambio.Marca == Marca || (MarcaEn > cambio.En && !otroPrecio);
             return (sinEfecto ? ResultadoDeCambio.Hecho : ResultadoDeCambio.YaEntro, null);
         }
         if (cambio.Marca?.Estado == EstadoEnLista.Comprado) return (ResultadoDeCambio.ViajeCerrado, null);
-        var plan = cambio with { Marca = null };
+        var plan = cambio with
+        {
+            Marca = null,
+            ProveedorId = tieneHabitual ? null : cambio.ProveedorId,
+            DeLaTienda = cambio.DeLaTienda is { Agregado: true } ? cambio.DeLaTienda : null,
+        };
         return (ResultadoDeCambio.Hecho, plan.ProveedorId is null && plan.DeLaTienda is null ? null : plan);
     }
 

@@ -77,7 +77,15 @@ public partial class RepositorioPostgres
             "select id from viaje where negocio_id = @negocioId order by abierto_en fetch first 1 row only", llave, transaccion);
         if (suViaje != viajeId)
         {
-            var (alCerrar, resto) = (await LeerLinea(conexion, transaccion, negocioId, suViaje, cosa)).YaCerrada(cambio);
+            var tieneHabitual = await conexion.ExecuteScalarAsync<bool>(
+                """
+                select exists (
+                  select 1 from proveedor_habitual where negocio_id = @negocioId and producto_id = coalesce(@ProductoId, (
+                    select producto_id from encargo_linea
+                    where negocio_id = @negocioId and encargo_id = @EncargoId and id = @LineaId)))
+                """, llave, transaccion);
+            var (alCerrar, resto) = (await LeerLinea(conexion, transaccion, negocioId, suViaje, cosa))
+                .CambiarCerrada(cambio, tieneHabitual);
             if (resto is null) return alCerrar;
             cambio = resto;
         }

@@ -478,21 +478,24 @@ class ComprasDeCaja {
       ? 'ya_comprada'
       : fallido.op.rechazo!;
 
+  /// Lo que ya entró se volvería a rechazar, y lo ya comprado otra vez se corrige en la lista.
+  bool sePuedeReintentar(CambioQueNoSubio fallido) =>
+      !const {'ya_entro', 'ya_comprada'}.contains(motivo(fallido));
+
   /// Vuelve a intentar uno que no subió. Si perdió contra un cambio más nuevo o su Viaje ya
-  /// se cerró, lo hace de nuevo, ahora.
-  Future<void> reintentar(CambioQueNoSubio fallido) {
+  /// se cerró, lo hace de nuevo, ahora. Si tampoco se puede, sigue aquí.
+  Future<void> reintentar(CambioQueNoSubio fallido) async {
     switch (motivo(fallido)) {
       case 'cambio_mas_nuevo' || 'otro_precio_mas_nuevo' || 'viaje_cerrado':
         break;
       case 'ya_comprada':
-        return Future.error(const Rechazo('ya_comprada'));
+        throw const Rechazo('ya_comprada');
       default:
         return _caja.cola.reintentar(fallido.op.id);
     }
     final CambioDeLista(:cosa, :marca) = fallido.cambio;
-    final hecho = _hacer(cosa, marca: marca);
+    await _hacer(cosa, marca: marca);
     _caja.cola.descartar(fallido.op.id);
-    return hecho;
   }
 
   /// Nulo lo quita. Pide conexión.

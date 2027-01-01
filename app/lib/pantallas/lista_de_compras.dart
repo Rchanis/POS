@@ -629,8 +629,7 @@ class ComprasRechazadas extends StatelessWidget {
         Wrap(
           spacing: 8,
           children: [
-            // Lo que ya entró se volvería a rechazar.
-            if (motivo != 'ya_entro' && motivo != 'ya_comprada')
+            if (caja.compras.sePuedeReintentar(fallido))
               OutlinedButton(
                 onPressed: () {
                   _intentar(context, caja.compras.reintentar(fallido));

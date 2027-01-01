@@ -4,29 +4,33 @@ namespace Pos;
 
 /// <summary>
 /// La Cantidad disponible de un Producto y su Costo promedio. El Costo se guarda con 4 decimales: es por Unidad base,
-/// y al centavo se perdería dinero en lo que cuesta poco. Solo lo ve el Dueño.
+/// y al centavo se perdería dinero en lo que cuesta poco. Solo lo ve el Dueño. SinCosto es cuántas entraron con el Costo
+/// por completar: no cuentan en el promedio.
 /// </summary>
-public record Existencias(Guid ProductoId, decimal Cantidad, decimal? Costo)
+public record Existencias(Guid ProductoId, decimal Cantidad, decimal? Costo, decimal SinCosto = 0)
 {
     /// <summary>
     /// Con cero o menos, el Costo de lo que llega reemplaza al anterior. Sin Costo solo sube la Cantidad.
     /// </summary>
-    public Existencias Recibir(decimal cantidad, decimal? costo) =>
-        (this with { Cantidad = Cantidad + cantidad }).Completar(cantidad, costo);
+    public Existencias Recibir(decimal cantidad, decimal? costo)
+    {
+        var todas = this with { Cantidad = Cantidad + cantidad, SinCosto = SinCosto + cantidad };
+        return costo is null ? todas : todas.Completar(cantidad, costo.Value);
+    }
 
     /// <summary>
-    /// El Costo de una <paramref name="cantidad"/> que ya está contada en las Existencias: se promedia con las demás de
-    /// este momento, y si no hay más lo reemplaza.
+    /// El Costo de una <paramref name="cantidad"/> que ya entró sin él: se promedia con las demás de este momento que sí lo
+    /// tienen, y si no hay lo reemplaza.
     /// </summary>
-    public Existencias Completar(decimal cantidad, decimal? costo)
+    public Existencias Completar(decimal cantidad, decimal costo)
     {
-        if (costo is null) return this;
-        var lasDemas = Cantidad - cantidad;
+        var conCosto = Cantidad - SinCosto;
         return this with
         {
-            Costo = lasDemas <= 0 || Costo is null
+            SinCosto = SinCosto - cantidad,
+            Costo = conCosto <= 0 || Costo is null
                 ? costo
-                : decimal.Round((lasDemas * Costo.Value + cantidad * costo.Value) / Cantidad, 4, MidpointRounding.AwayFromZero),
+                : decimal.Round((conCosto * Costo.Value + cantidad * costo) / (conCosto + cantidad), 4, MidpointRounding.AwayFromZero),
         };
     }
 }

@@ -332,6 +332,8 @@
   "@costoDeCadaUno": { "placeholders": { "costo": { "type": "String" } } },
   "errorViajeCambio": "Lo comprado cambió mientras usted lo veía y no se guardó nada. Revíselo y toque Llegó otra vez.",
   "errorViajeYaCerrado": "Ese Viaje ya se había recibido en otro dispositivo. Esto es lo que hay ahora.",
+  "errorViajeDesconocido": "Ese Viaje no está guardado en este Negocio.",
+  "errorSinCostoDesconocido": "Esa línea ya no está guardada en este Negocio.",
   "errorViajeCerrado": "El Viaje ya se recibió sin esta compra. Si sí la hizo, márquela de nuevo para recibirla en el siguiente.",
   "errorYaEntro": "Ya entró cuando se recibió el Viaje, con los datos de ese momento. Si le falta el costo, escríbalo en Entradas.",
   "errorYaComprada": "Ya está comprada en el Viaje de ahora. Si compró más, cambie allí la Cantidad y descarte este aviso.",

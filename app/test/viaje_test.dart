@@ -215,6 +215,19 @@ void main() {
       expect((await caja.viaje.porLlegar()).cosas.single.costo, d('300'));
     });
 
+    test('si ese Viaje también se cerró, no se pierde', () async {
+      await comprar('Arroz 10 lb');
+      await caja.sincronizar();
+      await cierraOtro();
+
+      await expectLater(
+        caja.compras.reintentar(caja.compras.rechazados.single),
+        rechazado('viaje_cerrado'),
+      );
+
+      expect(caja.compras.rechazados.single.cambio.marca!.precio, d('300'));
+    });
+
     test('si ya se compró otra vez, no pisa esa compra ni se borra', () async {
       await comprar('Silla', precio: '310');
       final fallido = caja.compras.rechazados.single;
