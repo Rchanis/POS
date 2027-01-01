@@ -1,0 +1,15 @@
+# .NET
+bin/
+obj/
+TestResults/
+
+# Editores y sistema
+.vs/
+.vscode/
+.idea/
+*.iml
+.DS_Store
+
+# Secretos: nunca en el repositorio
+.env
+appsettings.*.local.json

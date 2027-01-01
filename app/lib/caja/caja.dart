@@ -1,0 +1,93 @@
+import 'package:flutter/foundation.dart';
+
+import 'api.dart';
+import 'base_local.dart';
+
+/// Motor de la Caja: lo que pasa en el dispositivo, debajo de la pantalla.
+/// Avisa a las pantallas cuando algo cambia.
+class Caja extends ChangeNotifier {
+  Caja({required this._api, required this._base});
+
+  final Api _api;
+  final BaseLocal _base;
+
+  Usuario? _usuario;
+  Configuracion? _configuracion;
+  bool _sinConexion = false;
+  int _bajada = 0;
+
+  Usuario? get usuario => _usuario;
+  Configuracion? get configuracion => _configuracion;
+
+  /// La última bajada no pudo llegar al servidor.
+  bool get sinConexion => _sinConexion;
+
+  /// Toda pantalla, menú o aviso de una Función pregunta aquí antes de mostrarse.
+  bool encendida(Funcion funcion) =>
+      _configuracion?.funciones.contains(funcion) ?? false;
+
+  /// Con quién se puede entrar; sin conexión, los últimos que bajaron.
+  Future<List<Usuario>> usuarios() async {
+    try {
+      final usuarios = await _api.usuarios();
+      _base.guardarUsuarios(usuarios);
+      return usuarios;
+    } on SinConexion {
+      final guardados = _base.usuarios();
+      if (guardados.isEmpty) rethrow;
+      return guardados;
+    }
+  }
+
+  /// La primera vez en este dispositivo pide conexión; después entra con lo guardado.
+  Future<void> entrar(Usuario usuario) async {
+    var configuracion = _base.configuracion(usuario.negocioId);
+    if (configuracion == null) {
+      configuracion = await _api.configuracion(usuario);
+      _base.guardarConfiguracion(usuario.negocioId, configuracion);
+    }
+    _usuario = usuario;
+    _configuracion = configuracion;
+    await sincronizar();
+  }
+
+  void salir() {
+    _bajada++;
+    _usuario = null;
+    _configuracion = null;
+    notifyListeners();
+  }
+
+  /// Baja la configuración. Sin conexión sigue con la que hay.
+  Future<void> sincronizar() async {
+    final usuario = _usuario;
+    if (usuario == null) return;
+    final bajada = ++_bajada;
+    Configuracion? nueva;
+    try {
+      nueva = await _api.configuracion(usuario);
+    } on SinConexion {
+      // Sigue con la guardada.
+    }
+    if (bajada != _bajada) return; // ya hay otra más nueva, o salió
+    _sinConexion = nueva == null;
+    if (nueva != null) {
+      _configuracion = nueva;
+      _base.guardarConfiguracion(usuario.negocioId, nueva);
+    }
+    notifyListeners();
+  }
+
+  /// Pide conexión.
+  Future<List<EstadoFuncion>> funciones() => _api.funciones(_usuario!);
+
+  /// Pide conexión.
+  Future<List<EstadoFuncion>> cambiarFuncion(
+    Funcion funcion,
+    bool encendida,
+  ) async {
+    final estados = await _api.cambiarFuncion(_usuario!, funcion, encendida);
+    await sincronizar();
+    return estados;
+  }
+}

@@ -1,0 +1,128 @@
+enum Rol { dueno, cajero }
+
+/// Función opcional: parte del sistema que el Dueño enciende o apaga.
+enum Funcion { encargos, compras, codigosDelProveedor }
+
+class Usuario {
+  const Usuario({
+    required this.negocioId,
+    required this.id,
+    required this.nombre,
+    required this.rol,
+  });
+
+  factory Usuario.deJson(Map<String, dynamic> json) => Usuario(
+    negocioId: json['negocioId'] as String,
+    id: json['id'] as String,
+    nombre: json['nombre'] as String,
+    rol: Rol.values.byName(json['rol'] as String),
+  );
+
+  final String negocioId;
+  final String id;
+  final String nombre;
+  final Rol rol;
+
+  bool get esDueno => rol == Rol.dueno;
+
+  Map<String, dynamic> aJson() => {
+    'negocioId': negocioId,
+    'id': id,
+    'nombre': nombre,
+    'rol': rol.name,
+  };
+
+  @override
+  bool operator ==(Object other) => other is Usuario && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// Lo que baja a cada Caja.
+class Configuracion {
+  const Configuracion({required this.negocio, required this.funciones});
+
+  factory Configuracion.deJson(Map<String, dynamic> json) => Configuracion(
+    negocio: json['negocio'] as String,
+    funciones: {
+      for (final f in json['funciones'] as List)
+        Funcion.values.byName(f as String),
+    },
+  );
+
+  final String negocio;
+
+  /// Las encendidas.
+  final Set<Funcion> funciones;
+
+  Map<String, dynamic> aJson() => {
+    'negocio': negocio,
+    'funciones': [for (final f in funciones) f.name],
+  };
+}
+
+/// Lo que impide apagar una Función. La pantalla lo traduce por su código.
+class Motivo {
+  const Motivo(this.codigo, this.cantidad);
+
+  final String codigo;
+  final int cantidad;
+}
+
+class EstadoFuncion {
+  const EstadoFuncion({
+    required this.funcion,
+    required this.encendida,
+    this.motivo,
+  });
+
+  factory EstadoFuncion.deJson(Map<String, dynamic> json) => EstadoFuncion(
+    funcion: Funcion.values.byName(json['funcion'] as String),
+    encendida: json['encendida'] as bool,
+    motivo: switch (json['motivo']) {
+      {'codigo': final String codigo, 'cantidad': final int cantidad} => Motivo(
+        codigo,
+        cantidad,
+      ),
+      _ => null,
+    },
+  );
+
+  final Funcion funcion;
+  final bool encendida;
+  final Motivo? motivo;
+}
+
+/// La API propia (ADR 0002), lo único con lo que habla la app.
+/// Todo puede lanzar [SinConexion] o [Rechazo].
+abstract interface class Api {
+  /// Solo desarrollo, mientras no haya inicio de sesión.
+  Future<List<Usuario>> usuarios();
+  Future<Configuracion> configuracion(Usuario usuario);
+
+  /// Solo el Dueño.
+  Future<List<EstadoFuncion>> funciones(Usuario usuario);
+
+  /// Solo el Dueño. Devuelve cómo quedaron todas.
+  Future<List<EstadoFuncion>> cambiarFuncion(
+    Usuario usuario,
+    Funcion funcion,
+    bool encendida,
+  );
+}
+
+/// El servidor no contestó.
+class SinConexion implements Exception {
+  const SinConexion();
+}
+
+/// El servidor dijo que no; la pantalla traduce el código.
+class Rechazo implements Exception {
+  const Rechazo(this.codigo);
+
+  final String codigo;
+
+  @override
+  String toString() => 'Rechazo: $codigo';
+}

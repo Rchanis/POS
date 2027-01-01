@@ -1,0 +1,68 @@
+import 'package:pos/caja/api.dart';
+
+const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
+const cajero = Usuario(
+  negocioId: 'n1',
+  id: 'u2',
+  nombre: 'Luis',
+  rol: Rol.cajero,
+);
+
+/// La API en memoria. Con [conectada] en falso, todo falla como sin internet.
+class ApiFalsa implements Api {
+  bool conectada = true;
+  Set<Funcion> encendidas = {};
+  Map<Funcion, Motivo> motivos = {};
+
+  /// Si no es nulo, el siguiente cambio de Función se rechaza con este código.
+  String? rechazo;
+
+  /// Lo que se espera antes de contestar la configuración.
+  Future<void>? demora;
+
+  @override
+  Future<List<Usuario>> usuarios() async {
+    _conexion();
+    return [dueno, cajero];
+  }
+
+  @override
+  Future<Configuracion> configuracion(Usuario usuario) async {
+    _conexion();
+    final respuesta = Configuracion(
+      negocio: 'Mi Tienda',
+      funciones: {...encendidas},
+    );
+    await demora;
+    return respuesta;
+  }
+
+  @override
+  Future<List<EstadoFuncion>> funciones(Usuario usuario) async {
+    _conexion();
+    return [
+      for (final f in Funcion.values)
+        EstadoFuncion(
+          funcion: f,
+          encendida: encendidas.contains(f),
+          motivo: motivos[f],
+        ),
+    ];
+  }
+
+  @override
+  Future<List<EstadoFuncion>> cambiarFuncion(
+    Usuario usuario,
+    Funcion funcion,
+    bool encendida,
+  ) {
+    _conexion();
+    if (rechazo case final codigo?) throw Rechazo(codigo);
+    encendida ? encendidas.add(funcion) : encendidas.remove(funcion);
+    return funciones(usuario);
+  }
+
+  void _conexion() {
+    if (!conectada) throw const SinConexion();
+  }
+}

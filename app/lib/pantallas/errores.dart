@@ -1,0 +1,74 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../caja/api.dart';
+import '../textos/textos.dart';
+
+/// Lo que se le dice a la persona cuando algo falla.
+String textoDeError(Textos textos, Object error) => switch (error) {
+  SinConexion() => textos.necesitaInternet,
+  Rechazo(codigo: 'solo_dueno') => textos.errorSoloDueno,
+  Rechazo(codigo: 'funcion_apagada') => textos.errorFuncionApagada,
+  Rechazo(codigo: 'necesita_compras') => textos.necesitaCompras,
+  Rechazo(codigo: 'no_se_puede_apagar') => textos.motivoDesconocido,
+  _ => textos.errorDesconocido,
+};
+
+/// Lo que impide apagar una Función, en una línea.
+String textoDeMotivo(Textos textos, Motivo motivo) => switch (motivo.codigo) {
+  'encargos_abiertos' => textos.motivoEncargosAbiertos(motivo.cantidad),
+  'cosas_compradas' => textos.motivoCosasCompradas(motivo.cantidad),
+  _ => textos.motivoDesconocido,
+};
+
+/// Muestra lo que se está cargando; si falla, lo dice y deja reintentar.
+class Cargado<T> extends StatelessWidget {
+  const Cargado({
+    super.key,
+    required this.futuro,
+    required this.reintentar,
+    required this.construir,
+  });
+
+  final Future<T> futuro;
+  final VoidCallback reintentar;
+  final Widget Function(T datos) construir;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return FutureBuilder(
+      future: futuro,
+      builder: (context, estado) {
+        if (estado.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (estado.error case final error?) {
+          return Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Text(textoDeError(textos, error)),
+                OutlinedButton(
+                  onPressed: reintentar,
+                  child: Text(textos.reintentar),
+                ),
+              ],
+            ),
+          );
+        }
+        return construir(estado.data as T);
+      },
+    );
+  }
+}
+
+/// Dice abajo de la pantalla que una acción falló.
+void avisarError(BuildContext context, Object error) =>
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(textoDeError(Textos.of(context), error))),
+    );
