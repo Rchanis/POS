@@ -368,7 +368,7 @@ gracia | solo_consulta ──(paga)──▶ normal
 
 - Certificar Facturas (FEL) desde el POS: será el primer mapa después del MVP. En el MVP el Negocio factura fuera y el POS guarda los campos FEL reservados.
 - Varias sucursales por Negocio.
-- Proveedores y órdenes de compra.
+- Órdenes de compra. Los Proveedores, Encargos y Lista de compras van en su propio spec (`.scratch/encargos-y-compras/spec.md`).
 - Cobro automático de la suscripción, pasarela de pagos y planes de autoservicio; los planes y precios están sin definir.
 - Balanza conectada y gaveta de dinero.
 - Campos personalizados por Producto.

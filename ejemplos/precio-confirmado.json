@@ -1,0 +1,44 @@
+[
+  {
+    "caso": "el último de antes de comprar",
+    "confirmados": [
+      { "precio": "120.00", "en": "2026-12-29T15:00:00Z", "hasta": null },
+      { "precio": "130.00", "en": "2026-12-30T15:00:00Z", "hasta": null },
+      { "precio": "150.00", "en": "2026-12-30T17:00:00Z", "hasta": null }
+    ],
+    "compradoEn": "2026-12-30T16:00:00Z",
+    "seComparaCon": "130.00"
+  },
+  {
+    "caso": "todo se confirmó después de comprar",
+    "confirmados": [
+      { "precio": "150.00", "en": "2026-12-30T17:00:00Z", "hasta": null }
+    ],
+    "compradoEn": "2026-12-30T16:00:00Z",
+    "seComparaCon": null
+  },
+  {
+    "caso": "ya se había registrado otro precio pagado",
+    "confirmados": [
+      { "precio": "130.00", "en": "2026-12-29T15:00:00Z", "hasta": "2026-12-30T12:00:00Z" }
+    ],
+    "compradoEn": "2026-12-30T16:00:00Z",
+    "seComparaCon": null
+  },
+  {
+    "caso": "el precio pagado se registró después de comprar",
+    "confirmados": [
+      { "precio": "130.00", "en": "2026-12-29T15:00:00Z", "hasta": "2026-12-30T18:00:00Z" }
+    ],
+    "compradoEn": "2026-12-30T16:00:00Z",
+    "seComparaCon": "130.00"
+  },
+  {
+    "caso": "confirmado en el mismo momento",
+    "confirmados": [
+      { "precio": "130.00", "en": "2026-12-30T16:00:00Z", "hasta": null }
+    ],
+    "compradoEn": "2026-12-30T16:00:00Z",
+    "seComparaCon": "130.00"
+  }
+]

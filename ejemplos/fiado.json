@@ -1,0 +1,9 @@
+{
+  "limites": [
+    { "caso": "sin Límite", "limite": null, "saldo": "9000", "fiar": "500", "pasa": false },
+    { "caso": "justo en el Límite", "limite": "300", "saldo": "100", "fiar": "200", "pasa": false },
+    { "caso": "un centavo de más", "limite": "300", "saldo": "100", "fiar": "200.01", "pasa": true },
+    { "caso": "Límite de cero", "limite": "0", "saldo": "0", "fiar": "0.01", "pasa": true },
+    { "caso": "con Saldo a favor", "limite": "300", "saldo": "-50", "fiar": "350", "pasa": false }
+  ]
+}

@@ -42,6 +42,10 @@ _Avoid_: Onboarding, asistente de alta, configuración inicial
 Lista en el inicio del Dueño con lo que se saltó en la Guía de inicio, que se marca sola al completarse.
 _Avoid_: Checklist, pendientes, tareas
 
+**Función opcional**:
+Parte del sistema que el Dueño enciende o apaga para su Negocio (Encargos, Compras, Códigos del proveedor); apagada no aparece en ninguna pantalla, pero no borra nada.
+_Avoid_: Módulo, plan, permiso
+
 **Cliente**:
 Persona que le compra al Negocio; registrarlo es opcional salvo para comprar al Fiado, que además requiere que el Dueño lo habilite.
 _Avoid_: Comprador, consumidor
@@ -159,7 +163,7 @@ Pago de un Cliente que reduce su Saldo.
 _Avoid_: Pago parcial, cuota
 
 **Saldo a favor**:
-Saldo negativo de un Cliente, que nace de una anulación o devolución, o de un Abono registrado sin conexión, y que se usa en su próxima compra al Fiado.
+Saldo negativo de un Cliente, que nace de una anulación o devolución, de un Abono registrado sin conexión o del Anticipo de un Encargo cancelado, y que se usa en su próxima compra al Fiado o como Anticipo de otro Encargo.
 _Avoid_: Crédito, anticipo
 
 **Límite de Fiado**:
@@ -217,6 +221,40 @@ _Avoid_: Utilidad, margen (para el monto)
 **Resumen diario**:
 Notificación que cada Dueño recibe a la hora que elige con las cifras clave del día.
 _Avoid_: Reporte diario, alerta
+
+### Encargos y compras
+
+**Encargo**:
+Lo que un Cliente pide y el Negocio todavía no le entrega, sea un Producto o algo descrito con palabras; se vuelve Venta hasta que el Cliente lo recibe, y su precio puede cambiar hasta entonces.
+_Avoid_: Pedido, orden, apartado, reserva
+
+**Anticipo**:
+Dinero que un Cliente deja por un Encargo antes de recibirlo; el monto lo decide el Negocio cada vez y no cuenta como Venta hasta la entrega.
+_Avoid_: Abono (ese paga Fiado), depósito, enganche, seña
+
+**Lista de compras**:
+Lo que falta comprar, agrupado por proveedor, que junta los Encargos abiertos y los Productos con Existencias bajas; se va marcando lo que ya se compró.
+_Avoid_: Orden de compra, pedido a proveedor
+
+**Viaje de compras**:
+Ida a la capital a comprar lo de la Lista de compras, con sus gastos (gasolina, comida) registrados aparte del Costo de los Productos.
+_Avoid_: Ruta, gira
+
+**Revisión de precios**:
+Repaso de lo comprado, normalmente después de comprar, en el que se escribe lo que costó cada cosa, se ve qué cambió y se decide si cambia el precio al Cliente.
+_Avoid_: Verificación, auditoría de precios
+
+**Proveedor**:
+A quien el Negocio le compra; un Producto puede tener varios, y una misma empresa cuenta como dos si se le compra de dos formas (PriceSmart empresas y PriceSmart como socio normal).
+_Avoid_: Distribuidor, vendedor, tienda
+
+**Código del proveedor**:
+Código con el que un Proveedor identifica un Producto en su propio sistema (el número de artículo de PriceSmart); sirve para encontrarlo y confirmar su precio con ese Proveedor, y puede ser distinto en cada uno.
+_Avoid_: Código de barras, SKU, código interno
+
+**Precio confirmado**:
+Lo que el Dueño vio que cuesta algo con un Proveedor, con su fecha y sin comprarlo todavía; sirve para comparar cuando se compre, no cambia el Costo ni el último precio pagado, y deja de usarse al registrar un precio pagado en ese Proveedor.
+_Avoid_: Cotización, precio de lista
 
 ### Inventario
 

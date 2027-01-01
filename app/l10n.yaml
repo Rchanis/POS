@@ -1,0 +1,6 @@
+arb-dir: lib/textos
+template-arb-file: textos_es.arb
+output-localization-file: textos.dart
+output-class: Textos
+nullable-getter: false
+format: true

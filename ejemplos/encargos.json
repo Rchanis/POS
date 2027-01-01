@@ -1,0 +1,10 @@
+{
+  "enlaces": {
+    "validos": ["https://ejemplo.com/silla?a=1", "http://ejemplo.com", "HTTPS://Ejemplo.com/Silla", "https://ejemplo.com/silla azul", "https://ejemplo.com:8080/a#b"],
+    "invalidos": ["javascript:alert(1)", "ftp://ejemplo.com", "ejemplo.com/silla", "https://", "http:///silla", "https:silla", "/silla", "data:text/html,hola", "file:///etc/hosts"]
+  },
+  "fotosEnHex": {
+    "validas": ["ffd8ffe0", "89504e470d0a1a0a", "524946460000000057454250"],
+    "invalidas": ["", "ffd8", "89504e47", "52494646000000005745", "524946460000000057415645", "474946383961", "3c68746d6c3e"]
+  }
+}
