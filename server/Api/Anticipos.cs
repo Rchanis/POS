@@ -72,7 +72,7 @@ public class Anticipos(Sesion sesion, IRepositorio repositorio)
 
     private static bool EnCentavos(decimal monto) => decimal.Round(monto, 2) == monto;
 
-    private static bool EsSuma(decimal monto) => Math.Abs(monto) < MaximoDeSuma && EnCentavos(monto);
+    internal static bool EsSuma(decimal monto) => Math.Abs(monto) < MaximoDeSuma && EnCentavos(monto);
 
     /// <summary>La hora es la del dispositivo, porque pudo pasar sin conexión; un reloj adelantado no cuenta.</summary>
     internal static DateTime NoFutura(DateTimeOffset momento) =>

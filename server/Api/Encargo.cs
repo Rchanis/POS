@@ -22,6 +22,12 @@ public record Encargo(
     /// <summary>Del más viejo al más nuevo.</summary>
     public IReadOnlyList<Anticipo> Anticipos { get; init; } = [];
 
+    /// <summary>Sus entregas, de la más vieja a la más nueva.</summary>
+    public IReadOnlyList<Venta> Ventas { get; init; } = [];
+
+    /// <summary>De lo más viejo a lo más nuevo.</summary>
+    public IReadOnlyList<AnticipoDevuelto> Devueltos { get; init; } = [];
+
     /// <summary>Lo que vale lo que falta entregar.</summary>
     public decimal PorEntregar => Lineas.Where(l => l.Estado.Abierta()).Sum(l => l.Total);
 
@@ -31,10 +37,20 @@ public record Encargo(
     /// </summary>
     public decimal Falta => Math.Max(0, PorEntregar - Dejado);
 
-    /// <summary>Lo que el Cliente dejó de más: bajó el precio, o dos Cajas recibieron Anticipos sin conexión.</summary>
+    /// <summary>
+    /// Lo que el Cliente dejó de más: bajó el precio, o dos Cajas sin conexión recibieron Anticipos o cobraron lo mismo.
+    /// </summary>
     public decimal Sobra => Math.Max(0, Dejado - PorEntregar);
 
-    public decimal Dejado => Anticipos.Sum(a => a.Monto);
+    /// <summary>
+    /// El dinero del Cliente que queda en el Encargo: sus Anticipos, menos lo usado en entregas y lo devuelto. Negativo: dos
+    /// Cajas sin conexión usaron o devolvieron lo mismo, y eso falta cobrarlo.
+    /// </summary>
+    public decimal Dejado =>
+        Anticipos.Sum(a => a.Monto) - Ventas.Sum(v => v.AnticipoUsado) - Devueltos.Sum(d => d.Monto);
+
+    /// <summary>Lo que se usa de lo dejado al entregar algo que vale <paramref name="total"/>: todo lo que quepa.</summary>
+    public decimal AnticipoPara(decimal total) => Math.Clamp(Dejado, 0, total);
 }
 
 /// <summary>
@@ -55,6 +71,10 @@ public record LineaDeEncargo(
 
     /// <summary>A lo más uno por Proveedor. Siempre vacío si es un Producto: los códigos son del Producto.</summary>
     public IReadOnlyList<CodigoEnProveedor> Codigos { get; init; } = [];
+
+    /// <summary>El de ahora o uno de antes.</summary>
+    public bool TuvoElPrecio(decimal precio) =>
+        precio == Precio || Cambios.Any(c => c.Antes == precio || c.Despues == precio);
 }
 
 public record CambioDePrecio(string Usuario, DateTime En, decimal Antes, decimal Despues);

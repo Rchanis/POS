@@ -31,7 +31,7 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
             Assert.Null(await Cola(t.Dueno, salida, "salida_de_efectivo", t.Salida("500.25")));
             Assert.Null(await Cola(t.Dueno, gasolina, "gasto", Gasto("150")));
         }
-        Assert.Null(await Cola(t.Dueno, comida, "gasto", Gasto("60.5", " Comida ")));
+        await Bien(await t.Dueno.PutAsJsonAsync($"gastos/{comida}", Gasto("60.5", " Comida ")));
         var antes = await Leer<ListaLeida>(t.Dueno, "lista-de-compras");
         Assert.Equal([new(salida, 500.25m, Ayer)], antes.Dinero.Salidas);
         Assert.Equal([new(gasolina, "Gasolina", 150m, Ayer), new(comida, "Comida", 60.5m, Ayer)],
@@ -86,6 +86,7 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
         foreach (var respuesta in new[]
                  {
                      await t.Dueno.GetAsync("viajes"), await t.Dueno.DeleteAsync($"gastos/{gasto}"),
+                     await t.Dueno.PutAsJsonAsync($"gastos/{Guid.NewGuid()}", Gasto("1")),
                  })
             await Rechazada("funcion_apagada", respuesta);
 
@@ -106,6 +107,7 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
         foreach (var respuesta in new[]
                  {
                      await t.Cajero.GetAsync("viajes"), await t.Cajero.DeleteAsync($"gastos/{gasto}"),
+                     await t.Cajero.PutAsJsonAsync($"gastos/{Guid.NewGuid()}", Gasto("1")),
                  })
             await Rechazada("solo_dueno", respuesta, HttpStatusCode.Forbidden);
         Assert.Equal("solo_dueno", await Cola(t.Cajero, Guid.NewGuid(), "gasto", Gasto("1")));

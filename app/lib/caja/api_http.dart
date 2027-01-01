@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'anticipo.dart';
 import 'api.dart';
 import 'api_inventario_http.dart';
+import 'api_ventas_http.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'dinero_del_viaje.dart';
@@ -22,7 +23,8 @@ class ApiHttp
         ApiDeListaHttp,
         ApiDeViajeHttp,
         ApiDeDineroHttp,
-        ApiDeCodigosHttp
+        ApiDeCodigosHttp,
+        ApiDeVentasHttp
     implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();

@@ -203,10 +203,13 @@ class ViajeAnterior {
       ResumenDelViaje(cosas.map((c) => (c.revision, c.paraLaTienda)), dinero);
 }
 
-/// La parte de la API del dinero del Viaje. Solo el Dueño. Lo demás sube por la cola.
+/// La parte de la API del dinero del Viaje. Solo el Dueño. La Salida de efectivo sube por la cola.
 abstract interface class ApiDeDinero {
   /// Los últimos 50, del más nuevo al más viejo.
   Future<List<ViajeAnterior>> viajesAnteriores(Usuario usuario);
+
+  /// Con conexión. Repetirlo no cambia nada.
+  Future<void> anotarGasto(OperacionPendiente gasto);
 
   /// Repetirlo no cambia nada.
   Future<void> quitarGasto(Usuario usuario, String id);
@@ -228,6 +231,10 @@ mixin ApiDeDineroHttp implements ApiDeDinero {
   ];
 
   @override
+  Future<void> anotarGasto(OperacionPendiente gasto) =>
+      delNegocio(gasto.usuario, 'PUT', 'gastos/${gasto.id}', gasto.datos);
+
+  @override
   Future<void> quitarGasto(Usuario usuario, String id) =>
       delNegocio(usuario, 'DELETE', 'gastos/$id');
 }
@@ -237,8 +244,7 @@ mixin ApiDeDineroHttp implements ApiDeDinero {
 class DineroDeCaja {
   DineroDeCaja(this._caja, this._api, this._base, this._avisar) {
     for (final tipo in const [tipoSalida, tipoGasto]) {
-      _caja.cola.alSubir[tipo] = (op) =>
-          _cambiarGuardado(op.usuario, (datos) => _con(datos, op));
+      _caja.cola.alSubir[tipo] = _recordar;
     }
   }
 
@@ -250,6 +256,9 @@ class DineroDeCaja {
   final Api _api;
   final BaseLocal _base;
   final void Function() _avisar;
+
+  void _recordar(OperacionPendiente op) =>
+      _cambiarGuardado(op.usuario, (datos) => _con(datos, op));
 
   /// El del Viaje abierto: lo que bajó más lo hecho en este dispositivo.
   DineroDelViaje get delAbierto {
@@ -290,7 +299,8 @@ class DineroDeCaja {
         if (_fallo(op)) op,
   ];
 
-  /// En ese Viaje, abierto o ya cerrado; nulo si todavía no se ve ninguno. También sin conexión.
+  /// En ese Viaje, abierto o ya cerrado; nulo si todavía no se ve ninguno. Con conexión puede lanzar [Rechazo] y no
+  /// queda nada; sin ella queda en la cola.
   Future<void> anotarGasto(
     String motivo,
     Decimal monto, {
@@ -307,13 +317,18 @@ class DineroDeCaja {
       monto: monto,
       en: DateTime.now(),
     );
+    final op = OperacionPendiente(
+      id: gasto.id,
+      usuario: _caja.usuario!,
+      tipo: tipoGasto,
+      datos: {...gasto.aJson()..remove('id'), 'viajeId': viajeId},
+    );
     await _caja.cola.hacer(
-      OperacionPendiente(
-        id: gasto.id,
-        usuario: _caja.usuario!,
-        tipo: tipoGasto,
-        datos: {...gasto.aJson()..remove('id'), 'viajeId': viajeId},
-      ),
+      op,
+      ruta: () async {
+        await _api.anotarGasto(op);
+        _recordar(op);
+      },
     );
   }
 

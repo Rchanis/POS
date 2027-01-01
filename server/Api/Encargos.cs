@@ -214,13 +214,22 @@ public static class RutasDeEncargos
         Vista((await repositorio.Encargos(sesion.NegocioId)).Single(e => e.Id == id), sesion.Usuario.Rol,
             await CodigosDelProveedor.SeVen(sesion, repositorio));
 
-    private static object Vista(Cliente c) => new { c.Id, c.Nombre, c.Telefono };
+    internal static object Vista(Cliente c) => new
+    {
+        c.Id,
+        c.Nombre,
+        c.Telefono,
+        c.PuedeFiar,
+        c.Limite,
+        c.Saldo,
+        SaldoEn = DateTime.UtcNow, // para decir de cuándo es cuando la Caja se quede sin conexión
+    };
 
     /// <summary>
     /// La única forma en que un Encargo sale del servidor: sin costos para el Cajero, y sin los códigos
     /// si <see cref="CodigosDelProveedor.SeVen"/> dice que no.
     /// </summary>
-    private static object Vista(Encargo e, Rol rol, bool conCodigos) => new
+    internal static object Vista(Encargo e, Rol rol, bool conCodigos) => new
     {
         e.Id,
         e.ClienteId,
@@ -254,5 +263,7 @@ public static class RutasDeEncargos
             a.Total,
             a.Dejado,
         }),
+        Ventas = e.Ventas.Select(RutasDeVentas.Vista),
+        Devueltos = e.Devueltos.Select(RutasDeVentas.Vista),
     };
 }

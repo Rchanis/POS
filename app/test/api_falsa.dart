@@ -11,6 +11,7 @@ import 'api_codigos_falsa.dart';
 import 'api_dinero_falsa.dart';
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
+import 'api_ventas_falsa.dart';
 import 'api_viaje_falsa.dart';
 
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
@@ -28,7 +29,8 @@ class ApiFalsa
         ApiDeCodigosFalsa,
         ApiDeListaFalsa,
         ApiDeDineroFalsa,
-        ApiDeViajeFalsa
+        ApiDeViajeFalsa,
+        ApiDeVentasFalsa
     implements Api {
   @override
   bool conectada = true;
@@ -62,6 +64,7 @@ class ApiFalsa
       negocio: 'Mi Tienda',
       funciones: {...encendidas},
       conComprobante: {...conComprobante},
+      limiteBloquea: limiteBloquea,
     );
     await demora;
     if (rechazo case final codigo?) throw Rechazo(codigo);
@@ -74,8 +77,9 @@ class ApiFalsa
     return [...catalogo];
   }
 
+  @override
   List<Cliente> registrados = [
-    const Cliente(id: 'c1', nombre: 'Marta Pérez', telefono: '5555-0101'),
+    Cliente(id: 'c1', nombre: 'Marta Pérez', telefono: '5555-0101'),
   ];
 
   /// Como los guarda el servidor, con costo.
@@ -267,6 +271,8 @@ class ApiFalsa
         'corte' => _cortar(operacion),
         'anticipo' => _guardarAnticipo(operacion),
         'salida_de_efectivo' || 'gasto' => guardarDinero(operacion),
+        'venta' => aplicarVenta(operacion),
+        'devolucion_de_anticipo' => aplicarDevolucion(operacion),
         _ => null,
       };
       if (rechazo != null) return rechazo;
@@ -374,12 +380,14 @@ class ApiFalsa
   String? _guardarAnticipo(OperacionPendiente op) {
     final anticipo = Anticipo.deJson(Anticipo.deLaCola(op).aJson());
     final guardados = [for (final e in anotados) ...e.anticipos];
+    final ventas = [for (final e in anotados) ...e.ventas];
     if (guardados.any((a) => a.id == anticipo.id)) return null;
     if (!turnos.containsKey(op.datos['turnoId'])) return 'turno_desconocido';
     if (anotados.every((e) => e.id != op.datos['encargoId'])) {
       return 'encargo_desconocido';
     }
-    if (guardados.any((a) => a.numero == anticipo.numero)) {
+    if (guardados.any((a) => a.numero == anticipo.numero) ||
+        ventas.any((v) => v.numero == anticipo.numero)) {
       return 'numero_repetido';
     }
     anotados = [

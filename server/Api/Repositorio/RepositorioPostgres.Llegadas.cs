@@ -16,8 +16,8 @@ public partial class RepositorioPostgres
     }
 
     private record FilaRecibida(
-        Guid ViajeId, Guid? EncargoId, Guid? LineaId, Guid? ProductoId, string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta,
-        decimal? PrecioAnterior, string? Referencia);
+        Guid ViajeId, Guid? EncargoId, Guid? LineaId, Guid? ProductoId, string Nombre, bool ParaLaTienda,
+        decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, string? Referencia);
 
     private record FilaDeViaje(DateTime? CerradoEn, string? Visto);
 

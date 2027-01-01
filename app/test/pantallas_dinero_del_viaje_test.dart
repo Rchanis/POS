@@ -2,10 +2,12 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pos/app.dart';
+import 'package:pos/caja/anticipo.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/venta.dart';
 
 import 'api_falsa.dart';
 
@@ -201,6 +203,41 @@ void main() {
     for (final secreto in ['Viaje', 'Gasolina', 'Ganancia', '150.00']) {
       expect(find.textContaining(secreto), findsNothing);
     }
+  });
+
+  testWidgets('un Corte con Anticipo, entrega y Salida suma cada uno una vez', (
+    tester,
+  ) async {
+    final caja = await abrir(tester);
+    await caja.turnos.recibir(
+      'e1',
+      monto: d('200'),
+      metodo: MetodoDePago.efectivo,
+    );
+    await caja.turnos.sacarParaElViaje(d('300'));
+    await caja.compras.dinero.anotarGasto('Gasolina', d('150'), viajeId: 'v1');
+    await comprar(tester, caja);
+    await caja.viaje.llego(await caja.viaje.porLlegar());
+    await caja.entregas.entregar(
+      'e1',
+      lineas: {'l1'},
+      pagos: [
+        Pago(forma: FormaDePago.efectivo, monto: d('484'), recibido: d('500')),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    await tocar(tester, 'Inicio');
+    await tocar(tester, 'Corte de caja');
+    await escribir(tester, 'Efectivo contado', '1384');
+    await tocar(tester, 'Guardar Corte');
+
+    expect(find.text('Cuadra'), findsOneWidget);
+    dice('Ventas', 'Q484.00');
+    dice('Anticipos', 'Q200.00');
+    dice('Salidas de efectivo', '−Q300.00');
+    dice('Esperado', 'Q1,384.00');
+    expect(api.turnos.values.single['esperado'], '1384');
   });
 
   testWidgets('con Compras apagada no aparece y el Corte sigue cuadrando', (

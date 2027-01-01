@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 
 import 'cola.dart';
 import 'dinero_del_viaje.dart';
+import 'venta.dart';
 
 enum MetodoDePago { efectivo, tarjeta, transferencia }
 
@@ -131,6 +132,8 @@ class Turno {
     required this.fondoInicial,
     this.anticipos = const [],
     this.salidas = const [],
+    this.ventas = const [],
+    this.devueltos = const [],
     this.corte,
   });
 
@@ -147,6 +150,14 @@ class Turno {
       // Falta en lo que guardó una versión anterior de la app.
       for (final s in json['salidas'] as List? ?? const [])
         Salida.deJson(s as Map<String, dynamic>),
+    ],
+    ventas: [
+      for (final v in json['ventas'] as List? ?? [])
+        Venta.deJson(v as Map<String, dynamic>),
+    ],
+    devueltos: [
+      for (final d in json['devueltos'] as List? ?? [])
+        AnticipoDevuelto.deJson(d as Map<String, dynamic>),
     ],
     corte: switch (json['corte']) {
       final Map<String, dynamic> corte => CorteDeCaja.deJson(corte),
@@ -165,6 +176,12 @@ class Turno {
   /// Las Salidas de efectivo de esta Caja en él, ya subidas o no.
   final List<Salida> salidas;
 
+  /// Lo entregado en él, ya subido o no.
+  final List<Venta> ventas;
+
+  /// Lo que sobró de Anticipos y se devolvió en él, aunque se recibieran en otro.
+  final List<AnticipoDevuelto> devueltos;
+
   /// Nulo: sigue abierto.
   final CorteDeCaja? corte;
 
@@ -176,13 +193,34 @@ class Turno {
 
   Decimal get sacado => DineroDelViaje(salidas: salidas).efectivo;
 
+  /// Cuántas Ventas se pagaron así, aunque fuera una parte, y cuánto suman, sin el vuelto.
+  (int, Decimal) cobrado(FormaDePago forma) {
+    final montos = [
+      for (final v in ventas)
+        if (v.pagado(forma) case final monto when monto > Decimal.zero) monto,
+    ];
+    return (montos.length, montos.fold(Decimal.zero, (s, m) => s + m));
+  }
+
+  (int, Decimal) devuelto(MetodoDePago metodo) {
+    final suyos = devueltos.where((d) => d.metodo == metodo);
+    return (suyos.length, suyos.fold(Decimal.zero, (s, d) => s + d.monto));
+  }
+
   /// El efectivo que debe haber en la gaveta. No se muestra antes de guardar el conteo.
+  /// El Anticipo que paga una Venta no cuenta aquí: ya contó en el Turno que lo recibió.
   Decimal get esperado =>
-      fondoInicial + recibido(MetodoDePago.efectivo).$2 - sacado;
+      fondoInicial +
+      recibido(MetodoDePago.efectivo).$2 +
+      cobrado(FormaDePago.efectivo).$2 -
+      devuelto(MetodoDePago.efectivo).$2 -
+      sacado;
 
   Turno con({
     List<Anticipo>? anticipos,
     List<Salida>? salidas,
+    List<Venta>? ventas,
+    List<AnticipoDevuelto>? devueltos,
     CorteDeCaja? corte,
   }) => Turno(
     id: id,
@@ -191,6 +229,8 @@ class Turno {
     fondoInicial: fondoInicial,
     anticipos: anticipos ?? this.anticipos,
     salidas: salidas ?? this.salidas,
+    ventas: ventas ?? this.ventas,
+    devueltos: devueltos ?? this.devueltos,
     corte: corte ?? this.corte,
   );
 
@@ -201,6 +241,8 @@ class Turno {
     'fondoInicial': '$fondoInicial',
     'anticipos': [for (final a in anticipos) a.aJson()],
     'salidas': [for (final s in salidas) s.aJson()],
+    'ventas': [for (final v in ventas) v.aJson()],
+    'devueltos': [for (final d in devueltos) d.aJson()],
     'corte': corte?.aJson(),
   };
 }

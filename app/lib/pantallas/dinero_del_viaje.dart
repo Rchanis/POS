@@ -165,18 +165,7 @@ class CuentasDelViaje extends StatelessWidget {
 
 /// Sin Turno abierto pide primero el Fondo inicial y sigue, como al recibir un Anticipo.
 Future<void> sacarParaElViaje(BuildContext context, Caja caja) async {
-  if (caja.turnos.registrada == null) {
-    avisar(context, Textos.of(context).noEsCaja);
-    return;
-  }
-  if (caja.turnos.abierto == null) {
-    final abierto = await abrirHoja<bool>(
-      context,
-      caja,
-      AbrirTurno(caja: caja),
-    );
-    if (abierto != true || !context.mounted) return;
-  }
+  if (!await pedirTurno(context, caja) || !context.mounted) return;
   final textos = Textos.of(context);
   await abrirHoja<bool>(
     context,

@@ -381,6 +381,31 @@ public abstract class LlegadaPruebas(IAlmacen almacen)
         Assert.Empty(await _repositorio.SinCosto(n.Id));
     }
 
+    [Fact]
+    public async Task Lo_que_llego_en_el_Viaje_se_entrega_y_su_Costo_se_puede_completar_despues()
+    {
+        var n = await Nuevo();
+        var silla = await Encargar(n, n.Arroz);
+        await Comprar(n, silla, null, n.Socio, null);
+        await Llego(n);
+        var caja = await _repositorio.RegistrarCaja(n.Id, Guid.NewGuid());
+        var turno = new Turno(n.Id, Guid.NewGuid(), caja.Id, n.Dueno, Ayer, 0m);
+        await _repositorio.AbrirTurno(turno);
+
+        Assert.Null(await _repositorio.CrearVenta(new(n.Id, Guid.NewGuid(), silla.EncargoId!.Value, turno.Id, "C1-0001",
+            n.Dueno, Ayer, [new(silla.LineaId!.Value, 342m)], [new(FormaDePago.Efectivo, 684m)]), yaPaso: false));
+        Assert.Equal((EstadoDeLinea.Entregado, null), await Linea(n, silla));
+
+        Assert.Equal(ResultadoDeCosto.Hecho, await _repositorio.CompletarCostoDeEncargo(
+            n.Id, silla.EncargoId.Value, silla.LineaId.Value, 290m));
+
+        var encargo = Assert.Single(await _repositorio.Encargos(n.Id));
+        var vendida = Assert.Single(Assert.Single(encargo.Ventas).Lineas);
+        Assert.Equal((EstadoDeLinea.Entregado, 290m), await Linea(n, silla));
+        Assert.Equal((encargo.Lineas[0].Id, 342m), (vendida.Id, vendida.Precio));
+        Assert.Empty(await _repositorio.Existencias(n.Id));
+    }
+
     // Lo que se marcó en un Viaje que ya se cerró y sube tarde.
 
     [Fact]

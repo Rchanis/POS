@@ -237,6 +237,22 @@ void main() {
     expect([for (final g in api.dineroDe('v1').gastos) g.motivo], ['Gasolina']);
   });
 
+  test('con conexión el servidor contesta en el momento', () async {
+    await conTurno();
+    api.encendidas = {Funcion.encargos}; // la apagaron en otro dispositivo
+    await expectLater(gastar('Gasolina', '150'), rechazado('funcion_apagada'));
+    expect(caja.cola.de('gasto'), isEmpty);
+    api.encendidas = {Funcion.encargos, Funcion.compras};
+
+    api.pierdeRespuestas = true;
+    await gastar('Gasolina', '150');
+    api.pierdeRespuestas = false;
+    await caja.sincronizar();
+
+    expect(api.dineroDe('v1').gastado, d('150'));
+    expect(delAbierto().gastado, d('150'));
+  });
+
   test('un gasto que no subió se avisa y se puede descartar', () async {
     await conTurno();
     api.conectada = false;

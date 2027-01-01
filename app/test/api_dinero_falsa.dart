@@ -5,6 +5,7 @@ import 'package:pos/caja/dinero_del_viaje.dart';
 /// El dinero del Viaje de ApiFalsa. Las reglas finas se prueban en el servidor.
 mixin ApiDeDineroFalsa implements ApiDeDinero {
   bool get conectada;
+  bool get pierdeRespuestas;
   Set<Funcion> get encendidas;
   Map<String, Map<String, dynamic>> get turnos;
   String? get viajeId;
@@ -43,6 +44,13 @@ mixin ApiDeDineroFalsa implements ApiDeDinero {
         ? dineroDe(suyo).conSalida(Salida.deJson(json))
         : dineroDe(suyo).conGasto(Gasto.deJson(json));
     return null;
+  }
+
+  @override
+  Future<void> anotarGasto(OperacionPendiente gasto) async {
+    _revisarDinero(gasto.usuario);
+    if (guardarDinero(gasto) case final codigo?) throw Rechazo(codigo);
+    if (pierdeRespuestas) throw const SinConexion();
   }
 
   @override

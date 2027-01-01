@@ -12,6 +12,7 @@ import '../documentos.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'encargos.dart';
+import 'entregar.dart';
 import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
@@ -45,32 +46,56 @@ class CuentaDeEncargo extends StatelessWidget {
         if (encargo.abierto)
           Dato(textos.totalPorEntregar, quetzales(encargo.totalPorEntregar)),
         for (final a in encargo.anticipos)
-          ListTile(
+          _Movimiento(
             key: ValueKey(a.id),
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            onTap: () => abrirHoja<void>(
-              context,
-              caja,
-              _HojaDeDocumento(caja: caja, encargo: encargo, anticipo: a),
-            ),
-            title: Text(
-              textos.anticipoNumero(a.numero),
-              style: estilos.bodyLarge,
-            ),
-            subtitle: Text(
-              [
-                fecha(a.recibidoEn),
-                nombreDelMetodo(textos, a.metodo),
-                if (a.porSubir case final op?)
-                  op.rechazo == null ? textos.sinSubir : textos.noSeSubio,
-              ].join(' · '),
-              style: estilos.bodyMedium,
-            ),
-            trailing: Text(quetzales(a.monto), style: estilos.bodyLarge),
+            titulo: textos.anticipoNumero(a.numero),
+            detalles: [fecha(a.recibidoEn), nombreDelMetodo(textos, a.metodo)],
+            porSubir: a.porSubir,
+            monto: a.monto,
+            alTocar: () => _verAnticipo(context, caja, encargo, a),
           ),
+        for (final v in encargo.ventas)
+          _Movimiento(
+            key: ValueKey(v.id),
+            titulo: textos.ticketNumero(v.numero),
+            detalles: [
+              fecha(v.vendidaEn),
+              if (v.repetida) textos.ventaRepetida,
+            ],
+            porSubir: v.porSubir,
+            monto: v.total,
+            alTocar: () => verTicket(context, caja, encargo, v),
+          ),
+        for (final d in encargo.devueltos)
+          _Movimiento(
+            key: ValueKey(d.id),
+            titulo: textos.anticipoDevuelto,
+            detalles: [fecha(d.devueltoEn), nombreDelMetodo(textos, d.metodo)],
+            porSubir: d.porSubir,
+            monto: d.monto,
+          ),
+        if (encargo.abierto &&
+            encargo.ventas.isNotEmpty &&
+            encargo.dejado > Decimal.zero)
+          Dato(textos.anticipoSinUsar, quetzales(encargo.dejado)),
         if (encargo.sobra > Decimal.zero)
-          Franja(textos.sobraAyuda(quetzales(encargo.sobra))),
+          Franja(
+            encargo.abierto
+                ? textos.sobraAyuda(quetzales(encargo.sobra))
+                : textos.hayQueDevolver(quetzales(encargo.sobra)),
+          ),
+        if (!encargo.abierto && encargo.sobra > Decimal.zero)
+          OutlinedButton(
+            onPressed: () => devolverLoQueSobra(context, caja, encargo.id),
+            child: Text(textos.devolver),
+          ),
+        if (!encargo.abierto && encargo.falta > Decimal.zero) ...[
+          Franja(textos.anticipoUsadoDosVeces(quetzales(encargo.falta))),
+          OutlinedButton(
+            onPressed: () => recibirAnticipo(context, caja, encargo.id),
+            child: Text(textos.cobrarLoQueFalta),
+          ),
+        ],
         if (encargo.abierto) ...[
           Dato(textos.falta, quetzales(encargo.falta), grande: true),
           Text(textos.precioPuedeCambiar, style: estilos.bodyMedium),
@@ -86,24 +111,52 @@ class CuentaDeEncargo extends StatelessWidget {
   }
 }
 
+/// Dinero que entró o salió de un Encargo.
+class _Movimiento extends StatelessWidget {
+  const _Movimiento({
+    super.key,
+    required this.titulo,
+    required this.detalles,
+    required this.porSubir,
+    required this.monto,
+    this.alTocar,
+  });
+
+  final String titulo;
+  final List<String> detalles;
+  final OperacionPendiente? porSubir;
+  final Decimal monto;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final estilos = Theme.of(context).textTheme;
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      onTap: alTocar,
+      title: Text(titulo, style: estilos.bodyLarge),
+      subtitle: Text(
+        [
+          ...detalles,
+          if (porSubir case final op?)
+            op.rechazo == null ? textos.sinSubir : textos.noSeSubio,
+        ].join(' · '),
+        style: estilos.bodyMedium,
+      ),
+      trailing: Text(quetzales(monto), style: estilos.bodyLarge),
+    );
+  }
+}
+
 /// Sin Turno abierto pide primero el Fondo inicial y sigue. Al guardar muestra el documento.
 Future<void> recibirAnticipo(
   BuildContext context,
   Caja caja,
   String encargoId,
 ) async {
-  if (caja.turnos.registrada == null) {
-    avisar(context, Textos.of(context).noEsCaja);
-    return;
-  }
-  if (caja.turnos.abierto == null) {
-    final abierto = await abrirHoja<bool>(
-      context,
-      caja,
-      AbrirTurno(caja: caja),
-    );
-    if (abierto != true || !context.mounted) return;
-  }
+  if (!await pedirTurno(context, caja) || !context.mounted) return;
   final anticipo = await abrirHoja<Anticipo>(
     context,
     caja,
@@ -114,11 +167,7 @@ Future<void> recibirAnticipo(
       .where((e) => e.id == encargoId)
       .firstOrNull;
   if (encargo == null) return;
-  await abrirHoja<void>(
-    context,
-    caja,
-    _HojaDeDocumento(caja: caja, encargo: encargo, anticipo: anticipo),
-  );
+  await _verAnticipo(context, caja, encargo, anticipo);
 }
 
 class _RecibirAnticipo extends StatefulWidget {
@@ -250,59 +299,105 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
                 elegida: _metodo,
                 alElegir: (m) => setState(() => _metodo = m),
               ),
-              if (conComprobante) ..._comprobante(textos),
+              if (conComprobante) ...[
+                Text(
+                  textos.comprobanteDePago,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                ComprobanteDePago(
+                  referencia: _referencia,
+                  foto: _foto,
+                  alEscribir: () => setState(() {}),
+                  alCambiarFoto: (foto) => setState(() => _foto = foto),
+                  alFallar: (error) =>
+                      setState(() => _error = textoDeError(textos, error)),
+                ),
+              ],
             ],
           ),
         ),
       ],
     );
   }
-
-  List<Widget> _comprobante(Textos textos) => [
-    Text(
-      textos.comprobanteDePago,
-      style: Theme.of(context).textTheme.titleSmall,
-    ),
-    TextField(
-      controller: _referencia,
-      maxLength: 100,
-      onChanged: (_) => setState(() {}),
-      decoration: InputDecoration(
-        labelText: textos.referencia,
-        helperText: textos.comprobanteAyuda,
-        counterText: '',
-      ),
-    ),
-    ElegirFoto(
-      foto: _foto,
-      alCambiar: (foto) => setState(() => _foto = foto),
-      alFallar: (error) => setState(() => _error = textoDeError(textos, error)),
-    ),
-  ];
 }
 
-class _HojaDeDocumento extends StatelessWidget {
-  const _HojaDeDocumento({
-    required this.caja,
-    required this.encargo,
-    required this.anticipo,
+/// La referencia escrita, una foto o las dos cosas.
+class ComprobanteDePago extends StatelessWidget {
+  const ComprobanteDePago({
+    super.key,
+    required this.referencia,
+    required this.foto,
+    required this.alEscribir,
+    required this.alCambiarFoto,
+    required this.alFallar,
   });
 
-  final Caja caja;
-  final Encargo encargo;
-  final Anticipo anticipo;
+  final TextEditingController referencia;
+  final Uint8List? foto;
+  final VoidCallback alEscribir;
+  final ValueChanged<Uint8List?> alCambiarFoto;
+  final ValueChanged<Object> alFallar;
 
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
-    final estilos = Theme.of(context).textTheme;
-    final documento = documentoDeAnticipo(
-      textos,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        TextField(
+          controller: referencia,
+          maxLength: 100,
+          onChanged: (_) => alEscribir(),
+          decoration: InputDecoration(
+            labelText: textos.referencia,
+            helperText: textos.comprobanteAyuda,
+            counterText: '',
+          ),
+        ),
+        ElegirFoto(foto: foto, alCambiar: alCambiarFoto, alFallar: alFallar),
+      ],
+    );
+  }
+}
+
+Future<void> _verAnticipo(
+  BuildContext context,
+  Caja caja,
+  Encargo encargo,
+  Anticipo anticipo,
+) => abrirHoja<void>(
+  context,
+  caja,
+  HojaDeDocumento(
+    caja: caja,
+    documento: documentoDeAnticipo(
+      Textos.of(context),
       negocio: caja.configuracion?.negocio ?? '',
       cliente: nombreDelCliente(caja, encargo),
       encargo: encargo,
       anticipo: anticipo,
-    );
+    ),
+    fotos: [?anticipo.fotoId],
+  ),
+);
+
+/// Un documento en pantalla, con las fotos de sus Comprobantes.
+class HojaDeDocumento extends StatelessWidget {
+  const HojaDeDocumento({
+    super.key,
+    required this.caja,
+    required this.documento,
+    required this.fotos,
+  });
+
+  final Caja caja;
+  final Documento documento;
+  final List<String> fotos;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilos = Theme.of(context).textTheme;
     return Hoja(
       titulo: documento.titulo,
       contenido: [
@@ -321,7 +416,7 @@ class _HojaDeDocumento extends StatelessWidget {
           textAlign: TextAlign.center,
           style: estilos.bodyMedium,
         ),
-        if (anticipo.fotoId case final foto?) FotoDeLinea(caja: caja, id: foto),
+        for (final foto in fotos) FotoDeLinea(caja: caja, id: foto),
       ],
     );
   }

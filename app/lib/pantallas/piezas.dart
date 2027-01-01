@@ -188,3 +188,35 @@ class UltimoPrecio extends StatelessWidget {
     );
   }
 }
+
+/// Una cosa que se enciende y se apaga.
+class Interruptor extends StatelessWidget {
+  const Interruptor({
+    super.key,
+    required this.nombre,
+    required this.encendido,
+    required this.alCambiar,
+  });
+
+  final String nombre;
+  final bool encendido;
+
+  /// Nulo: no se puede cambiar.
+  final ValueChanged<bool>? alCambiar;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(nombre, style: Theme.of(context).textTheme.titleSmall),
+        ),
+        Switch(
+          value: encendido,
+          activeTrackColor: Theme.of(context).colorScheme.tertiary,
+          onChanged: alCambiar,
+        ),
+      ],
+    ),
+  );
+}
