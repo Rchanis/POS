@@ -121,10 +121,16 @@ class _ViajesAnterioresState extends State<ViajesAnteriores> {
             final ganancia? => textoDeGanancia(textos, ganancia),
             null => '',
           },
-          derecha: Text(switch (cosa.revision.totalPagado) {
-            final pagado? => quetzales(pagado),
-            null => textos.sinPrecio,
-          }),
+          derecha: switch (cosa.revision.totalPagado) {
+            final pagado? => Text(
+              quetzales(pagado),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            null => Text(
+              textos.sinPrecio,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          },
         ),
     ],
   );
