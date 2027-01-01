@@ -29,6 +29,12 @@ public partial interface IRepositorio
     Task<bool> CambiarPrecio(
         Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, Guid usuarioId, DateTime en);
 
+    /// <summary>
+    /// Pasa a Tienda una línea Pendiente o Comprado: queda apartada para su Cliente y no toca Existencias.
+    /// Si ya estaba en Tienda no cambia nada. Falso: no hay una línea abierta así.
+    /// </summary>
+    Task<bool> MarcarLlego(Guid negocioId, Guid encargoId, Guid lineaId);
+
     /// <summary>Lo que se suma al costo para sugerir el precio de venta.</summary>
     Task<decimal> PorcentajeSugerido(Guid negocioId);
     Task GuardarPorcentajeSugerido(Guid negocioId, decimal porcentaje);

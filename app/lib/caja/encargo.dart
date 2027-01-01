@@ -239,6 +239,14 @@ class Encargo {
         : EstadoDeEncargo.porComprar;
   }
 
+  /// Lo que ya llegó y está apartado para el Cliente.
+  Iterable<LineaDeEncargo> get enLaTienda =>
+      lineas.where((l) => l.estado == EstadoDeLinea.tienda);
+
+  /// Lo que pagaría el Cliente al llevarse lo que ya llegó. Aquí se restan los Anticipos cuando existan.
+  Decimal get faltaPagarDeLoQueLlego =>
+      enLaTienda.fold(Decimal.zero, (suma, l) => suma + l.total);
+
   /// Lo que vale lo que falta entregar.
   Decimal get totalPorEntregar =>
       _abiertas.fold(Decimal.zero, (suma, l) => suma + l.total);

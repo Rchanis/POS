@@ -295,6 +295,62 @@ public abstract class EncargosPruebas(IAlmacen almacen) : IDisposable
         Assert.Equal(antes, await (await t.Dueno.GetAsync("existencias")).Content.ReadAsStringAsync());
     }
 
+    [Fact]
+    public async Task Cualquier_Usuario_marca_Llego_con_Compras_apagada_y_lo_demas_sigue_abierto()
+    {
+        var t = await Nuevo();
+        var (id, silla, mesa) = (Guid.NewGuid(), Linea("Silla", costo: "777.77"), Linea("Mesa"));
+        await Bien(await t.Dueno.PutAsJsonAsync($"encargos/{id}", t.Datos(silla, mesa)));
+
+        var delCajero = await Llego(t.Cajero, id, Id(silla));
+        Assert.DoesNotContain("777.77", await delCajero.Content.ReadAsStringAsync());
+        Assert.Equal(["tienda", "pendiente"], (await Servidor.Leer<EncargoLeido>(delCajero)).Lineas.Select(l => l.Estado));
+
+        // Repetirlo, también desde otro dispositivo, no cambia nada.
+        var delDueno = await Servidor.Leer<EncargoLeido>(await Llego(t.Dueno, id, Id(silla)));
+        Assert.Equal(["tienda", "pendiente"], delDueno.Lineas.Select(l => l.Estado));
+        Assert.Equal(["tienda", "pendiente"], Assert.Single(await Encargos(t.Cajero)).Lineas.Select(l => l.Estado));
+    }
+
+    [Fact]
+    public async Task Llego_se_rechaza_en_lo_cerrado_en_otro_Negocio_y_con_Encargos_apagada()
+    {
+        var (t, otro) = (await Nuevo(), await Nuevo());
+        var linea = new LineaDeEncargo(Guid.NewGuid(), null, "Silla", 1, 10, null, null, null, EstadoDeLinea.Entregado);
+        var id = Guid.NewGuid();
+        await _servidor.Repositorio.CrearEncargo(
+            new(t.Id, id, t.Cliente, null, Guid.Parse(t.Dueno.DefaultRequestHeaders.GetValues("X-Usuario").Single()),
+                DateTime.UtcNow, [linea]), false);
+
+        Assert.Equal("linea_cerrada", await Servidor.Codigo(await Llego(t.Dueno, id, linea.Id)));
+        Assert.Equal("linea_cerrada", await Servidor.Codigo(await Llego(otro.Dueno, id, linea.Id)));
+        await Apagar(t.Dueno);
+        Assert.Equal("funcion_apagada", await Servidor.Codigo(await Llego(t.Dueno, id, linea.Id)));
+        Assert.Equal("entregado", Assert.Single(await Encargos(t.Dueno)).Lineas[0].Estado);
+    }
+
+    [Fact]
+    public async Task Lo_apartado_no_entra_a_las_Existencias_disponibles()
+    {
+        var t = await Nuevo();
+        var arroz = new Producto(t.Id, Guid.NewGuid(), "Arroz", 58m);
+        var frijol = new Producto(t.Id, Guid.NewGuid(), "Frijol", 60m);
+        await _servidor.Repositorio.CrearProducto(arroz);
+        await _servidor.Repositorio.CrearProducto(frijol);
+        await _servidor.Repositorio.RegistrarEntrada(new(t.Id, Guid.NewGuid(), new(2026, 12, 28), "", "",
+            Guid.Parse(t.Dueno.DefaultRequestHeaders.GetValues("X-Usuario").Single()), [new(arroz.Id, 12m, 48.50m, null)]));
+        var antes = await t.Dueno.GetStringAsync("existencias");
+        Assert.Contains("12", antes);
+
+        var (id, uno, dos) = (Guid.NewGuid(), Linea("Arroz", cantidad: "3", producto: arroz.Id),
+            Linea("Frijol", cantidad: "2", producto: frijol.Id));
+        await Bien(await t.Dueno.PutAsJsonAsync($"encargos/{id}", t.Datos(uno, dos)));
+        await Bien(await Llego(t.Dueno, id, Id(uno)));
+        await Bien(await Llego(t.Dueno, id, Id(dos)));
+
+        Assert.Equal(antes, await t.Dueno.GetStringAsync("existencias"));
+    }
+
     /// <summary>Los mismos que prueba la app.</summary>
     [Fact]
     public async Task Cumple_los_ejemplos_de_enlaces_y_fotos()
@@ -386,6 +442,9 @@ public abstract class EncargosPruebas(IAlmacen almacen) : IDisposable
         {
             Headers = { ContentType = new MediaTypeHeaderValue("application/octet-stream") },
         });
+
+    private static Task<HttpResponseMessage> Llego(HttpClient usuario, Guid encargo, Guid linea) =>
+        usuario.PutAsync($"encargos/{encargo}/lineas/{linea}/llego", null);
 
     private static async Task<RespuestaDeCola> Cola(HttpClient usuario, Guid id, JsonObject datos) =>
         Assert.Single(await Servidor.Leer<RespuestaDeCola[]>(

@@ -162,6 +162,13 @@ abstract interface class Api implements ApiInventario, ApiDeLista {
     Decimal precio,
   );
 
+  /// La línea queda en la tienda, apartada para su Cliente. Repetirlo no cambia nada.
+  Future<Encargo> marcarLlego(
+    Usuario usuario,
+    String encargoId,
+    String lineaId,
+  );
+
   /// Repetir el id no cambia nada.
   Future<void> subirFoto(Usuario usuario, String id, Uint8List foto);
   Future<Uint8List> foto(Usuario usuario, String id);

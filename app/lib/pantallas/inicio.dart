@@ -1,26 +1,41 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'listos_para_entregar.dart';
 
 class Inicio extends StatelessWidget {
-  const Inicio({super.key, required this.caja});
+  const Inicio({super.key, required this.caja, required this.alAbrirEncargo});
 
   final Caja caja;
+  final ValueChanged<String> alAbrirEncargo;
 
   @override
   Widget build(BuildContext context) {
     final estilos = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       children: [
-        Text(
-          Textos.of(context).saludo(caja.usuario!.nombre),
-          style: estilos.headlineSmall,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(
+                Textos.of(context).saludo(caja.usuario!.nombre),
+                style: estilos.headlineSmall,
+              ),
+              Text(fecha(DateTime.now()), style: estilos.bodyMedium),
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(fecha(DateTime.now()), style: estilos.bodyMedium),
+        if (caja.encendida(Funcion.encargos)) ...[
+          const SizedBox(height: 24),
+          ListosParaEntregar(caja: caja, alAbrir: alAbrirEncargo),
+        ],
       ],
     );
   }

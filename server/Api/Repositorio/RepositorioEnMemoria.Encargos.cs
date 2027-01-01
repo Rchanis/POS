@@ -87,6 +87,20 @@ public partial class RepositorioEnMemoria
         }
     }
 
+    public Task<bool> MarcarLlego(Guid negocioId, Guid encargoId, Guid lineaId)
+    {
+        lock (_candado)
+        {
+            var encargo = _encargos.GetValueOrDefault((negocioId, encargoId));
+            var linea = encargo?.Lineas.FirstOrDefault(l => l.Id == lineaId);
+            if (linea is null || !linea.Estado.Abierta()) return Task.FromResult(false);
+            var nueva = linea with { Estado = EstadoDeLinea.Tienda };
+            _encargos[(negocioId, encargoId)] =
+                encargo! with { Lineas = [.. encargo.Lineas.Select(l => l.Id == lineaId ? nueva : l)] };
+            return Task.FromResult(true);
+        }
+    }
+
     public Task<decimal> PorcentajeSugerido(Guid negocioId)
     {
         lock (_candado)
