@@ -1,0 +1,417 @@
+import 'package:decimal/decimal.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../caja/anticipo.dart';
+import '../caja/api.dart';
+import '../caja/caja.dart';
+import '../caja/cola.dart';
+import '../documentos.dart';
+import '../formato.dart';
+import '../textos/textos.dart';
+import 'encargos.dart';
+import 'errores.dart';
+import 'hoja.dart';
+import 'piezas.dart';
+
+/// En el inicio: el Turno de esta Caja y, para el Dueño, cuánto dinero es de Clientes.
+class ResumenDeCaja extends StatelessWidget {
+  const ResumenDeCaja({super.key, required this.caja});
+
+  final Caja caja;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final estilos = Theme.of(context).textTheme;
+    final conEncargos = caja.encendida(Funcion.encargos);
+    final registrada = caja.turnos.registrada;
+    final abierto = caja.turnos.abierto;
+    final deMas = caja.encargos.anticiposDeMas;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (registrada != null && (conEncargos || abierto != null)) ...[
+          const SizedBox(height: 12),
+          Text(registrada.nombre, style: estilos.titleMedium),
+          Text(
+            abierto == null
+                ? textos.sinTurno
+                : textos.turnoAbierto(
+                    fechaHora(abierto.abiertoEn),
+                    abierto.usuario,
+                  ),
+            style: estilos.bodyLarge,
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              abierto == null
+                  ? FilledButton(
+                      onPressed: () => abrirHoja<bool>(
+                        context,
+                        caja,
+                        AbrirTurno(caja: caja),
+                      ),
+                      child: Text(textos.abrirTurno),
+                    )
+                  : OutlinedButton(
+                      onPressed: () => _cortar(context),
+                      child: Text(textos.corteDeCaja),
+                    ),
+              if (registrada.turno case final ultimo? when ultimo.corte != null)
+                OutlinedButton(
+                  onPressed: () => abrirHoja<void>(
+                    context,
+                    caja,
+                    ResultadoDelCorte(turno: ultimo),
+                  ),
+                  child: Text(textos.verUltimoCorte),
+                ),
+            ],
+          ),
+        ],
+        if (conEncargos && caja.usuario!.esDueno) ...[
+          const SizedBox(height: 12),
+          Dato(
+            textos.anticiposPorEntregar,
+            quetzales(caja.encargos.anticiposPorEntregar),
+          ),
+          if (deMas > Decimal.zero)
+            Dato(textos.anticiposDeMas, quetzales(deMas)),
+          Text(textos.anticiposPorEntregarAyuda, style: estilos.bodyMedium),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _cortar(BuildContext context) async {
+    final guardado = await abrirHoja<bool>(context, caja, _Cortar(caja: caja));
+    final turno = caja.usuario == null ? null : caja.turnos.registrada?.turno;
+    if (guardado != true || turno?.corte == null || !context.mounted) return;
+    await abrirHoja<void>(context, caja, ResultadoDelCorte(turno: turno!));
+  }
+}
+
+/// Devuelve verdadero si lo abrió.
+class AbrirTurno extends StatelessWidget {
+  const AbrirTurno({super.key, required this.caja});
+
+  final Caja caja;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return _PedirMonto(
+      titulo: textos.abrirTurno,
+      etiqueta: textos.fondoInicial,
+      ayuda: textos.fondoInicialAyuda,
+      boton: textos.abrirTurno,
+      guardar: caja.turnos.abrir,
+    );
+  }
+}
+
+/// A ciegas: no dice cuánto se espera hasta que el conteo está guardado.
+class _Cortar extends StatelessWidget {
+  const _Cortar({required this.caja});
+
+  final Caja caja;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return _PedirMonto(
+      titulo: textos.corteDeCaja,
+      etiqueta: textos.efectivoContado,
+      ayuda: textos.corteAyuda,
+      boton: textos.guardarCorte,
+      guardar: caja.turnos.cortar,
+    );
+  }
+}
+
+class _PedirMonto extends StatefulWidget {
+  const _PedirMonto({
+    required this.titulo,
+    required this.etiqueta,
+    required this.ayuda,
+    required this.boton,
+    required this.guardar,
+  });
+
+  final String titulo;
+  final String etiqueta;
+  final String ayuda;
+  final String boton;
+  final Future<void> Function(Decimal monto) guardar;
+
+  @override
+  State<_PedirMonto> createState() => _PedirMontoState();
+}
+
+class _PedirMontoState extends State<_PedirMonto> {
+  final _monto = TextEditingController();
+  bool _guardando = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _monto.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar(Decimal monto) async {
+    setState(() => _guardando = true);
+    try {
+      await widget.guardar(monto);
+      if (mounted) Navigator.pop(context, true);
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() {
+          _guardando = false;
+          _error = textoDeError(Textos.of(context), error);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final monto = leerNumero(_monto.text, cero: true);
+    return Hoja(
+      titulo: widget.titulo,
+      error: _error,
+      pie: BotonDePie(
+        texto: widget.boton,
+        alTocar: monto == null || _guardando ? null : () => _guardar(monto),
+      ),
+      contenido: [
+        Text(widget.ayuda, style: Theme.of(context).textTheme.bodyLarge),
+        TextField(
+          controller: _monto,
+          autofocus: true,
+          enabled: !_guardando,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: widget.etiqueta,
+            hintText: 'Q',
+            errorText: _monto.text.trim().isEmpty || monto != null
+                ? null
+                : Textos.of(context).numeroInvalido,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class ResultadoDelCorte extends StatelessWidget {
+  const ResultadoDelCorte({super.key, required this.turno});
+
+  /// Ya cortado.
+  final Turno turno;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final corte = turno.corte!;
+    final diferencia = corte.diferencia;
+    final otros = [
+      for (final m in MetodoDePago.values)
+        if (m != MetodoDePago.efectivo) (m, turno.recibido(m)),
+    ].where((m) => m.$2.$1 > 0);
+    return Hoja(
+      titulo: textos.corteDeCaja,
+      contenido: [
+        Text(
+          diferencia == Decimal.zero
+              ? textos.cuadra
+              : diferencia < Decimal.zero
+              ? textos.faltante(quetzales(-diferencia))
+              : textos.sobrante(quetzales(diferencia)),
+          style: tema.textTheme.headlineSmall?.copyWith(
+            color: diferencia == Decimal.zero
+                ? tema.colorScheme.tertiary
+                : tema.colorScheme.error,
+          ),
+        ),
+        Dato(
+          textos.corteAbierto,
+          '${fechaHora(turno.abiertoEn)} · ${turno.usuario}',
+        ),
+        Dato(
+          textos.corteCerrado,
+          '${fechaHora(corte.cortadoEn)} · ${corte.usuario}',
+        ),
+        const Divider(),
+        Text(textos.enEfectivo, style: tema.textTheme.titleSmall),
+        Dato(textos.fondoInicial, quetzales(turno.fondoInicial)),
+        Dato(
+          textos.anticipos,
+          quetzales(turno.recibido(MetodoDePago.efectivo).$2),
+        ),
+        Dato(textos.esperado, quetzales(corte.esperado)),
+        Dato(textos.contado, quetzales(corte.contado)),
+        if (otros.isNotEmpty) ...[
+          const Divider(),
+          Text(textos.otrosMetodos, style: tema.textTheme.titleSmall),
+          for (final (metodo, (cuantos, suma)) in otros)
+            Dato(
+              textos.metodoConCuantos(nombreDelMetodo(textos, metodo), cuantos),
+              quetzales(suma),
+            ),
+          Text(textos.otrosMetodosAyuda, style: tema.textTheme.bodyMedium),
+        ],
+      ],
+    );
+  }
+}
+
+/// Aperturas, Anticipos y Cortes que no subieron. Solo se reintentan: nunca se descartan.
+class MovimientosFallidos extends StatelessWidget {
+  const MovimientosFallidos({super.key, required this.caja});
+
+  final Caja caja;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return ListenableBuilder(
+      listenable: caja,
+      builder: (context, _) => Hoja(
+        titulo: textos.noSePudieronSubir,
+        contenido: [
+          Text(
+            textos.movimientosAyuda,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          if (caja.usuario != null)
+            for (final op in caja.turnos.fallidas) ...[
+              Text(
+                _nombre(textos, op),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              Franja(textoDeError(textos, Rechazo(op.rechazo!)), falla: true),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton(
+                  onPressed: () => caja.cola.reintentar(op.id),
+                  child: Text(textos.reintentar),
+                ),
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+
+  String _nombre(Textos textos, OperacionPendiente op) {
+    String cuando(String campo) =>
+        fechaHora(DateTime.parse(op.datos[campo] as String));
+    switch (op.tipo) {
+      case 'turno':
+        return '${textos.abrirTurno} · ${cuando('abiertoEn')}';
+      case 'corte':
+        return '${textos.corteDeCaja} · ${cuando('cortadoEn')}';
+      default:
+        final anticipo = Anticipo.deLaCola(op);
+        final encargo = caja.encargos.lista
+            .where((e) => e.id == op.datos['encargoId'])
+            .firstOrNull;
+        return [
+          textos.anticipoNumero(anticipo.numero),
+          quetzales(anticipo.monto),
+          if (encargo != null) nombreDelCliente(caja, encargo),
+        ].join(' · ');
+    }
+  }
+}
+
+/// En la configuración del Dueño: registrar esta Caja y pedir Comprobante. Pide conexión.
+class EsteDispositivo extends StatefulWidget {
+  const EsteDispositivo({super.key, required this.caja});
+
+  final Caja caja;
+
+  @override
+  State<EsteDispositivo> createState() => _EsteDispositivoState();
+}
+
+class _EsteDispositivoState extends State<EsteDispositivo> {
+  bool _guardando = false;
+
+  Future<void> _hacer(Future<void> Function() cambio) async {
+    setState(() => _guardando = true);
+    try {
+      await cambio();
+    } on Exception catch (error) {
+      if (mounted) avisarError(context, error);
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final estilos = Theme.of(context).textTheme;
+    final caja = widget.caja;
+    final registrada = caja.turnos.registrada;
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Text(textos.esteDispositivo, style: estilos.titleMedium),
+          if (registrada != null)
+            Text(
+              textos.cajaRegistrada(registrada.nombre, registrada.serie),
+              style: estilos.bodyLarge,
+            )
+          else ...[
+            Text(textos.registrarCajaAyuda, style: estilos.bodyMedium),
+            FilledButton(
+              onPressed: _guardando
+                  ? null
+                  : () => _hacer(caja.turnos.registrar),
+              child: Text(textos.registrarCaja),
+            ),
+          ],
+          if (caja.encendida(Funcion.encargos)) ...[
+            Text(textos.pedirComprobante, style: estilos.titleMedium),
+            Text(textos.pedirComprobanteAyuda, style: estilos.bodyMedium),
+            for (final m in MetodoDePago.values)
+              if (m != MetodoDePago.efectivo)
+                MergeSemantics(
+                  key: ValueKey('comprobante-${m.name}'),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          nombreDelMetodo(textos, m),
+                          style: estilos.titleSmall,
+                        ),
+                      ),
+                      Switch(
+                        value: caja.configuracion!.conComprobante.contains(m),
+                        activeTrackColor: Theme.of(context)
+                            .colorScheme
+                            .tertiary,
+                        onChanged: _guardando
+                            ? null
+                            : (v) => _hacer(() => caja.pedirComprobante(m, v)),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ],
+      ),
+    );
+  }
+}

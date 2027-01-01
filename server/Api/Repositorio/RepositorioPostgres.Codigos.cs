@@ -80,11 +80,11 @@ public partial class RepositorioPostgres
         """, codigos.Select(c => new { negocioId, c.EncargoId, c.LineaId, c.ProveedorId, c.Codigo }), transaccion);
 
     private static async Task<ILookup<(Guid EncargoId, Guid LineaId), CodigoEnProveedor>> LeerCodigosDeLineas(
-        NpgsqlConnection conexion, Guid negocioId) =>
+        NpgsqlConnection conexion, NpgsqlTransaction? transaccion, Guid negocioId, Guid? encargoId) =>
         (await conexion.QueryAsync<FilaDeCodigoDeLinea>(
             """
             select encargo_id, linea_id, proveedor_id, codigo from codigo_de_linea
-            where negocio_id = @negocioId order by numero
-            """, new { negocioId }))
+            where negocio_id = @negocioId and (@encargoId::uuid is null or encargo_id = @encargoId) order by numero
+            """, new { negocioId, encargoId }, transaccion))
         .ToLookup(c => (c.EncargoId, c.LineaId), c => new CodigoEnProveedor(c.ProveedorId, c.Codigo));
 }

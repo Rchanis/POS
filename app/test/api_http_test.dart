@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:io' show HandshakeException;
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pos/caja/anticipo.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_http.dart';
 import 'package:pos/caja/api_inventario.dart';
@@ -180,6 +182,80 @@ void main() {
     ]);
   });
 
+  test('registra la Caja con el id del dispositivo y lee su serie', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '{"id":"d1","nombre":"Caja 2","serie":"C2"}',
+      (p) => pedido = p,
+    );
+
+    final registrada = await api.registrarCaja(dueno, 'd1');
+
+    expect((pedido.method, pedido.url.path), ('PUT', '/negocios/n1/cajas/d1'));
+    expect((registrada.nombre, registrada.serie), ('Caja 2', 'C2'));
+    expect(registrada.ultimoNumero, 0);
+  });
+
+  test('pide Comprobante con un método y lee los que lo piden', () async {
+    late http.Request pedido;
+    final api = conRespuesta(200, '["transferencia"]', (p) => pedido = p);
+
+    final metodos = await api.pedirComprobante(
+      dueno,
+      MetodoDePago.transferencia,
+      true,
+    );
+
+    expect(
+      (pedido.method, pedido.url.path),
+      ('PUT', '/negocios/n1/metodos-de-pago/transferencia'),
+    );
+    expect(jsonDecode(pedido.body), {'pideComprobante': true});
+    expect(metodos, {MetodoDePago.transferencia});
+
+    final configuracion = await conRespuesta(
+      200,
+      '{"negocio":"Tienda","funciones":[],"conComprobante":["tarjeta"]}',
+    ).configuracion(cajero);
+    expect(configuracion.conComprobante, {MetodoDePago.tarjeta});
+  });
+
+  test('recibe un Anticipo y lee el Encargo con lo que lleva dejado', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '{"id":"e1","clienteId":"c1","nota":null,"anotadoEn":"2027-01-09T15:00:00Z",'
+      '"lineas":[{"id":"l1","productoId":null,"descripcion":"Silla","cantidad":"1.000",'
+      '"precio":"100.01","enlace":null,"fotoId":null,"estado":"pendiente","cambios":[]}],'
+      '"anticipos":[{"id":"a1","numero":"C1-0001","monto":"50.01","metodo":"tarjeta","referencia":"77",'
+      '"fotoId":null,"usuario":"Luis","recibidoEn":"2027-01-09T16:00:00Z","total":"100.01","dejado":"50.01"}]}',
+      (p) => pedido = p,
+    );
+
+    final leido = await api.recibirAnticipo(
+      OperacionPendiente(
+        id: 'a1',
+        usuario: cajero,
+        tipo: 'anticipo',
+        datos: const {'monto': '50.01'},
+      ),
+    );
+
+    expect(
+      (pedido.method, pedido.url.path),
+      ('PUT', '/negocios/n1/anticipos/a1'),
+    );
+    expect(jsonDecode(pedido.body), {'monto': '50.01'});
+    expect(leido.falta, Decimal.parse('50'));
+    final anticipo = leido.anticipos.single;
+    expect(
+      (anticipo.numero, anticipo.metodo, anticipo.referencia),
+      ('C1-0001', MetodoDePago.tarjeta, '77'),
+    );
+    expect(anticipo.usuario, 'Luis');
+  });
+
   test('una foto sube tal cual', () async {
     late http.Request pedido;
     final api = conRespuesta(200, '{"id":"f1"}', (p) => pedido = p);
@@ -329,6 +405,18 @@ void main() {
         throwsA(allOf(isA<SinConexion>(), isNot(isA<FallaDelServidor>()))),
       );
     }
+  });
+
+  test('si contesta la red y no el servidor, es sin conexión', () {
+    expect(
+      conRespuesta(200, '<html>Entre al wifi</html>').usuarios(),
+      throwsA(isA<SinConexion>()),
+    );
+    final sinSeguridad = ApiHttp(
+      Uri.parse('https://127.0.0.1:5080'),
+      cliente: MockClient((_) async => throw const HandshakeException()),
+    );
+    expect(sinSeguridad.usuarios(), throwsA(isA<SinConexion>()));
   });
 
   test('un 500 es una falla del servidor con ese pedido', () {

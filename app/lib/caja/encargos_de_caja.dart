@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
+import 'anticipo.dart';
 import 'api.dart';
 import 'base_local.dart';
 import 'caja.dart';
@@ -14,6 +15,7 @@ typedef DatosDeEncargos = (List<Cliente>, List<Encargo>, Decimal?);
 class EncargosDeCaja {
   EncargosDeCaja(this._caja, this._api, this._base, this._avisar) {
     _caja.cola.alSubir[_tipo] = _subido;
+    _caja.cola.alSubir['anticipo'] = recordarAnticipo;
   }
 
   static const _tipo = 'encargo';
@@ -40,12 +42,34 @@ class EncargosDeCaja {
   Decimal? get porcentaje => _porcentaje;
 
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
-  /// Con lo que se acaba de marcar en la Lista de compras.
-  List<Encargo> get lista => _caja.compras.conLoMarcado([
-    for (final op in _caja.cola.de(_tipo).reversed)
-      if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
-    for (final e in _bajados) _comoSeVe(e),
-  ]);
+  /// Con lo que se acaba de marcar en la Lista de compras y los Anticipos que faltan por subir.
+  List<Encargo> get lista {
+    final pendientes = _caja.cola.de('anticipo');
+    return [
+      for (final e in _caja.compras.conLoMarcado([
+        for (final op in _caja.cola.de(_tipo).reversed)
+          if (_bajados.every((e) => e.id != op.id)) _deLaCola(op),
+        for (final e in _bajados) _comoSeVe(e),
+      ]))
+        pendientes.any((op) => op.datos['encargoId'] == e.id)
+            ? e.conAnticipos([
+                ...e.anticipos,
+                for (final op in pendientes)
+                  if (op.datos['encargoId'] == e.id &&
+                      e.anticipos.every((a) => a.id != op.id))
+                    Anticipo.deLaCola(op),
+              ])
+            : e,
+    ];
+  }
+
+  /// El dinero de Clientes que tiene el Negocio y todavía no es Venta, hasta donde sabe este dispositivo.
+  Decimal get anticiposPorEntregar =>
+      lista.fold(Decimal.zero, (suma, e) => suma + e.dejado);
+
+  /// De eso, lo que se dejó de más.
+  Decimal get anticiposDeMas =>
+      lista.fold(Decimal.zero, (suma, e) => suma + e.sobra);
 
   Encargo _comoSeVe(Encargo encargo) =>
       encargo.para(_usuario, conCodigos: _caja.codigos.seVen);
@@ -105,7 +129,7 @@ class EncargosDeCaja {
   void _subido(OperacionPendiente op) {
     final encargo = Encargo.deJson({...op.datos, 'id': op.id});
     for (final u in {op.usuario, ?_caja.usuario}) {
-      if (u.negocioId == op.usuario.negocioId) _recordar(u, encargo.para(u));
+      if (u.negocioId == op.usuario.negocioId) recordar(u, encargo.para(u));
     }
   }
 
@@ -122,7 +146,7 @@ class EncargosDeCaja {
       ),
       fotos: fotos,
       ruta: () async =>
-          _recordar(usuario, await _api.anotarEncargo(usuario, encargo)),
+          recordar(usuario, await _api.anotarEncargo(usuario, encargo)),
     );
   }
 
@@ -152,7 +176,7 @@ class EncargosDeCaja {
     Decimal precio,
   ) async {
     final usuario = _usuario;
-    _recordar(
+    recordar(
       usuario,
       await _api.cambiarPrecio(usuario, encargoId, lineaId, precio),
     );
@@ -167,7 +191,7 @@ class EncargosDeCaja {
     String? codigo,
   ) async {
     final usuario = _usuario;
-    _recordar(
+    recordar(
       usuario,
       await _api.ponerCodigoDeLinea(
         usuario,
@@ -183,7 +207,7 @@ class EncargosDeCaja {
   /// Aparta una cosa que ya llegó. Pide conexión.
   Future<void> marcarLlego(String encargoId, String lineaId) async {
     final usuario = _usuario;
-    _recordar(usuario, await _api.marcarLlego(usuario, encargoId, lineaId));
+    recordar(usuario, await _api.marcarLlego(usuario, encargoId, lineaId));
     _avisar();
   }
 
@@ -199,8 +223,25 @@ class EncargosDeCaja {
   Future<Uint8List> foto(String id) async =>
       _base.fotoPorSubir(id) ?? await _api.foto(_usuario, id);
 
+  /// Uno que ya subió: en la copia de cada Usuario, para que quien entre después sin conexión sepa lo que falta.
+  void recordarAnticipo(OperacionPendiente op) {
+    final anticipo = Anticipo.deLaCola(op);
+    for (final u in {..._base.usuarios(), op.usuario}) {
+      if (u.negocioId != op.usuario.negocioId) continue;
+      final encargo = _base
+          .encargos(u)
+          .where((e) => e.id == op.datos['encargoId'])
+          .firstOrNull;
+      if (encargo == null ||
+          encargo.anticipos.any((a) => a.id == anticipo.id)) {
+        continue;
+      }
+      recordar(u, encargo.conAnticipos([...encargo.anticipos, anticipo]));
+    }
+  }
+
   /// Guarda uno solo en lo bajado, en su lugar o de primero.
-  void _recordar(Usuario usuario, Encargo encargo) {
+  void recordar(Usuario usuario, Encargo encargo) {
     final guardados = _base.encargos(usuario);
     final donde = guardados.indexWhere((e) => e.id == encargo.id);
     donde < 0 ? guardados.insert(0, encargo) : guardados[donde] = encargo;

@@ -11,5 +11,4 @@
   - Existencias: probado. Falta la Venta (MVP 05) para probar que no se vende a otro; hoy lo apartado solo es el estado de la línea y nunca suma a Existencias.
 - [x] Si llegó solo una parte, el Encargo lo dice y lo demás sigue abierto
 - [x] Abre WhatsApp con el mensaje de lo que llegó y lo que falta pagar, sin decir que se envió
-  - Lo que falta pagar todavía no resta Anticipos (ticket 03): se cambia en `Encargo.faltaPagarDeLoQueLlego`.
 - [x] Lista de Encargos para entregar en el inicio

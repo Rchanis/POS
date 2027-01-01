@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
-import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
@@ -169,24 +168,6 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
     _cliente = cliente;
     _nombre.text = cliente.nombre;
   });
-
-  Future<void> _tomarFoto(ImageSource origen) async {
-    try {
-      final foto = await pedirFoto(origen);
-      if (foto == null) return;
-      revisarFoto(foto);
-      if (mounted) {
-        setState(() {
-          _foto = foto;
-          _error = null;
-        });
-      }
-    } on Exception catch (error) {
-      if (mounted) {
-        setState(() => _error = textoDeError(Textos.of(context), error));
-      }
-    }
-  }
 
   /// Nulo: la persona cerró la pregunta sin responder.
   Future<Cliente?> _registrar() async {
@@ -470,30 +451,14 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
           largo: 2000,
           error: _enlaceMal ? textos.errorEnlaceInvalido : null,
         ),
-        if (_foto case final foto?) FotoEnPantalla(foto),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (_foto != null)
-              OutlinedButton(
-                onPressed: () => setState(() => _foto = null),
-                child: Text(textos.quitarFoto),
-              )
-            else ...[
-              if (hayCamara)
-                OutlinedButton.icon(
-                  onPressed: () => _tomarFoto(ImageSource.camera),
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(textos.tomarFoto),
-                ),
-              OutlinedButton.icon(
-                onPressed: () => _tomarFoto(ImageSource.gallery),
-                icon: const Icon(Icons.image_outlined),
-                label: Text(textos.elegirFoto),
-              ),
-            ],
-          ],
+        ElegirFoto(
+          foto: _foto,
+          alCambiar: (foto) => setState(() {
+            _foto = foto;
+            if (foto != null) _error = null;
+          }),
+          alFallar: (error) =>
+              setState(() => _error = textoDeError(textos, error)),
         ),
       ],
       OutlinedButton(
