@@ -122,6 +122,20 @@ public abstract class ListaDeComprasPruebas(IAlmacen almacen)
         Assert.Equal(EstadoEnLista.PorComprar, Assert.Single(await _repositorio.LineasDelViaje(n.Id)).Marca!.Estado);
     }
 
+    [Fact]
+    public async Task Al_llegar_lo_comprado_ya_no_falta_por_llegar_y_no_se_quita_de_comprado()
+    {
+        var n = await Nuevo();
+        var silla = await Encargar(n);
+        await Cambiar(n, Comprar(silla, null, n.Socio, 300m));
+
+        Assert.True(await _repositorio.MarcarLlego(n.Id, silla.EncargoId!.Value, silla.LineaId!.Value));
+
+        Assert.Equal(0, await _repositorio.CosasCompradas(n.Id));
+        Assert.Equal(ResultadoDeCambio.YaLlego, await Cambiar(n, Poner(silla, EstadoEnLista.PorComprar, 1)));
+        Assert.Equal(EstadoDeLinea.Tienda, await Estado(n, silla));
+    }
+
     [Theory]
     [InlineData(EstadoDeLinea.Tienda, 0)]
     [InlineData(EstadoDeLinea.Entregado, 0)]

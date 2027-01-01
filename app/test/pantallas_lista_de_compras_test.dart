@@ -261,6 +261,7 @@ void main() {
     await tocar(tester, 'Marcar de nuevo');
     expect(api.delViaje.values.single.marca!.precio, d('300'));
     expect(caja.compras.rechazados, isEmpty);
+    expect(find.text('No se pudieron subir'), findsNothing);
   });
 
   testWidgets('el Dueño pone el Mínimo y el Producto entra a la lista', (

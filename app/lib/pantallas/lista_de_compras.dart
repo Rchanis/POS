@@ -105,9 +105,19 @@ class ListaDeCompras extends StatelessWidget {
             const Divider(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Dato(
-                textos.compradoDe(resumen.compradas, resumen.total),
-                quetzales(resumen.pagado),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Dato(
+                    textos.compradoDe(resumen.compradas, resumen.total),
+                    quetzales(resumen.pagado),
+                  ),
+                  if (resumen.sinPrecio > 0)
+                    Text(
+                      textos.cosasSinPrecio(resumen.sinPrecio),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                ],
               ),
             ),
           ],
@@ -459,7 +469,12 @@ class _HojaDeCosaState extends State<_HojaDeCosa> {
                       alCambiar: (t) => setState(() => _cantidad = t),
                     )
                   // La pidió el Cliente: no se cambia.
-                  : Dato(textos.cantidad, cantidad(_cosa.cantidad)),
+                  : SizedBox(
+                      height: 52, // como el Campo de al lado
+                      child: Center(
+                        child: Dato(textos.cantidad, cantidad(_cosa.cantidad)),
+                      ),
+                    ),
             ),
             Expanded(
               child: Campo(
@@ -557,6 +572,10 @@ class ComprasRechazadas extends StatelessWidget {
     ),
   );
 
+  void _cerrarSiNoQuedan(BuildContext context) {
+    if (caja.compras.rechazados.isEmpty) Navigator.pop(context);
+  }
+
   Widget _fallido(BuildContext context, CambioQueNoSubio fallido) {
     final textos = Textos.of(context);
     final cambio = fallido.cambio;
@@ -584,8 +603,10 @@ class ComprasRechazadas extends StatelessWidget {
           spacing: 8,
           children: [
             OutlinedButton(
-              onPressed: () =>
-                  _intentar(context, caja.compras.reintentar(fallido)),
+              onPressed: () {
+                _intentar(context, caja.compras.reintentar(fallido));
+                _cerrarSiNoQuedan(context);
+              },
               child: Text(
                 fallido.op.rechazo == 'cambio_mas_nuevo'
                     ? textos.marcarDeNuevo
@@ -593,7 +614,10 @@ class ComprasRechazadas extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: () => caja.cola.descartar(fallido.op.id),
+              onPressed: () {
+                caja.cola.descartar(fallido.op.id);
+                _cerrarSiNoQuedan(context);
+              },
               child: Text(textos.descartar),
             ),
           ],
