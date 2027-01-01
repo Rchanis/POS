@@ -40,13 +40,14 @@ public partial class RepositorioEnMemoria : IRepositorio
                 [.. _funciones.Where(f => f.NegocioId == negocioId).Select(f => f.Funcion).Order()]);
     }
 
-    public Task GuardarFuncion(Guid negocioId, Funcion funcion, bool encendida)
+    public Task<bool> GuardarFuncion(Guid negocioId, Funcion funcion, bool encendida)
     {
         lock (_candado)
         {
+            if (!encendida && funcion == Funcion.Encargos && ContarAbiertos(negocioId) > 0) return Task.FromResult(false);
             if (encendida) _funciones.Add((negocioId, funcion));
             else _funciones.Remove((negocioId, funcion));
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
     }
 }

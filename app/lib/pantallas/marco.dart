@@ -8,9 +8,11 @@ import 'compras.dart';
 import 'configuracion.dart';
 import 'elegir_usuario.dart';
 import 'encargos.dart';
+import 'hoja.dart';
 import 'inicio.dart';
+import 'vender.dart';
 
-enum _Pantalla { inicio, encargos, compras, configuracion }
+enum _Pantalla { inicio, productos, encargos, compras, configuracion }
 
 /// Barra oscura con el menú arriba en computadora y abajo en celular.
 class Marco extends StatefulWidget {
@@ -25,11 +27,14 @@ class Marco extends StatefulWidget {
 class _MarcoState extends State<Marco> {
   _Pantalla _elegida = _Pantalla.inicio;
 
+  /// El Encargo que se acaba de anotar desde el buscador.
+  String? _recienAnotado;
+
   Caja get _caja => widget.caja;
 
   /// El único lugar que decide qué pantallas hay para este Usuario y este Negocio.
   bool _hay(_Pantalla pantalla) => switch (pantalla) {
-    _Pantalla.inicio => true,
+    _Pantalla.inicio || _Pantalla.productos => true,
     _Pantalla.encargos => _caja.encendida(Funcion.encargos),
     _Pantalla.compras =>
       _caja.encendida(Funcion.compras) && _caja.usuario!.esDueno,
@@ -38,6 +43,7 @@ class _MarcoState extends State<Marco> {
 
   String _nombre(Textos textos, _Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => textos.inicio,
+    _Pantalla.productos => textos.productos,
     _Pantalla.encargos => textos.encargos,
     _Pantalla.compras => textos.compras,
     _Pantalla.configuracion => textos.configuracion,
@@ -45,7 +51,14 @@ class _MarcoState extends State<Marco> {
 
   Widget _contenido(_Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => Inicio(caja: _caja),
-    _Pantalla.encargos => const Encargos(),
+    _Pantalla.productos => Vender(
+      caja: _caja,
+      alAnotar: (id) => setState(() {
+        _recienAnotado = id;
+        _elegida = _Pantalla.encargos;
+      }),
+    ),
+    _Pantalla.encargos => Encargos(caja: _caja, elegido: _recienAnotado),
     _Pantalla.compras => const Compras(),
     _Pantalla.configuracion => PantallaConfiguracion(caja: _caja),
   };
@@ -128,6 +141,20 @@ class _MarcoState extends State<Marco> {
                 ),
               ),
             ),
+          if (_caja.encargos.rechazados.length case final cuantos
+              when cuantos > 0)
+            Franja(
+              textos.encargosNoSubieron(cuantos),
+              falla: true,
+              accion: TextButton(
+                onPressed: () => abrirHoja<void>(
+                  context,
+                  _caja,
+                  EncargosRechazados(caja: _caja),
+                ),
+                child: Text(textos.ver),
+              ),
+            ),
           Expanded(child: _contenido(_elegida)),
         ],
       ),
@@ -155,11 +182,17 @@ class _MarcoState extends State<Marco> {
     return Semantics(
       selected: actual,
       child: TextButton(
-        onPressed: () => setState(() => _elegida = pantalla),
+        onPressed: () => setState(() {
+          _elegida = pantalla;
+          _recienAnotado = null;
+        }),
         style: TextButton.styleFrom(
           foregroundColor: actual ? colorBarra : Colors.white,
           backgroundColor: actual ? Colors.white : null,
           minimumSize: const Size(44, 44),
+          padding: EdgeInsets.symmetric(
+            horizontal: esComputadora(context) || borde ? 12 : 4,
+          ),
           textStyle: TextStyle(
             fontSize: 16,
             fontWeight: actual ? FontWeight.w600 : FontWeight.w400,
@@ -171,7 +204,11 @@ class _MarcoState extends State<Marco> {
                 : BorderSide.none,
           ),
         ),
-        child: Text(_nombre(textos, pantalla), maxLines: 1),
+        // En celular, cuatro botones no caben siempre con letra grande.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(_nombre(textos, pantalla), maxLines: 1),
+        ),
       ),
     );
   }

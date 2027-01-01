@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
 import '../caja/caja.dart';
+import '../formato.dart';
 import '../textos/textos.dart';
 import 'errores.dart';
 
@@ -85,6 +86,8 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
                     ],
                   ),
                 ),
+                if (widget.caja.encendida(Funcion.encargos))
+                  _Porcentaje(caja: widget.caja),
               ],
             ),
           ),
@@ -140,6 +143,84 @@ class _PantallaConfiguracionState extends State<PantallaConfiguracion> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Con cuánto se sugiere el precio de un Encargo a partir de su costo.
+class _Porcentaje extends StatefulWidget {
+  const _Porcentaje({required this.caja});
+
+  final Caja caja;
+
+  @override
+  State<_Porcentaje> createState() => _PorcentajeState();
+}
+
+class _PorcentajeState extends State<_Porcentaje> {
+  late final _escrito = TextEditingController(
+    text: widget.caja.encargos.porcentaje?.toString(),
+  );
+  bool _guardando = false;
+
+  @override
+  void dispose() {
+    _escrito.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    setState(() => _guardando = true);
+    try {
+      await widget.caja.encargos.cambiarPorcentaje(leerNumero(_escrito.text)!);
+    } on Exception catch (error) {
+      if (mounted) avisarError(context, error);
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final estilos = Theme.of(context).textTheme;
+    final porcentaje = leerNumero(_escrito.text);
+    final bien = porcentaje != null && porcentaje.toDouble() <= 1000;
+    final cambio = porcentaje != widget.caja.encargos.porcentaje;
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Text(textos.precios, style: estilos.titleMedium),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('porcentaje'),
+                  controller: _escrito,
+                  enabled: !_guardando,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: textos.porcentajeParaSugerir,
+                    helperText: textos.porcentajeAyuda,
+                    errorText: bien ? null : textos.porcentajeInvalido,
+                  ),
+                ),
+              ),
+              FilledButton(
+                onPressed: bien && cambio && !_guardando ? _guardar : null,
+                child: Text(textos.guardar),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

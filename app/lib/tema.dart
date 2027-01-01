@@ -7,6 +7,12 @@ const colorBarra = Color(0xff1d2433);
 const fondoAviso = Color(0xfffff3dc);
 const textoAviso = Color(0xff8a4e00);
 
+/// Franja y etiqueta de algo bueno, como lo que ya llegó.
+const fondoBien = Color(0xffe7f6ec);
+
+/// Franja y etiqueta de algo que falló.
+const fondoError = Color(0xfffdecea);
+
 const _texto = Color(0xff1d2433);
 const _apagado = Color(0xff5e6878);
 const _linea = Color(0xffd9dee6);
@@ -35,6 +41,15 @@ final tema = ThemeData(
     outlineVariant: _linea,
   ),
   dividerTheme: const DividerThemeData(color: _linea, space: 1, thickness: 1),
+  inputDecorationTheme: const InputDecorationThemeData(
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+    ),
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    errorMaxLines: 2,
+    helperMaxLines: 2,
+  ),
   textTheme: const TextTheme(
     headlineSmall: TextStyle(
       fontSize: 24,

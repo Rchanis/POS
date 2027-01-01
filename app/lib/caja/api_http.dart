@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:decimal/decimal.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'encargo.dart';
 
 class ApiHttp implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
@@ -11,6 +14,9 @@ class ApiHttp implements Api {
 
   final Uri _servidor;
   final http.Client _cliente;
+
+  /// Con señal débil una foto tarda.
+  static const _esperaDeFoto = Duration(seconds: 60);
 
   @override
   Future<List<Usuario>> usuarios() async => [
@@ -30,6 +36,93 @@ class ApiHttp implements Api {
     for (final p in await _delNegocio(usuario, 'GET', 'productos') as List)
       Producto.deJson(p as Map<String, dynamic>),
   ];
+
+  @override
+  Future<List<Cliente>> clientes(Usuario usuario) async => [
+    for (final c in await _delNegocio(usuario, 'GET', 'clientes') as List)
+      Cliente.deJson(c as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<Cliente> registrarCliente(
+    Usuario usuario,
+    Cliente cliente,
+    bool aunqueSeRepita,
+  ) async => Cliente.deJson(
+    await _delNegocio(usuario, 'PUT', 'clientes/${cliente.id}', {
+      'nombre': cliente.nombre,
+      'telefono': cliente.telefono,
+      'aunqueSeRepita': aunqueSeRepita,
+    }) as Map<String, dynamic>,
+  );
+
+  @override
+  Future<List<Encargo>> encargos(Usuario usuario) async => [
+    for (final e in await _delNegocio(usuario, 'GET', 'encargos') as List)
+      Encargo.deJson(e as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo) async =>
+      Encargo.deJson(
+        await _delNegocio(
+          usuario,
+          'PUT',
+          'encargos/${encargo.id}',
+          encargo.datos(),
+        ) as Map<String, dynamic>,
+      );
+
+  @override
+  Future<Encargo> cambiarPrecio(
+    Usuario usuario,
+    String encargoId,
+    String lineaId,
+    Decimal precio,
+  ) async => Encargo.deJson(
+    await _delNegocio(
+      usuario,
+      'PUT',
+      'encargos/$encargoId/lineas/$lineaId/precio',
+      {'precio': '$precio'},
+    ) as Map<String, dynamic>,
+  );
+
+  @override
+  Future<void> subirFoto(Usuario usuario, String id, Uint8List foto) =>
+      _delNegocio(usuario, 'PUT', 'fotos/$id', foto);
+
+  @override
+  Future<Uint8List> foto(Usuario usuario, String id) => _enviar(
+    'GET',
+    '/negocios/${usuario.negocioId}/fotos/$id',
+    usuario: usuario,
+    espera: _esperaDeFoto,
+  );
+
+  @override
+  Future<Decimal> porcentajeSugerido(Usuario usuario) async {
+    final json = await _delNegocio(
+      usuario,
+      'GET',
+      'porcentaje-sugerido',
+    ) as Map<String, dynamic>;
+    return Decimal.parse(json['porcentaje'] as String);
+  }
+
+  @override
+  Future<void> cambiarPorcentaje(Usuario usuario, Decimal porcentaje) =>
+      _delNegocio(usuario, 'PUT', 'porcentaje-sugerido', {
+        'porcentaje': '$porcentaje',
+      });
+
+  @override
+  Future<String?> subirOperacion(OperacionPendiente operacion) async {
+    final respuestas = await _delNegocio(operacion.usuario, 'POST', 'cola', [
+      {'id': operacion.id, 'tipo': operacion.tipo, 'datos': operacion.datos},
+    ]) as List;
+    return (respuestas.single as Map<String, dynamic>)['rechazo'] as String?;
+  }
 
   @override
   Future<List<EstadoFuncion>> funciones(Usuario usuario) async =>
@@ -64,10 +157,34 @@ class ApiHttp implements Api {
     String ruta, [
     Usuario? usuario,
     Object? cuerpo,
-  ]) async {
+  ]) async => jsonDecode(
+    utf8.decode(
+      await _enviar(
+        metodo,
+        ruta,
+        usuario: usuario,
+        cuerpo: cuerpo,
+        espera: cuerpo is Uint8List
+            ? _esperaDeFoto
+            : const Duration(seconds: 10),
+      ),
+    ),
+  );
+
+  /// Un [Uint8List] va tal cual; lo demás, como JSON.
+  Future<Uint8List> _enviar(
+    String metodo,
+    String ruta, {
+    required Duration espera,
+    Usuario? usuario,
+    Object? cuerpo,
+  }) async {
     final pedido = http.Request(metodo, _servidor.resolve(ruta));
     if (usuario != null) pedido.headers['X-Usuario'] = usuario.id;
-    if (cuerpo != null) {
+    if (cuerpo is Uint8List) {
+      pedido.headers['Content-Type'] = 'application/octet-stream';
+      pedido.bodyBytes = cuerpo;
+    } else if (cuerpo != null) {
       pedido.headers['Content-Type'] = 'application/json';
       pedido.body = jsonEncode(cuerpo);
     }
@@ -77,16 +194,19 @@ class ApiHttp implements Api {
       respuesta = await _cliente
           .send(pedido)
           .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 10));
+          .timeout(espera);
     } on http.ClientException {
       throw const SinConexion();
     } on TimeoutException {
       throw const SinConexion();
     }
     if (respuesta.statusCode >= 500) throw const SinConexion();
-    final texto = utf8.decode(respuesta.bodyBytes);
-    if (respuesta.statusCode >= 400) throw Rechazo(_codigo(texto));
-    return jsonDecode(texto);
+    if (respuesta.statusCode >= 400) {
+      throw Rechazo(
+        _codigo(utf8.decode(respuesta.bodyBytes, allowMalformed: true)),
+      );
+    }
+    return respuesta.bodyBytes;
   }
 
   String _codigo(String cuerpo) {

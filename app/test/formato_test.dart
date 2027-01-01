@@ -16,4 +16,24 @@ void main() {
   test('fechas día/mes/año', () {
     expect(fecha(DateTime(2027, 1, 9)), '09/01/2027');
   });
+
+  test('lee los números como los escribe una persona', () {
+    String? n(String texto) => leerNumero(texto)?.toString();
+    expect(n('1250.5'), '1250.5');
+    expect(n(' Q1,250.50 '), '1250.5');
+    expect(n('1,234,567'), '1234567');
+    for (final malo in [
+      '12,50',
+      '-5',
+      '1e5',
+      '1.005',
+      '',
+      'dos',
+      '1.',
+      '1,23,456',
+    ]) {
+      expect(n(malo), isNull, reason: malo);
+    }
+    expect('${leerNumero('2.125', decimales: 3)}', '2.125');
+  });
 }

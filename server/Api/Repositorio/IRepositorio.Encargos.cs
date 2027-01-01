@@ -1,0 +1,35 @@
+namespace Pos.Repositorio;
+
+public partial interface IRepositorio
+{
+    /// <summary>
+    /// Devuelve el Cliente guardado. Si otro ya tiene ese teléfono devuelve ese otro y no guarda nada, salvo con
+    /// <paramref name="aunqueSeRepita"/>. Repetir el id no cambia nada.
+    /// </summary>
+    Task<Cliente> CrearCliente(Cliente cliente, bool aunqueSeRepita);
+    /// <summary>Por nombre.</summary>
+    Task<IReadOnlyList<Cliente>> Clientes(Guid negocioId);
+
+    /// <summary>Si ya existe, no cambia nada.</summary>
+    Task GuardarFoto(Foto foto);
+    Task<Foto?> Foto(Guid negocioId, Guid fotoId);
+
+    /// <summary>
+    /// Si el id ya existe, no cambia nada. Falso: la Función Encargos está apagada y se pidió revisarla;
+    /// se revisa junto con guardar, para que nadie la apague en medio.
+    /// </summary>
+    Task<bool> CrearEncargo(Encargo encargo, bool soloSiEstaEncendida);
+    /// <summary>Del más nuevo al más viejo, con el historial de precios de cada línea.</summary>
+    Task<IReadOnlyList<Encargo>> Encargos(Guid negocioId);
+    Task<int> EncargosAbiertos(Guid negocioId);
+    /// <summary>
+    /// Cambia el precio y lo deja en el historial; con el mismo precio no hace nada. Falso: no hay una línea abierta así.
+    /// Todo lo que cambie un Encargo bloquea primero la fila del Encargo, para que no se crucen dos cambios.
+    /// </summary>
+    Task<bool> CambiarPrecio(
+        Guid negocioId, Guid encargoId, Guid lineaId, decimal precio, Guid usuarioId, DateTime en);
+
+    /// <summary>Lo que se suma al costo para sugerir el precio de venta.</summary>
+    Task<decimal> PorcentajeSugerido(Guid negocioId);
+    Task GuardarPorcentajeSugerido(Guid negocioId, decimal porcentaje);
+}

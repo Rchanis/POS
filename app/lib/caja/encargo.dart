@@ -1,0 +1,281 @@
+import 'dart:math';
+
+import 'package:decimal/decimal.dart';
+
+import 'api.dart';
+
+/// Id que nace en el dispositivo (UUID v4): repetir una subida no duplica.
+String nuevoId() {
+  final azar = Random.secure();
+  final b = [for (var i = 0; i < 16; i++) azar.nextInt(256)];
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final hex = [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// Costo + porcentaje del Negocio, hacia arriba: al quetzal desde Q20 y a 50 centavos por debajo.
+Decimal precioSugerido(Decimal costo, Decimal porcentaje) {
+  final exacto = costo + (costo * porcentaje).shift(-2);
+  if (exacto >= Decimal.fromInt(20)) return exacto.ceil();
+  final dos = Decimal.fromInt(2);
+  return ((exacto * dos).ceil() / dos).toDecimal();
+}
+
+/// Persona que le compra al Negocio.
+class Cliente {
+  const Cliente({
+    required this.id,
+    required this.nombre,
+    required this.telefono,
+  });
+
+  factory Cliente.deJson(Map<String, dynamic> json) => Cliente(
+    id: json['id'] as String,
+    nombre: json['nombre'] as String,
+    telefono: json['telefono'] as String,
+  );
+
+  final String id;
+  final String nombre;
+  final String telefono;
+
+  Map<String, dynamic> aJson() => {
+    'id': id,
+    'nombre': nombre,
+    'telefono': telefono,
+  };
+}
+
+enum EstadoDeLinea {
+  pendiente,
+  comprado,
+  tienda,
+  entregado,
+  cancelado;
+
+  bool get abierta => this != entregado && this != cancelado;
+}
+
+/// El de un Encargo; no se guarda, se deduce de sus líneas.
+enum EstadoDeEncargo {
+  porComprar,
+  enCamino,
+  llegoUnaParte,
+  listo,
+  entregado,
+  cancelado,
+}
+
+class CambioDePrecio {
+  const CambioDePrecio({
+    required this.usuario,
+    required this.en,
+    required this.antes,
+    required this.despues,
+  });
+
+  factory CambioDePrecio.deJson(Map<String, dynamic> json) => CambioDePrecio(
+    usuario: json['usuario'] as String,
+    en: DateTime.parse(json['en'] as String),
+    antes: Decimal.parse(json['antes'] as String),
+    despues: Decimal.parse(json['despues'] as String),
+  );
+
+  final String usuario;
+  final DateTime en;
+  final Decimal antes;
+  final Decimal despues;
+
+  Map<String, dynamic> aJson() => {
+    'usuario': usuario,
+    'en': en.toIso8601String(),
+    'antes': '$antes',
+    'despues': '$despues',
+  };
+}
+
+/// Una cosa del Encargo. Sin [productoId] es algo descrito con palabras.
+class LineaDeEncargo {
+  const LineaDeEncargo({
+    required this.id,
+    required this.descripcion,
+    required this.cantidad,
+    required this.precio,
+    this.productoId,
+    this.costoEstimado,
+    this.enlace,
+    this.fotoId,
+    this.estado = EstadoDeLinea.pendiente,
+    this.cambios = const [],
+  });
+
+  factory LineaDeEncargo.deJson(Map<String, dynamic> json) => LineaDeEncargo(
+    id: json['id'] as String,
+    productoId: json['productoId'] as String?,
+    descripcion: json['descripcion'] as String,
+    cantidad: Decimal.parse(json['cantidad'] as String),
+    precio: Decimal.parse(json['precio'] as String),
+    costoEstimado: switch (json['costoEstimado']) {
+      final String costo => Decimal.parse(costo),
+      _ => null,
+    },
+    enlace: json['enlace'] as String?,
+    fotoId: json['fotoId'] as String?,
+    estado: EstadoDeLinea.values.byName(
+      json['estado'] as String? ?? 'pendiente',
+    ),
+    cambios: [
+      for (final c in json['cambios'] as List? ?? [])
+        CambioDePrecio.deJson(c as Map<String, dynamic>),
+    ],
+  );
+
+  final String id;
+  final String? productoId;
+  final String descripcion;
+  final Decimal cantidad;
+
+  /// Por unidad.
+  final Decimal precio;
+
+  /// Por unidad. Solo lo ve el Dueño.
+  final Decimal? costoEstimado;
+  final String? enlace;
+  final String? fotoId;
+  final EstadoDeLinea estado;
+
+  /// Del más viejo al más nuevo.
+  final List<CambioDePrecio> cambios;
+
+  Decimal get total => (cantidad * precio).round(scale: 2);
+
+  /// Lo que se manda al anotar.
+  Map<String, dynamic> datos() => {
+    'id': id,
+    'productoId': productoId,
+    'descripcion': descripcion,
+    'cantidad': '$cantidad',
+    'precio': '$precio',
+    'costoEstimado': costoEstimado?.toString(),
+    'enlace': enlace,
+    'fotoId': fotoId,
+  };
+
+  Map<String, dynamic> aJson() => {
+    ...datos(),
+    'estado': estado.name,
+    'cambios': [for (final c in cambios) c.aJson()],
+  };
+}
+
+/// Lo que un Cliente pide y el Negocio todavía no le entrega.
+class Encargo {
+  const Encargo({
+    required this.id,
+    required this.clienteId,
+    required this.anotadoEn,
+    required this.lineas,
+    this.nota,
+    this.porSubir,
+  });
+
+  factory Encargo.deJson(Map<String, dynamic> json) => Encargo(
+    id: json['id'] as String,
+    clienteId: json['clienteId'] as String,
+    nota: json['nota'] as String?,
+    anotadoEn: DateTime.parse(json['anotadoEn'] as String),
+    lineas: [
+      for (final l in json['lineas'] as List)
+        LineaDeEncargo.deJson(l as Map<String, dynamic>),
+    ],
+  );
+
+  final String id;
+  final String clienteId;
+  final String? nota;
+  final DateTime anotadoEn;
+  final List<LineaDeEncargo> lineas;
+
+  /// La operación que lo lleva al servidor, mientras siga en este dispositivo.
+  final OperacionPendiente? porSubir;
+
+  Iterable<LineaDeEncargo> get _abiertas =>
+      lineas.where((l) => l.estado.abierta);
+
+  bool get abierto => _abiertas.isNotEmpty;
+
+  EstadoDeEncargo get estado {
+    bool hay(EstadoDeLinea estado) => lineas.any((l) => l.estado == estado);
+    if (!abierto) {
+      return hay(EstadoDeLinea.entregado)
+          ? EstadoDeEncargo.entregado
+          : EstadoDeEncargo.cancelado;
+    }
+    if (_abiertas.every((l) => l.estado == EstadoDeLinea.tienda)) {
+      return EstadoDeEncargo.listo;
+    }
+    if (hay(EstadoDeLinea.tienda)) return EstadoDeEncargo.llegoUnaParte;
+    return hay(EstadoDeLinea.comprado)
+        ? EstadoDeEncargo.enCamino
+        : EstadoDeEncargo.porComprar;
+  }
+
+  /// Lo que vale lo que falta entregar.
+  Decimal get totalPorEntregar =>
+      _abiertas.fold(Decimal.zero, (suma, l) => suma + l.total);
+
+  /// Lo que se manda al anotar, por la ruta o por la cola.
+  Map<String, dynamic> datos() => {
+    'clienteId': clienteId,
+    'nota': nota,
+    'anotadoEn': anotadoEn.toUtc().toIso8601String(),
+    'lineas': [for (final l in lineas) l.datos()],
+  };
+
+  Map<String, dynamic> aJson() => {
+    ...datos(),
+    'id': id,
+    'lineas': [for (final l in lineas) l.aJson()],
+  };
+
+  /// Como lo ve [usuario]: el Cajero, sin costo estimado.
+  Encargo para(Usuario usuario) => usuario.esDueno
+      ? this
+      : Encargo(
+          id: id,
+          clienteId: clienteId,
+          nota: nota,
+          anotadoEn: anotadoEn,
+          porSubir: porSubir,
+          lineas: [
+            for (final l in lineas)
+              LineaDeEncargo.deJson({...l.aJson(), 'costoEstimado': null}),
+          ],
+        );
+}
+
+/// Algo hecho sin conexión que falta subir. Se sube a nombre de quien lo hizo.
+class OperacionPendiente {
+  const OperacionPendiente({
+    required this.id,
+    required this.usuario,
+    required this.tipo,
+    required this.datos,
+    this.fotos = const [],
+    this.rechazo,
+  });
+
+  /// También es el id de lo que crea.
+  final String id;
+  final Usuario usuario;
+  final String tipo;
+  final Map<String, dynamic> datos;
+
+  /// Las que deben subir antes.
+  final List<String> fotos;
+
+  /// Por qué el servidor no lo aceptó. No se vuelve a subir sola.
+  final String? rechazo;
+}

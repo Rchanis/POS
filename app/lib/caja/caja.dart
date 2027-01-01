@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api.dart';
 import 'base_local.dart';
+import 'encargos_de_caja.dart';
 
 /// Motor de la Caja: lo que pasa en el dispositivo, debajo de la pantalla.
 /// Avisa a las pantallas cuando algo cambia.
@@ -10,6 +11,12 @@ class Caja extends ChangeNotifier {
 
   final Api _api;
   final BaseLocal _base;
+
+  /// Clientes, Encargos y lo anotado sin conexión.
+  late final encargos = EncargosDeCaja(this, _api, _base, () {
+    _bajada++;
+    notifyListeners();
+  });
 
   Usuario? _usuario;
   Configuracion? _configuracion;
@@ -49,7 +56,9 @@ class Caja extends ChangeNotifier {
     final (configuracion, productos) = guardada != null
         ? (guardada, _base.productos(usuario.negocioId))
         : await _bajar(usuario);
+    final deEncargos = guardada == null ? await encargos.bajar(usuario) : null;
     _usuario = usuario;
+    deEncargos == null ? encargos.abrir() : encargos.poner(deEncargos);
     _poner(configuracion, productos);
     if (guardada != null) await sincronizar();
   }
@@ -59,20 +68,35 @@ class Caja extends ChangeNotifier {
     _usuario = null;
     _configuracion = null;
     _productos = [];
+    encargos.cerrar();
     notifyListeners();
   }
 
   Future<(Configuracion, List<Producto>)> _bajar(Usuario usuario) async =>
       (await _api.configuracion(usuario), await _api.productos(usuario));
 
-  /// Baja la configuración y el catálogo. Sin conexión sigue con la que hay.
+  /// Sube lo pendiente y baja la configuración, el catálogo y los Encargos.
+  /// Sin conexión sigue con lo que hay.
   Future<void> sincronizar() async {
     final usuario = _usuario;
     if (usuario == null) return;
+    if (encargos.hayPorSubir) {
+      try {
+        await encargos.subir();
+      } on SinConexion {
+        if (_usuario != usuario) return;
+        _sinConexion = true;
+        notifyListeners();
+        return;
+      }
+      if (_usuario != usuario) return;
+    }
     final bajada = ++_bajada;
     (Configuracion, List<Producto>)? nueva;
+    DatosDeEncargos? deEncargos;
     try {
       nueva = await _bajar(usuario);
+      deEncargos = await encargos.bajar(usuario);
     } on SinConexion {
       // Sigue con la guardada.
     } on Rechazo {
@@ -80,7 +104,8 @@ class Caja extends ChangeNotifier {
       return;
     }
     if (bajada != _bajada) return; // ya hay otra más nueva, o salió
-    _sinConexion = nueva == null;
+    _sinConexion = deEncargos == null;
+    if (deEncargos != null) encargos.poner(deEncargos);
     nueva == null ? notifyListeners() : _poner(nueva.$1, nueva.$2);
   }
 

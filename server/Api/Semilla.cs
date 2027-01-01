@@ -22,5 +22,11 @@ public static class Semilla
         foreach (var (i, producto) in productos.Index())
             await repositorio.CrearProducto(new(
                 negocio.Id, new Guid($"44444444-4444-4444-8444-{i + 1:D12}"), producto.Nombre, producto.Precio));
+
+        (string Nombre, string Telefono)[] clientes =
+            [("Marta Pérez", "5555-0101"), ("Luis Caal", "5555-0102"), ("Comedor La Esquina", "5555-0103")];
+        foreach (var (i, cliente) in clientes.Index())
+            await repositorio.CrearCliente(new(
+                negocio.Id, new Guid($"55555555-5555-4555-8555-{i + 1:D12}"), cliente.Nombre, cliente.Telefono), true);
     }
 }

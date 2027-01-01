@@ -52,13 +52,24 @@ public partial class RepositorioPostgres(NpgsqlDataSource fuente) : IRepositorio
         return [.. nombres.Select(Enum.Parse<Funcion>).Order()];
     }
 
-    public async Task GuardarFuncion(Guid negocioId, Funcion funcion, bool encendida)
+    public async Task<bool> GuardarFuncion(Guid negocioId, Funcion funcion, bool encendida)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        if (!encendida)
+        {
+            // Espera a los Encargos que se están guardando y detiene a los que vienen (ver CrearEncargo).
+            await conexion.ExecuteAsync(
+                "select 1 from negocio where id = @negocioId for update", new { negocioId }, transaccion);
+            if (funcion == Funcion.Encargos
+                && await conexion.ExecuteScalarAsync<int>(ContarAbiertos, new { negocioId }, transaccion) > 0) return false;
+        }
         await conexion.ExecuteAsync(
             encendida
                 ? "insert into funcion_encendida (negocio_id, funcion) values (@negocioId, @funcion) on conflict do nothing"
                 : "delete from funcion_encendida where negocio_id = @negocioId and funcion = @funcion",
-            new { negocioId, funcion = funcion.ToString() });
+            new { negocioId, funcion = funcion.ToString() }, transaccion);
+        await transaccion.CommitAsync();
+        return true;
     }
 }

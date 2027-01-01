@@ -10,6 +10,15 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'funcion_apagada') => textos.errorFuncionApagada,
   Rechazo(codigo: 'necesita_compras') => textos.necesitaCompras,
   Rechazo(codigo: 'no_se_puede_apagar') => textos.motivoDesconocido,
+  Rechazo(codigo: 'cliente_desconocido') => textos.errorClienteDesconocido,
+  Rechazo(codigo: 'producto_desconocido') => textos.errorProductoDesconocido,
+  Rechazo(codigo: 'foto_desconocida') => textos.errorFotoDesconocida,
+  Rechazo(codigo: 'foto_invalida') => textos.errorFotoInvalida,
+  Rechazo(codigo: 'foto_muy_grande') => textos.errorFotoMuyGrande,
+  Rechazo(codigo: 'enlace_invalido') => textos.errorEnlaceInvalido,
+  Rechazo(codigo: 'linea_cerrada') => textos.errorLineaCerrada,
+  Rechazo(codigo: 'datos_invalidos') => textos.errorDatosInvalidos,
+  Rechazo(codigo: 'sin_usuario') => textos.errorSinUsuario,
   _ => textos.errorDesconocido,
 };
 

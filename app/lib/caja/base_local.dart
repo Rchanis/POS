@@ -1,8 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:decimal/decimal.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'api.dart';
+import 'encargo.dart';
 
 /// Lo que la Caja guarda en el dispositivo para funcionar sin conexión (ADR 0002).
 abstract interface class BaseLocal {
@@ -16,6 +19,28 @@ abstract interface class BaseLocal {
   List<Producto> productos(String negocioId);
   void guardarProductos(String negocioId, List<Producto> productos);
 
+  List<Cliente> clientes(String negocioId);
+  void guardarClientes(String negocioId, List<Cliente> clientes);
+
+  /// Una copia por Usuario: la del Dueño trae costos y la del Cajero no.
+  List<Encargo> encargos(Usuario usuario);
+  void guardarEncargos(Usuario usuario, List<Encargo> encargos);
+  Decimal? porcentaje(Usuario usuario);
+  void guardarPorcentaje(Usuario usuario, Decimal porcentaje);
+
+  /// Lo hecho sin conexión, en el orden en que se hizo, con lo rechazado.
+  List<OperacionPendiente> cola(String negocioId);
+
+  /// La operación y sus fotos, todo o nada. Repetir el id no cambia nada.
+  void encolar(OperacionPendiente operacion, Map<String, Uint8List> fotos);
+
+  /// Con nulo se vuelve a subir.
+  void rechazar(String id, String? codigo);
+
+  /// Con sus fotos.
+  void quitar(String id);
+  Uint8List? fotoPorSubir(String id);
+
   void cerrar();
 }
 
@@ -28,6 +53,23 @@ class BaseLocalSqlite implements BaseLocal {
     _base.execute(
       'create table if not exists copia (clave text primary key, datos text not null)',
     );
+    _base.execute('''
+      create table if not exists cola (
+        orden integer primary key autoincrement,
+        id text not null unique,
+        negocio_id text not null,
+        usuario text not null,
+        tipo text not null,
+        datos text not null,
+        fotos text not null,
+        rechazo text
+      );
+      create table if not exists foto_por_subir (
+        id text primary key,
+        operacion_id text not null,
+        datos blob not null
+      );
+    ''');
   }
 
   final Database _base;
@@ -62,6 +104,107 @@ class BaseLocalSqlite implements BaseLocal {
   @override
   void guardarProductos(String negocioId, List<Producto> productos) =>
       _guardar('productos/$negocioId', [for (final p in productos) p.aJson()]);
+
+  @override
+  List<Cliente> clientes(String negocioId) => [
+    for (final c in _leer('clientes/$negocioId') as List? ?? [])
+      Cliente.deJson(c as Map<String, dynamic>),
+  ];
+
+  @override
+  void guardarClientes(String negocioId, List<Cliente> clientes) =>
+      _guardar('clientes/$negocioId', [for (final c in clientes) c.aJson()]);
+
+  @override
+  List<Encargo> encargos(Usuario usuario) => [
+    for (final e in _leer('encargos/${usuario.id}') as List? ?? [])
+      Encargo.deJson(e as Map<String, dynamic>),
+  ];
+
+  @override
+  void guardarEncargos(Usuario usuario, List<Encargo> encargos) =>
+      _guardar('encargos/${usuario.id}', [for (final e in encargos) e.aJson()]);
+
+  @override
+  Decimal? porcentaje(Usuario usuario) =>
+      switch (_leer('porcentaje/${usuario.id}')) {
+        final String texto => Decimal.parse(texto),
+        _ => null,
+      };
+
+  @override
+  void guardarPorcentaje(Usuario usuario, Decimal porcentaje) =>
+      _guardar('porcentaje/${usuario.id}', '$porcentaje');
+
+  @override
+  List<OperacionPendiente> cola(String negocioId) => [
+    for (final fila in _base.select(
+      'select * from cola where negocio_id = ? order by orden',
+      [negocioId],
+    ))
+      OperacionPendiente(
+        id: fila['id'] as String,
+        usuario: Usuario.deJson(
+          jsonDecode(fila['usuario'] as String) as Map<String, dynamic>,
+        ),
+        tipo: fila['tipo'] as String,
+        datos: jsonDecode(fila['datos'] as String) as Map<String, dynamic>,
+        fotos: (jsonDecode(fila['fotos'] as String) as List).cast(),
+        rechazo: fila['rechazo'] as String?,
+      ),
+  ];
+
+  @override
+  void encolar(OperacionPendiente operacion, Map<String, Uint8List> fotos) =>
+      _juntos(() {
+        _base.execute(
+          'insert into cola (id, negocio_id, usuario, tipo, datos, fotos) '
+          'values (?, ?, ?, ?, ?, ?) on conflict (id) do nothing',
+          [
+            operacion.id,
+            operacion.usuario.negocioId,
+            jsonEncode(operacion.usuario.aJson()),
+            operacion.tipo,
+            jsonEncode(operacion.datos),
+            jsonEncode(operacion.fotos),
+          ],
+        );
+        for (final MapEntry(key: id, value: datos) in fotos.entries) {
+          _base.execute(
+            'insert into foto_por_subir (id, operacion_id, datos) '
+            'values (?, ?, ?) on conflict (id) do nothing',
+            [id, operacion.id, datos],
+          );
+        }
+      });
+
+  @override
+  void rechazar(String id, String? codigo) =>
+      _base.execute('update cola set rechazo = ? where id = ?', [codigo, id]);
+
+  @override
+  void quitar(String id) => _juntos(() {
+    _base.execute('delete from foto_por_subir where operacion_id = ?', [id]);
+    _base.execute('delete from cola where id = ?', [id]);
+  });
+
+  @override
+  Uint8List? fotoPorSubir(String id) =>
+      _base.select('select datos from foto_por_subir where id = ?', [
+            id,
+          ]).firstOrNull?['datos']
+          as Uint8List?;
+
+  void _juntos(void Function() cambios) {
+    _base.execute('begin');
+    try {
+      cambios();
+      _base.execute('commit');
+    } on Object {
+      _base.execute('rollback');
+      rethrow;
+    }
+  }
 
   @override
   void cerrar() => _base.close();

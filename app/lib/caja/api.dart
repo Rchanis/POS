@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:decimal/decimal.dart';
+
+import 'encargo.dart';
 
 enum Rol { dueno, cajero }
 
@@ -130,6 +134,44 @@ abstract interface class Api {
 
   /// Por nombre.
   Future<List<Producto>> productos(Usuario usuario);
+
+  /// Por nombre.
+  Future<List<Cliente>> clientes(Usuario usuario);
+
+  /// Devuelve otro Cliente si ya tenía ese teléfono y no se dijo [aunqueSeRepita].
+  Future<Cliente> registrarCliente(
+    Usuario usuario,
+    Cliente cliente,
+    bool aunqueSeRepita,
+  );
+
+  /// Del más nuevo al más viejo. Al Cajero le llegan sin costo estimado.
+  Future<List<Encargo>> encargos(Usuario usuario);
+
+  /// Lo nuevo, con conexión: se rechaza si la Función está apagada.
+  Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo);
+
+  /// Solo el Dueño.
+  Future<Encargo> cambiarPrecio(
+    Usuario usuario,
+    String encargoId,
+    String lineaId,
+    Decimal precio,
+  );
+
+  /// Repetir el id no cambia nada.
+  Future<void> subirFoto(Usuario usuario, String id, Uint8List foto);
+  Future<Uint8List> foto(Usuario usuario, String id);
+
+  /// Solo el Dueño.
+  Future<Decimal> porcentajeSugerido(Usuario usuario);
+
+  /// Solo el Dueño.
+  Future<void> cambiarPorcentaje(Usuario usuario, Decimal porcentaje);
+
+  /// Lo que quedó pendiente sin conexión, a nombre de quien lo hizo.
+  /// Devuelve por qué no se aceptó, o nulo.
+  Future<String?> subirOperacion(OperacionPendiente operacion);
 
   /// Solo el Dueño.
   Future<List<EstadoFuncion>> funciones(Usuario usuario);

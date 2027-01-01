@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
+import 'package:pos/caja/encargo.dart';
 
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
 const cajero = Usuario(
@@ -46,6 +49,141 @@ class ApiFalsa implements Api {
   Future<List<Producto>> productos(Usuario usuario) async {
     _conexion();
     return [...catalogo];
+  }
+
+  List<Cliente> registrados = [
+    const Cliente(id: 'c1', nombre: 'Marta Pérez', telefono: '5555-0101'),
+  ];
+
+  /// Como los guarda el servidor, con costo.
+  List<Encargo> anotados = [];
+  Map<String, Uint8List> fotos = {};
+  Decimal porcentaje = Decimal.fromInt(20);
+
+  /// Lo que llegó por la cola: quién y qué id, también lo repetido y lo rechazado.
+  List<(Usuario, String)> subidas = [];
+
+  /// Con qué código se rechaza cada operación de la cola.
+  Map<String, String> rechazosDeCola = {};
+
+  /// Guarda lo que le llega, pero la respuesta se pierde.
+  bool pierdeRespuestas = false;
+
+  /// Lo que se espera antes de contestar la cola.
+  Future<void>? demoraDeCola;
+
+  void _responder() {
+    if (pierdeRespuestas) throw const SinConexion();
+  }
+
+  void _guardarEncargo(String id, Map<String, dynamic> datos) {
+    if (anotados.any((e) => e.id == id)) return;
+    anotados = [
+      Encargo.deJson({...datos, 'id': id}),
+      ...anotados,
+    ];
+  }
+
+  @override
+  Future<List<Cliente>> clientes(Usuario usuario) async {
+    _conexion();
+    return [...registrados];
+  }
+
+  @override
+  Future<Cliente> registrarCliente(
+    Usuario usuario,
+    Cliente cliente,
+    bool aunqueSeRepita,
+  ) async {
+    _conexion();
+    final mismo = registrados
+        .where((c) => c.telefono == cliente.telefono)
+        .firstOrNull;
+    if (mismo != null && !aunqueSeRepita) return mismo;
+    registrados = [...registrados, cliente];
+    return cliente;
+  }
+
+  @override
+  Future<List<Encargo>> encargos(Usuario usuario) async {
+    _conexion();
+    return [for (final e in anotados) e.para(usuario)];
+  }
+
+  @override
+  Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo) async {
+    _conexion();
+    if (!encendidas.contains(Funcion.encargos)) {
+      throw const Rechazo('funcion_apagada');
+    }
+    _guardarEncargo(encargo.id, encargo.datos());
+    _responder();
+    return anotados.firstWhere((e) => e.id == encargo.id).para(usuario);
+  }
+
+  @override
+  Future<Encargo> cambiarPrecio(
+    Usuario usuario,
+    String encargoId,
+    String lineaId,
+    Decimal precio,
+  ) async {
+    _conexion();
+    if (rechazo case final codigo?) throw Rechazo(codigo);
+    final json = anotados.firstWhere((e) => e.id == encargoId).aJson();
+    for (final l in json['lineas'] as List<Map<String, dynamic>>) {
+      if (l['id'] != lineaId) continue;
+      (l['cambios'] as List).add({
+        'usuario': usuario.nombre,
+        'en': '2027-01-09T16:00:00Z',
+        'antes': l['precio'],
+        'despues': '$precio',
+      });
+      l['precio'] = '$precio';
+    }
+    final nuevo = Encargo.deJson(json);
+    anotados = [for (final e in anotados) e.id == encargoId ? nuevo : e];
+    return nuevo.para(usuario);
+  }
+
+  @override
+  Future<void> subirFoto(Usuario usuario, String id, Uint8List foto) async {
+    _conexion();
+    fotos.putIfAbsent(id, () => foto);
+  }
+
+  @override
+  Future<Uint8List> foto(Usuario usuario, String id) async {
+    _conexion();
+    return fotos[id] ?? (throw const Rechazo('foto_desconocida'));
+  }
+
+  @override
+  Future<Decimal> porcentajeSugerido(Usuario usuario) async {
+    _conexion();
+    if (!usuario.esDueno) throw const Rechazo('solo_dueno');
+    return porcentaje;
+  }
+
+  @override
+  Future<void> cambiarPorcentaje(Usuario usuario, Decimal nuevo) async {
+    _conexion();
+    porcentaje = nuevo;
+  }
+
+  @override
+  Future<String?> subirOperacion(OperacionPendiente operacion) async {
+    _conexion();
+    subidas.add((operacion.usuario, operacion.id));
+    await demoraDeCola;
+    if (rechazosDeCola[operacion.id] case final codigo?) return codigo;
+    if (operacion.fotos.any((f) => !fotos.containsKey(f))) {
+      return 'foto_desconocida';
+    }
+    _guardarEncargo(operacion.id, operacion.datos);
+    _responder();
+    return null;
   }
 
   @override

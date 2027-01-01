@@ -16,5 +16,8 @@ public partial interface IRepositorio
 
     /// <summary>Las que el Dueño dejó encendidas, en orden.</summary>
     Task<IReadOnlyList<Funcion>> Funciones(Guid negocioId);
-    Task GuardarFuncion(Guid negocioId, Funcion funcion, bool encendida);
+    /// <summary>
+    /// Falso: no se apagó porque todavía hay algo abierto que la usa. Se revisa junto con guardar, para que nadie lo abra en medio.
+    /// </summary>
+    Task<bool> GuardarFuncion(Guid negocioId, Funcion funcion, bool encendida);
 }

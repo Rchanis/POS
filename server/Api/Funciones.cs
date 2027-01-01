@@ -45,7 +45,7 @@ public class Funciones(IRepositorio repositorio, IEnumerable<IMotivoParaNoApagar
             throw new Rechazo("necesita_compras");
         if (encendidas.Contains(funcion) == encendida) return;
         if (!encendida && await MotivoDe(negocioId, funcion) is not null) throw new Rechazo("no_se_puede_apagar");
-        await repositorio.GuardarFuncion(negocioId, funcion, encendida);
+        if (!await repositorio.GuardarFuncion(negocioId, funcion, encendida)) throw new Rechazo("no_se_puede_apagar");
     }
 
     private async Task<Motivo?> MotivoDe(Guid negocioId, Funcion funcion)

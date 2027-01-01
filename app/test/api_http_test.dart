@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_http.dart';
+import 'package:pos/caja/encargo.dart';
 
 import 'api_falsa.dart';
 
@@ -71,6 +73,99 @@ void main() {
     expect(jsonDecode(pedido.body), {'funcion': 'encargos', 'encendida': true});
     expect(estados.single.motivo!.codigo, 'encargos_abiertos');
     expect(estados.single.motivo!.cantidad, 3);
+  });
+
+  final encargo = Encargo(
+    id: 'e1',
+    clienteId: 'c1',
+    nota: 'Color claro',
+    anotadoEn: DateTime.utc(2027, 1, 9, 15),
+    lineas: [
+      LineaDeEncargo(
+        id: 'l1',
+        descripcion: 'Silla',
+        cantidad: Decimal.parse('2.5'),
+        precio: Decimal.parse('342.50'),
+        enlace: 'https://ejemplo.com',
+      ),
+    ],
+  );
+  const datos = {
+    'clienteId': 'c1',
+    'nota': 'Color claro',
+    'anotadoEn': '2027-01-09T15:00:00.000Z',
+    'lineas': [
+      {
+        'id': 'l1',
+        'productoId': null,
+        'descripcion': 'Silla',
+        'cantidad': '2.5',
+        'precio': '342.5',
+        'costoEstimado': null,
+        'enlace': 'https://ejemplo.com',
+        'fotoId': null,
+      },
+    ],
+  };
+
+  test('anota un Encargo y lee el que responde el servidor', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '{"id":"e1","clienteId":"c1","nota":null,"anotadoEn":"2027-01-09T15:00:00Z",'
+      '"lineas":[{"id":"l1","productoId":null,"descripcion":"Silla","cantidad":"2.500",'
+      '"precio":"350.50","costoEstimado":"285.00","enlace":null,"fotoId":"f1","estado":"tienda",'
+      '"cambios":[{"usuario":"Ana","en":"2027-01-09T16:00:00.123Z","antes":"342.50","despues":"350.50"}]}]}',
+      (p) => pedido = p,
+    );
+
+    final leido = await api.anotarEncargo(cajero, encargo);
+
+    expect(
+      (pedido.method, pedido.url.path),
+      ('PUT', '/negocios/n1/encargos/e1'),
+    );
+    expect(jsonDecode(pedido.body), datos);
+    final linea = leido.lineas.single;
+    expect('${linea.cantidad}', '2.5');
+    expect(linea.estado, EstadoDeLinea.tienda);
+    expect(linea.costoEstimado, Decimal.parse('285'));
+    expect(linea.cambios.single.usuario, 'Ana');
+  });
+
+  test('sube lo pendiente por la cola, a nombre de quien lo hizo', () async {
+    late http.Request pedido;
+    final api = conRespuesta(
+      200,
+      '[{"id":"e1","rechazo":"cliente_desconocido"}]',
+      (p) => pedido = p,
+    );
+
+    final rechazo = await api.subirOperacion(
+      OperacionPendiente(
+        id: 'e1',
+        usuario: cajero,
+        tipo: 'encargo',
+        datos: encargo.datos(),
+      ),
+    );
+
+    expect(rechazo, 'cliente_desconocido');
+    expect((pedido.method, pedido.url.path), ('POST', '/negocios/n1/cola'));
+    expect(pedido.headers['X-Usuario'], 'u2');
+    expect(jsonDecode(pedido.body), [
+      {'id': 'e1', 'tipo': 'encargo', 'datos': datos},
+    ]);
+  });
+
+  test('una foto sube tal cual', () async {
+    late http.Request pedido;
+    final api = conRespuesta(200, '{"id":"f1"}', (p) => pedido = p);
+
+    await api.subirFoto(cajero, 'f1', Uint8List.fromList([0xff, 0xd8]));
+
+    expect((pedido.method, pedido.url.path), ('PUT', '/negocios/n1/fotos/f1'));
+    expect(pedido.bodyBytes, [0xff, 0xd8]);
   });
 
   test('un rechazo trae su código', () {
