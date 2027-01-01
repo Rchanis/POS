@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 
 enum MetodoDePago { efectivo, tarjeta, transferencia }
 
@@ -129,6 +130,7 @@ class Turno {
     required this.abiertoEn,
     required this.fondoInicial,
     this.anticipos = const [],
+    this.salidas = const [],
     this.corte,
   });
 
@@ -140,6 +142,11 @@ class Turno {
     anticipos: [
       for (final a in json['anticipos'] as List)
         Anticipo.deJson(a as Map<String, dynamic>),
+    ],
+    salidas: [
+      // Falta en lo que guardó una versión anterior de la app.
+      for (final s in json['salidas'] as List? ?? const [])
+        Salida.deJson(s as Map<String, dynamic>),
     ],
     corte: switch (json['corte']) {
       final Map<String, dynamic> corte => CorteDeCaja.deJson(corte),
@@ -155,6 +162,9 @@ class Turno {
   /// Todos los que recibió esta Caja en él, ya subidos o no.
   final List<Anticipo> anticipos;
 
+  /// Las Salidas de efectivo de esta Caja en él, ya subidas o no.
+  final List<Salida> salidas;
+
   /// Nulo: sigue abierto.
   final CorteDeCaja? corte;
 
@@ -164,15 +174,23 @@ class Turno {
     return (suyos.length, suyos.fold(Decimal.zero, (s, a) => s + a.monto));
   }
 
-  /// El efectivo que debe haber en la gaveta. No se muestra antes de guardar el conteo.
-  Decimal get esperado => fondoInicial + recibido(MetodoDePago.efectivo).$2;
+  Decimal get sacado => DineroDelViaje(salidas: salidas).efectivo;
 
-  Turno con({List<Anticipo>? anticipos, CorteDeCaja? corte}) => Turno(
+  /// El efectivo que debe haber en la gaveta. No se muestra antes de guardar el conteo.
+  Decimal get esperado =>
+      fondoInicial + recibido(MetodoDePago.efectivo).$2 - sacado;
+
+  Turno con({
+    List<Anticipo>? anticipos,
+    List<Salida>? salidas,
+    CorteDeCaja? corte,
+  }) => Turno(
     id: id,
     usuario: usuario,
     abiertoEn: abiertoEn,
     fondoInicial: fondoInicial,
     anticipos: anticipos ?? this.anticipos,
+    salidas: salidas ?? this.salidas,
     corte: corte ?? this.corte,
   );
 
@@ -182,6 +200,7 @@ class Turno {
     'abiertoEn': abiertoEn.toUtc().toIso8601String(),
     'fondoInicial': '$fondoInicial',
     'anticipos': [for (final a in anticipos) a.aJson()],
+    'salidas': [for (final s in salidas) s.aJson()],
     'corte': corte?.aJson(),
   };
 }

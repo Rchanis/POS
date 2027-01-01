@@ -22,10 +22,10 @@ public record ViajeAnterior(Guid Id, DateOnly LlegoEl, IReadOnlyList<CosaRecibid
 /// <summary>Sin ViajeId: todavía no se veía ninguno.</summary>
 public record DatosDeSalida(Guid TurnoId, decimal Monto, DateTimeOffset En, Guid? ViajeId = null);
 
-/// <summary>Lo que manda la app, igual por la ruta y por la cola.</summary>
+/// <summary>Solo por la cola, como la Salida: también se anota sin conexión.</summary>
 public record DatosDeGasto(string? Motivo, decimal Monto, DateTimeOffset En, Guid? ViajeId = null);
 
-/// <summary>Reglas del dinero del Viaje. Las revisa aquí, porque la cola no pasa por .SoloDueno().</summary>
+/// <summary>Reglas del dinero del Viaje. El rol se revisa aquí, porque la cola no pasa por .SoloDueno().</summary>
 public class DineroDeViajes(Sesion sesion, IRepositorio repositorio)
 {
     /// <summary>
@@ -97,26 +97,9 @@ public static class RutasDeDineroDelViaje
             {
                 v.Id,
                 v.LlegoEl,
-                Cosas = v.Cosas.Select(c => new
-                {
-                    c.Cosa.EncargoId,
-                    c.Cosa.LineaId,
-                    c.Cosa.ProductoId,
-                    c.Nombre,
-                    c.ParaLaTienda,
-                    c.Cantidad,
-                    c.Costo,
-                    c.PrecioDeVenta,
-                    c.PrecioAnterior,
-                    c.Referencia,
-                }),
+                Cosas = v.Cosas.Select(c => new { c.Nombre, c.ParaLaTienda, c.Cantidad, c.Costo, c.PrecioDeVenta }),
                 Dinero = Ver(v.Dinero),
             })).SoloDueno().Requiere(Funcion.Compras);
-        negocio.MapPut("/gastos/{id:guid}", async (Guid id, DatosDeGasto datos, DineroDeViajes dinero) =>
-        {
-            await dinero.AnotarGasto(id, datos);
-            return new { id };
-        }).SoloDueno().Requiere(Funcion.Compras);
         negocio.MapDelete("/gastos/{id:guid}", async (Guid id, DineroDeViajes dinero) =>
         {
             await dinero.QuitarGasto(id);

@@ -42,6 +42,12 @@ class Revision {
     null => null,
   };
 
+  /// Por toda la Cantidad, al centavo. Nulo si falta escribirlo.
+  Decimal? get totalPagado => switch (pagado) {
+    final pagado? => _total(pagado),
+    null => null,
+  };
+
   /// Nulo si falta lo pagado o el [porcentaje].
   Decimal? sugerido(Decimal? porcentaje) => switch ((pagado, porcentaje)) {
     (final pagado?, final porcentaje?) => precioSugerido(pagado, porcentaje),

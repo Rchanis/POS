@@ -6,6 +6,7 @@ import 'anticipo.dart';
 import 'api_inventario.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
 import 'viaje.dart';
@@ -152,7 +153,12 @@ class EstadoFuncion {
 /// La API propia (ADR 0002), lo único con lo que habla la app.
 /// Todo puede lanzar [SinConexion] o [Rechazo].
 abstract interface class Api
-    implements ApiInventario, ApiDeLista, ApiDeViaje, ApiDeCodigos {
+    implements
+        ApiInventario,
+        ApiDeLista,
+        ApiDeViaje,
+        ApiDeDinero,
+        ApiDeCodigos {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

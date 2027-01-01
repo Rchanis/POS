@@ -3,6 +3,7 @@ import 'package:decimal/decimal.dart';
 import 'api.dart';
 import 'api_inventario.dart';
 import 'codigos_del_proveedor.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'inventario.dart';
 import 'revision_de_precios.dart';
@@ -187,6 +188,7 @@ class DatosDeLista {
     this.existencias = const {},
     this.minimos = const {},
     this.codigos = const {},
+    this.dinero = const DineroDelViaje(),
   });
 
   factory DatosDeLista.deJson(Map<String, dynamic> json) => DatosDeLista(
@@ -206,6 +208,9 @@ class DatosDeLista {
           in (json['codigos'] as Map<String, dynamic>? ?? const {}).entries)
         key: _lista(value, CodigoEnProveedor.deJson),
     },
+    dinero:
+        _objeto(json['dinero'], DineroDelViaje.deJson) ??
+        const DineroDelViaje(),
   );
 
   /// Solo lo que alguien cambió en el Viaje abierto.
@@ -223,6 +228,9 @@ class DatosDeLista {
 
   /// Por id de Producto. Se leen con CodigosDeCaja, que sabe quién los ve.
   final Map<String, List<CodigoEnProveedor>> codigos;
+
+  /// El del Viaje abierto. Se lee con DineroDeCaja, que agrega lo que falta por subir.
+  final DineroDelViaje dinero;
 
   DatosDeLista conLinea(LineaDelViaje linea) =>
       _con(lineas: {...lineas, linea.cosa: linea});
@@ -244,10 +252,13 @@ class DatosDeLista {
     },
   );
 
+  DatosDeLista conDinero(DineroDelViaje dinero) => _con(dinero: dinero);
+
   DatosDeLista _con({
     Map<Cosa, LineaDelViaje>? lineas,
     Map<String, Decimal>? minimos,
     Map<String, List<CodigoEnProveedor>>? codigos,
+    DineroDelViaje? dinero,
   }) => DatosDeLista(
     viajeId: viajeId,
     lineas: lineas ?? this.lineas,
@@ -255,6 +266,7 @@ class DatosDeLista {
     existencias: existencias,
     minimos: minimos ?? this.minimos,
     codigos: codigos ?? this.codigos,
+    dinero: dinero ?? this.dinero,
   );
 
   Map<String, dynamic> aJson() => {
@@ -267,6 +279,7 @@ class DatosDeLista {
     'codigos': codigos.map(
       (id, suyos) => MapEntry(id, [for (final c in suyos) c.aJson()]),
     ),
+    'dinero': dinero.aJson(),
   };
 }
 

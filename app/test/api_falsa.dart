@@ -8,6 +8,7 @@ import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
 
 import 'api_codigos_falsa.dart';
+import 'api_dinero_falsa.dart';
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
 import 'api_viaje_falsa.dart';
@@ -22,7 +23,12 @@ const cajero = Usuario(
 
 /// La API en memoria. Con [conectada] en falso, todo falla como sin internet.
 class ApiFalsa
-    with ApiInventarioFalsa, ApiDeCodigosFalsa, ApiDeListaFalsa, ApiDeViajeFalsa
+    with
+        ApiInventarioFalsa,
+        ApiDeCodigosFalsa,
+        ApiDeListaFalsa,
+        ApiDeDineroFalsa,
+        ApiDeViajeFalsa
     implements Api {
   @override
   bool conectada = true;
@@ -260,6 +266,7 @@ class ApiFalsa
         'turno' => _abrirTurno(operacion),
         'corte' => _cortar(operacion),
         'anticipo' => _guardarAnticipo(operacion),
+        'salida_de_efectivo' || 'gasto' => guardarDinero(operacion),
         _ => null,
       };
       if (rechazo != null) return rechazo;
@@ -282,6 +289,7 @@ class ApiFalsa
   Map<String, String> cajas = {};
 
   /// Por id: lo que se mandó al abrirlo y al cortarlo.
+  @override
   Map<String, Map<String, dynamic>> turnos = {};
 
   /// Lo que se espera antes de contestar la ruta de recibir un Anticipo.

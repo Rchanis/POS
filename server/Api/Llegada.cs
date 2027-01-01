@@ -64,7 +64,8 @@ public record PorLlegar(Guid? ViajeId, IReadOnlyList<CosaPorLlegar> Cosas)
 /// para el Cajero. ParaLaTienda: entró a Existencias, también si era de un Encargo cancelado.
 /// </summary>
 public record CosaRecibida(
-    Cosa Cosa, string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta, decimal? PrecioAnterior, Referencia? Referencia);
+    Cosa Cosa, string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta,
+    decimal? PrecioAnterior, Referencia? Referencia);
 
 /// <summary>Lo que hay que guardar al llegar un Viaje. La Entrada lleva el id del Viaje: uno no puede hacer dos.</summary>
 public record Llegada(

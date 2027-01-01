@@ -15,9 +15,7 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
     private record SalidaLeida(Guid Id, decimal Monto, DateTime En);
     private record GastoLeido(Guid Id, string Motivo, decimal Monto, DateTime En);
     private record ViajeLeido(Guid Id, string LlegoEl, CosaLeida[] Cosas, DineroLeido Dinero);
-    private record CosaLeida(
-        Guid? EncargoId, Guid? LineaId, Guid? ProductoId, string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo,
-        decimal? PrecioDeVenta, decimal? PrecioAnterior, string? Referencia);
+    private record CosaLeida(string Nombre, bool ParaLaTienda, decimal Cantidad, decimal? Costo, decimal PrecioDeVenta);
     private record EnCamino(Guid? ViajeId, string Visto);
     private record Hay(Guid ProductoId, decimal Cantidad, decimal? Costo);
     private record RespuestaDeCola(Guid Id, string? Rechazo);
@@ -33,7 +31,7 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
             Assert.Null(await Cola(t.Dueno, salida, "salida_de_efectivo", t.Salida("500.25")));
             Assert.Null(await Cola(t.Dueno, gasolina, "gasto", Gasto("150")));
         }
-        await Bien(await t.Dueno.PutAsJsonAsync($"gastos/{comida}", Gasto("60.5", " Comida ")));
+        Assert.Null(await Cola(t.Dueno, comida, "gasto", Gasto("60.5", " Comida ")));
         var antes = await Leer<ListaLeida>(t.Dueno, "lista-de-compras");
         Assert.Equal([new(salida, 500.25m, Ayer)], antes.Dinero.Salidas);
         Assert.Equal([new(gasolina, "Gasolina", 150m, Ayer), new(comida, "Comida", 60.5m, Ayer)],
@@ -44,12 +42,12 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
         await Llego(t);
         // Ya cerrado: un gasto que faltaba anotar y otro que no era.
         await Bien(await t.Dueno.DeleteAsync($"gastos/{comida}"));
-        await Bien(await t.Dueno.PutAsJsonAsync($"gastos/{Guid.NewGuid()}", Gasto("25", "Parqueo", antes.ViajeId)));
+        Assert.Null(await Cola(t.Dueno, Guid.NewGuid(), "gasto", Gasto("25", "Parqueo", antes.ViajeId)));
         Assert.Null(await Cola(t.Dueno, Guid.NewGuid(), "salida_de_efectivo", t.Salida("20", antes.ViajeId)));
 
         var viaje = Assert.Single(await Leer<ViajeLeido[]>(t.Dueno, "viajes"));
         Assert.Equal((antes.ViajeId, "2026-12-31"), (viaje.Id, viaje.LlegoEl));
-        Assert.Equal([new(null, null, t.Arroz, "Arroz 10 lb", true, 6m, 48m, 58m, null, null)], viaje.Cosas);
+        Assert.Equal([new("Arroz 10 lb", true, 6m, 48m, 58m)], viaje.Cosas);
         Assert.Equal([20m, 500.25m], viaje.Dinero.Salidas.Select(s => s.Monto).Order());
         Assert.Equal([("Gasolina", 150m), ("Parqueo", 25m)],
             viaje.Dinero.Gastos.Select(g => (g.Motivo, g.Monto)).Order());
@@ -88,7 +86,6 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
         foreach (var respuesta in new[]
                  {
                      await t.Dueno.GetAsync("viajes"), await t.Dueno.DeleteAsync($"gastos/{gasto}"),
-                     await t.Dueno.PutAsJsonAsync($"gastos/{Guid.NewGuid()}", Gasto("1")),
                  })
             await Rechazada("funcion_apagada", respuesta);
 
@@ -104,12 +101,11 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
     {
         var t = await Nuevo();
         var gasto = Guid.NewGuid();
-        await Bien(await t.Dueno.PutAsJsonAsync($"gastos/{gasto}", Gasto("150")));
+        Assert.Null(await Cola(t.Dueno, gasto, "gasto", Gasto("150")));
 
         foreach (var respuesta in new[]
                  {
                      await t.Cajero.GetAsync("viajes"), await t.Cajero.DeleteAsync($"gastos/{gasto}"),
-                     await t.Cajero.PutAsJsonAsync($"gastos/{Guid.NewGuid()}", Gasto("1")),
                  })
             await Rechazada("solo_dueno", respuesta, HttpStatusCode.Forbidden);
         Assert.Equal("solo_dueno", await Cola(t.Cajero, Guid.NewGuid(), "gasto", Gasto("1")));
@@ -125,14 +121,13 @@ public abstract class DineroDelViajePruebas(IAlmacen almacen) : IDisposable
     {
         var (t, otro) = (await Nuevo(), await Nuevo());
         var gasto = Guid.NewGuid();
-        await Bien(await t.Dueno.PutAsJsonAsync($"gastos/{gasto}", Gasto("150")));
+        Assert.Null(await Cola(t.Dueno, gasto, "gasto", Gasto("150")));
         var viaje = (await Leer<ListaLeida>(t.Dueno, "lista-de-compras")).ViajeId;
 
         foreach (var malo in new[] { "0", "-5", "1.005", "1000000000" })
         {
             Assert.Equal("datos_invalidos", await Cola(t.Dueno, Guid.NewGuid(), "salida_de_efectivo", t.Salida(malo)));
-            await Rechazada("datos_invalidos",
-                await t.Dueno.PutAsJsonAsync($"gastos/{Guid.NewGuid()}", Gasto(malo)), HttpStatusCode.BadRequest);
+            Assert.Equal("datos_invalidos", await Cola(t.Dueno, Guid.NewGuid(), "gasto", Gasto(malo)));
         }
         foreach (var motivo in new[] { null, " ", new string('a', 101) })
             Assert.Equal("datos_invalidos", await Cola(t.Dueno, Guid.NewGuid(), "gasto", Gasto("1", motivo)));

@@ -11,12 +11,18 @@ import 'api.dart';
 import 'api_inventario_http.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'lista_de_compras.dart';
 import 'viaje.dart';
 
 class ApiHttp
-    with ApiInventarioHttp, ApiDeListaHttp, ApiDeViajeHttp, ApiDeCodigosHttp
+    with
+        ApiInventarioHttp,
+        ApiDeListaHttp,
+        ApiDeViajeHttp,
+        ApiDeDineroHttp,
+        ApiDeCodigosHttp
     implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();

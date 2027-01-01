@@ -6,6 +6,7 @@ import 'base_local.dart';
 import 'caja.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
+import 'dinero_del_viaje.dart';
 import 'encargo.dart';
 import 'id.dart';
 import 'lista_de_compras.dart';
@@ -23,6 +24,7 @@ typedef CambioQueNoSubio = ({
 class ComprasDeCaja {
   ComprasDeCaja(this._caja, this._api, this._base, this._avisar) {
     _caja.cola.alSubir[_tipo] = _subido;
+    dinero = DineroDeCaja(_caja, _api, _base, _avisar);
   }
 
   static const _tipo = 'lista_de_compras';
@@ -33,6 +35,9 @@ class ComprasDeCaja {
 
   /// Algo cambió aquí: lo que venga bajando ya es viejo.
   final void Function() _avisar;
+
+  /// El efectivo, los gastos y lo que se espera ganar.
+  late final DineroDeCaja dinero;
 
   DatosDeLista? _datos;
 
@@ -69,9 +74,10 @@ class ComprasDeCaja {
     }
   }
 
-  void poner(DatosDeLista datos) => _guardar(_usuario, datos);
+  void poner(DatosDeLista datos) => guardar(_usuario, datos);
 
-  void _guardar(Usuario usuario, DatosDeLista datos) {
+  /// En la copia de ese Dueño y, si es quien está, también a la vista.
+  void guardar(Usuario usuario, DatosDeLista datos) {
     _base.guardarListaDeCompras(usuario, datos);
     if (_caja.usuario == usuario) _datos = datos;
   }
@@ -431,7 +437,7 @@ class ComprasDeCaja {
     for (final u in {usuario, ?_caja.usuario}) {
       if (!u.esDueno || u.negocioId != usuario.negocioId) continue;
       if (_base.listaDeCompras(u) case final guardados?) {
-        _guardar(u, guardados.conLinea(linea));
+        guardar(u, guardados.conLinea(linea));
       }
     }
   }
@@ -515,7 +521,7 @@ class ComprasDeCaja {
     final usuario = _usuario;
     await _api.ponerMinimo(usuario, productoId, minimo);
     if (_base.listaDeCompras(usuario) case final guardados?) {
-      _guardar(usuario, guardados.conMinimo(productoId, minimo));
+      guardar(usuario, guardados.conMinimo(productoId, minimo));
     }
     _avisar();
   }
@@ -529,7 +535,7 @@ class ComprasDeCaja {
     final usuario = _usuario;
     await _api.ponerCodigoDeProducto(usuario, productoId, proveedorId, codigo);
     if (_base.listaDeCompras(usuario) case final guardados?) {
-      _guardar(
+      guardar(
         usuario,
         guardados.conCodigoDeProducto(productoId, proveedorId, codigo),
       );

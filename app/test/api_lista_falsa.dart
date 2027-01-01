@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_inventario.dart';
 import 'package:pos/caja/codigos_del_proveedor.dart';
+import 'package:pos/caja/dinero_del_viaje.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/inventario.dart';
 import 'package:pos/caja/lista_de_compras.dart';
@@ -17,6 +18,7 @@ mixin ApiDeListaFalsa implements ApiDeLista {
   List<Existencias> get loQueHay;
   bool get conCodigos;
   Map<String, List<CodigoEnProveedor>> get codigos;
+  DineroDelViaje dineroDe(String? viajeId);
 
   Map<String, Decimal> minimos = {};
 
@@ -94,6 +96,7 @@ mixin ApiDeListaFalsa implements ApiDeLista {
       existencias: {for (final e in loQueHay) e.productoId: e.cantidad},
       minimos: {...minimos},
       codigos: conCodigos ? codigos : const {},
+      dinero: dineroDe(viajeId),
     );
   }
 
