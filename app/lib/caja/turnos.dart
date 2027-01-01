@@ -109,6 +109,7 @@ class TurnosDeCaja {
     }
     if (foto != null) revisarFoto(foto);
 
+    final porLaCola = _caja.encargos.conAlgoPorSubir(encargoId);
     final fotos = {nuevoId(): ?foto};
     late Anticipo anticipo;
     final op = guardar((caja) {
@@ -149,13 +150,16 @@ class TurnosDeCaja {
     await _caja.cola.hacer(
       op,
       fotos: fotos,
-      ruta: () async {
-        final encargo = await _api.recibirAnticipo(op);
-        // El servidor sabe de lo que otra Caja recibió: el documento lleva su total y lo dejado.
-        anticipo = encargo.anticipos.firstWhere((a) => a.id == op.id);
-        _caja.encargos.recordar(usuario, encargo);
-        _caja.encargos.recordarAnticipo(op);
-      },
+      // Con algo de este Encargo sin subir, el servidor haría otra cuenta: este sube detrás.
+      ruta: porLaCola
+          ? null
+          : () async {
+              final encargo = await _api.recibirAnticipo(op);
+              // El servidor sabe de lo que otra Caja recibió: el documento lleva su total y lo dejado.
+              anticipo = encargo.anticipos.firstWhere((a) => a.id == op.id);
+              _caja.encargos.recordar(usuario, encargo);
+              _caja.encargos.recordarAnticipo(op);
+            },
       // Con un número repetido no: se volvería a dar el mismo. Queda a la vista entre lo que no subió.
       deshacer: (codigo) =>
           codigo != 'numero_repetido' &&

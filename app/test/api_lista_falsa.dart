@@ -19,8 +19,14 @@ mixin ApiDeListaFalsa implements ApiDeLista {
   Map<String, List<CodigoEnProveedor>> get codigos;
 
   Map<String, Decimal> minimos = {};
+
+  /// El abierto.
+  String? viajeId;
   final delViaje = <Cosa, LineaDelViaje>{};
   final _aplicados = <String>{};
+
+  /// Lo comprado en los Viajes cerrados.
+  final yaEntraron = <Cosa>{};
 
   /// Los cambios que llegaron por la ruta, en orden.
   final porLaRuta = <CambioDeLista>[];
@@ -33,7 +39,15 @@ mixin ApiDeListaFalsa implements ApiDeLista {
 
   /// Como el servidor: nulo si se aceptó.
   String? aplicarALaLista(String id, CambioDeLista cambio) {
-    if (!_aplicados.add(id)) return null;
+    if (_aplicados.contains(id)) return null;
+    if (cambio.viajeId != null && cambio.viajeId != viajeId) {
+      if (yaEntraron.contains(cambio.cosa)) return 'ya_entro';
+      if (cambio.marca?.estado == EstadoEnLista.comprado) {
+        return 'viaje_cerrado';
+      }
+    }
+    viajeId ??= 'v1';
+    _aplicados.add(id);
     final antes = delViaje[cambio.cosa] ?? LineaDelViaje(cambio.cosa);
     if (cambio.marca case final marca?
         when antes.marcaEn?.isAfter(cambio.en) ?? false) {
@@ -74,6 +88,7 @@ mixin ApiDeListaFalsa implements ApiDeLista {
     pedidosDeLista.add(usuario);
     _revisar(usuario);
     return DatosDeLista(
+      viajeId: viajeId,
       lineas: {...delViaje},
       proveedores: DatosDeCompras(susProveedores, deProductos),
       existencias: {for (final e in loQueHay) e.productoId: e.cantidad},

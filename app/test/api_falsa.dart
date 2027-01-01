@@ -11,6 +11,7 @@ import 'api_codigos_falsa.dart';
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
 import 'api_ventas_falsa.dart';
+import 'api_viaje_falsa.dart';
 
 const dueno = Usuario(negocioId: 'n1', id: 'u1', nombre: 'Ana', rol: Rol.dueno);
 const cajero = Usuario(
@@ -26,6 +27,7 @@ class ApiFalsa
         ApiInventarioFalsa,
         ApiDeCodigosFalsa,
         ApiDeListaFalsa,
+        ApiDeViajeFalsa,
         ApiDeVentasFalsa
     implements Api {
   @override
@@ -33,6 +35,7 @@ class ApiFalsa
   @override
   Set<Funcion> encendidas = {};
   Map<Funcion, Motivo> motivos = {};
+  @override
   List<Producto> catalogo = [
     Producto(id: 'p1', nombre: 'Arroz 10 lb', precio: Decimal.parse('58.50')),
   ];

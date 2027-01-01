@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:decimal/decimal.dart';
@@ -470,6 +471,54 @@ void main() {
       },
     );
 
+    test(
+      'lo que sube al reabrir la app no se olvida si se va la red',
+      () async {
+        final carpeta = Directory.systemTemp.createTempSync('pos');
+        addTearDown(() => carpeta.deleteSync(recursive: true));
+        final ruta = '${carpeta.path}/caja.db';
+        base.cerrar();
+        base = BaseLocalSqlite.enArchivo(ruta);
+        caja = Caja(api: api, base: base);
+        await lista(['500']);
+        api.conectada = false;
+        await entregar([0], [efectivo('500')]);
+        base.cerrar();
+
+        base = BaseLocalSqlite.enArchivo(ruta);
+        caja = Caja(api: api, base: base);
+        api.conectada = true;
+        await caja.entrar(cajero);
+        await pumpEventQueue();
+        expect(base.cola('n1'), isEmpty);
+        api.conectada = false;
+        caja.salir();
+        await caja.entrar(dueno);
+
+        expect(leido().abierto, isFalse);
+        expect(leido().ventas.single.total, d('500'));
+      },
+    );
+
+    test('con una entrega sin subir, el Anticipo va detrás y dice bien lo que falta', () async {
+      await lista(['500', '300']);
+      api.conectada = false;
+      final venta = await entregar([0], [efectivo('500')]);
+      api
+        ..conectada = true
+        ..fallas = {venta.id};
+      await caja.sincronizar();
+
+      final recibido = await caja.turnos.recibir(
+        'e1',
+        monto: d('100'),
+        metodo: MetodoDePago.efectivo,
+      );
+
+      expect((recibido.total, recibido.dejado), (d('300'), d('100')));
+      expect(leido().falta, d('200'));
+    });
+
     test('lo entregado se ve con el otro Usuario de la Caja', () async {
       await lista(['500']);
       await entregar([0], [efectivo('500')]);
@@ -616,6 +665,26 @@ void main() {
       expect((cliente().puedeFiar, cliente().limite), (true, d('300')));
       expect(caja.configuracion!.limiteBloquea, isTrue);
       expect(caja.configuracion!.funciones, {Funcion.encargos});
+    });
+
+    test('cumple los ejemplos del Límite', () {
+      final ejemplos =
+          jsonDecode(File('../ejemplos/fiado.json').readAsStringSync()) as Map;
+      for (final e in (ejemplos['limites'] as List).cast<Map>()) {
+        final limite = e['limite'] as String?;
+        final cliente = Cliente(
+          id: 'c',
+          nombre: 'x',
+          telefono: '5',
+          limite: limite == null ? null : d(limite),
+          saldo: d(e['saldo'] as String),
+        );
+        expect(
+          cliente.pasaDelLimite(d(e['fiar'] as String)),
+          e['pasa'],
+          reason: '$e',
+        );
+      }
     });
 
     test('al bloquear se frena solo lo que pasa del Límite', () async {

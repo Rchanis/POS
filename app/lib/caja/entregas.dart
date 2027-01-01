@@ -15,11 +15,7 @@ enum AvisoDeFiado { ninguno, avisa, bloqueado }
 /// La parte de la [Caja] que entrega y cobra Encargos, devuelve lo que sobra y fía.
 /// El número, el Turno y la cola van en una sola transacción de `caja.turnos`.
 class EntregasDeCaja {
-  EntregasDeCaja(this._caja, this._api, this._avisar) {
-    _caja.cola.alSubir['venta'] = _caja.encargos.recordarVenta;
-    _caja.cola.alSubir['devolucion_de_anticipo'] =
-        _caja.encargos.recordarDevolucion;
-  }
+  EntregasDeCaja(this._caja, this._api, this._avisar);
 
   final Caja _caja;
   final Api _api;
@@ -57,7 +53,7 @@ class EntregasDeCaja {
       }
     }
 
-    final porLaCola = _hayPorSubir(encargoId);
+    final porLaCola = _caja.encargos.conAlgoPorSubir(encargoId);
     late Venta venta;
     late String turnoId;
     final op = _caja.turnos.guardar((caja) {
@@ -159,7 +155,7 @@ class EntregasDeCaja {
     final usuario = _caja.usuario!;
     final sobra = _elEncargo(encargoId).sobra;
     if (sobra == Decimal.zero) throw const Rechazo('devolucion_de_mas');
-    final porLaCola = _hayPorSubir(encargoId);
+    final porLaCola = _caja.encargos.conAlgoPorSubir(encargoId);
     late String turnoId;
     final op = _caja.turnos.guardar((caja) {
       final turno = _caja.turnos.abiertoEn(caja);
@@ -205,10 +201,7 @@ class EntregasDeCaja {
 
   /// Contra el Saldo que conoce la Caja. Sin conexión el Límite solo avisa.
   AvisoDeFiado revisarFiado(Cliente cliente, Decimal monto) {
-    final limite = cliente.limite;
-    if (limite == null || cliente.saldo + monto <= limite) {
-      return AvisoDeFiado.ninguno;
-    }
+    if (!cliente.pasaDelLimite(monto)) return AvisoDeFiado.ninguno;
     return _caja.configuracion!.limiteBloquea && !_caja.sinConexion
         ? AvisoDeFiado.bloqueado
         : AvisoDeFiado.avisa;
@@ -217,7 +210,7 @@ class EntregasDeCaja {
   /// Los Clientes que deben más de su Límite: se avisó y se siguió, o pasó sin conexión.
   List<Cliente> get sobreSuLimite => [
     for (final c in _caja.encargos.clientes)
-      if (c.limite case final limite? when c.saldo > limite) c,
+      if (c.pasaDelLimite(Decimal.zero)) c,
   ];
 
   /// Solo el Dueño. Pide conexión.
@@ -302,9 +295,4 @@ class EntregasDeCaja {
       devueltoEn: DateTime.now(),
     );
   }
-
-  bool _hayPorSubir(String encargoId) => [
-    for (final tipo in const ['anticipo', 'venta', 'devolucion_de_anticipo'])
-      ..._caja.cola.de(tipo),
-  ].any((op) => op.datos['encargoId'] == encargoId);
 }

@@ -13,7 +13,7 @@ public partial class RepositorioPostgres
         decimal Fiado, decimal? SaldoNuevo, string Usuario);
 
     private record FilaDeLineaVendida(
-        Guid VentaId, Guid LineaId, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio, decimal? Costo,
+        Guid VentaId, Guid LineaId, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio,
         bool Repetida);
 
     private record FilaDePago(
@@ -56,9 +56,8 @@ public partial class RepositorioPostgres
         await conexion.ExecuteAsync(
             """
             insert into venta_linea (negocio_id, venta_id, encargo_id, linea_id, orden, producto_id, descripcion, cantidad,
-              precio, costo, repetida)
-            values (@NegocioId, @VentaId, @EncargoId, @Id, @orden, @ProductoId, @Descripcion, @Cantidad, @Precio, @Costo,
-              @Repetida)
+              precio, repetida)
+            values (@NegocioId, @VentaId, @EncargoId, @Id, @orden, @ProductoId, @Descripcion, @Cantidad, @Precio, @Repetida)
             """,
             venta.Lineas.Select((l, orden) => new
             {
@@ -71,7 +70,6 @@ public partial class RepositorioPostgres
                 l.Descripcion,
                 l.Cantidad,
                 l.Precio,
-                l.Costo,
                 l.Repetida,
             }), transaccion);
         await conexion.ExecuteAsync(
@@ -188,7 +186,7 @@ public partial class RepositorioPostgres
         var cuales = new { negocioId, encargoId };
         var lineas = (await conexion.QueryAsync<FilaDeLineaVendida>(
             """
-            select venta_id, linea_id, producto_id, descripcion, cantidad, precio, costo, repetida from venta_linea
+            select venta_id, linea_id, producto_id, descripcion, cantidad, precio, repetida from venta_linea
             where negocio_id = @negocioId and (@encargoId::uuid is null or encargo_id = @encargoId) order by orden
             """, cuales, transaccion)).ToLookup(l => l.VentaId);
         var pagos = (await conexion.QueryAsync<FilaDePago>(
@@ -215,7 +213,6 @@ public partial class RepositorioPostgres
                         ProductoId = l.ProductoId,
                         Descripcion = l.Descripcion,
                         Cantidad = l.Cantidad,
-                        Costo = l.Costo,
                         Repetida = l.Repetida,
                     }),
                 ],

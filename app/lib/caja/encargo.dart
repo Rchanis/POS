@@ -87,6 +87,10 @@ class Cliente {
   /// Cuándo dijo el servidor ese Saldo.
   final DateTime? saldoEn;
 
+  /// Si fiarle [monto] lo deja debiendo más de su Límite.
+  bool pasaDelLimite(Decimal monto) =>
+      limite != null && saldo + monto > limite!;
+
   Cliente conSaldo(Decimal saldo) => Cliente(
     id: id,
     nombre: nombre,
@@ -165,6 +169,7 @@ class LineaDeEncargo {
     required this.precio,
     this.productoId,
     this.costoEstimado,
+    this.costo,
     this.enlace,
     this.fotoId,
     this.estado = EstadoDeLinea.pendiente,
@@ -179,6 +184,10 @@ class LineaDeEncargo {
     cantidad: Decimal.parse(json['cantidad'] as String),
     precio: Decimal.parse(json['precio'] as String),
     costoEstimado: switch (json['costoEstimado']) {
+      final String costo => Decimal.parse(costo),
+      _ => null,
+    },
+    costo: switch (json['costo']) {
       final String costo => Decimal.parse(costo),
       _ => null,
     },
@@ -207,6 +216,9 @@ class LineaDeEncargo {
 
   /// Por unidad. Solo lo ve el Dueño.
   final Decimal? costoEstimado;
+
+  /// Lo que costó cada uno de verdad, cuando ya llegó y se sabe. Solo lo ve el Dueño.
+  final Decimal? costo;
   final String? enlace;
   final String? fotoId;
   final EstadoDeLinea estado;
@@ -245,6 +257,7 @@ class LineaDeEncargo {
   Map<String, dynamic> aJson() => {
     ...datos(),
     'estado': estado.name,
+    'costo': costo?.toString(),
     'cambios': [for (final c in cambios) c.aJson()],
   };
 }
@@ -433,17 +446,18 @@ class Encargo {
       ? this
       : conMovimientos(devueltos: [...devueltos, devuelto]);
 
-  /// Como lo ve [usuario]: el Cajero, sin costo estimado ni códigos; el Dueño, sin códigos si la Función está apagada.
+  /// Como lo ve [usuario]: el Cajero, sin costos ni códigos; el Dueño, sin códigos si la Función está apagada.
   Encargo para(Usuario usuario, {bool conCodigos = true}) => conLineas([
     for (final l in lineas)
       if (usuario.esDueno)
         conCodigos || l.codigos.isEmpty ? l : l.conCodigos(const [])
-      else if (l.costoEstimado == null && l.codigos.isEmpty)
+      else if (l.costoEstimado == null && l.costo == null && l.codigos.isEmpty)
         l
       else
         LineaDeEncargo.deJson({
           ...l.aJson(),
           'costoEstimado': null,
+          'costo': null,
           'codigos': null,
         }),
   ]);

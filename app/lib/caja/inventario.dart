@@ -32,7 +32,12 @@ class DatosDeCompras {
 }
 
 class DatosDeEntradas {
-  const DatosDeEntradas(this.entradas, this.existencias, this.compras);
+  const DatosDeEntradas(
+    this.entradas,
+    this.existencias,
+    this.compras,
+    this.sinCosto,
+  );
 
   /// Las más nuevas primero.
   final List<Entrada> entradas;
@@ -42,6 +47,9 @@ class DatosDeEntradas {
 
   /// Nulo con Compras apagada.
   final DatosDeCompras? compras;
+
+  /// Lo que llegó en un Viaje y todavía no tiene costo.
+  final List<SinCosto> sinCosto;
 }
 
 /// Una línea mientras se escribe.
@@ -116,9 +124,12 @@ class Inventario extends ChangeNotifier {
         await _caja.sincronizar(); // la apagaron en otro dispositivo
       }
     }
-    return DatosDeEntradas(await _api.entradas(usuario), {
-      for (final e in await _api.existencias(usuario)) e.productoId: e,
-    }, compras);
+    return DatosDeEntradas(
+      await _api.entradas(usuario),
+      {for (final e in await _api.existencias(usuario)) e.productoId: e},
+      compras,
+      await _api.sinCosto(usuario),
+    );
   }
 
   Future<Entrada> registrar(BorradorDeEntrada borrador) async {
@@ -143,6 +154,12 @@ class Inventario extends ChangeNotifier {
       _guardando = false;
       notifyListeners();
     }
+  }
+
+  /// Escribe lo que costó algo que ya había llegado.
+  Future<void> completarCosto(SinCosto linea, Decimal costo) async {
+    await _api.completarCosto(_usuario, linea, costo);
+    _caja.sincronizar().ignore(); // el Encargo y la lista muestran precios
   }
 
   Future<DatosDeCompras> compras() async {

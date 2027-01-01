@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
 using Pos.Repositorio;
 
 namespace Pos.Pruebas.Repositorio;
@@ -36,6 +39,20 @@ public abstract class VentasPruebas(IAlmacen almacen)
         Assert.Equal(cliente, await _repositorio.CrearCliente(new(n.Id, Guid.NewGuid(), "Otra", "5555-9999"), false));
         Assert.Equal(0, await _repositorio.EncargosAbiertos(n.Id));
     }
+
+    [Fact]
+    public void Cumple_los_ejemplos_del_Limite_de_Fiado()
+    {
+        decimal? D(JsonNode? n) => n is null ? null : decimal.Parse(n.GetValue<string>(), CultureInfo.InvariantCulture);
+        foreach (var e in JsonNode.Parse(File.ReadAllText(RutaDeEjemplos()))!["limites"]!.AsArray())
+        {
+            var cliente = new Cliente(Guid.NewGuid(), Guid.NewGuid(), "x", "5") { Limite = D(e!["limite"]), Saldo = D(e["saldo"])!.Value };
+            Assert.True(e["pasa"]!.GetValue<bool>() == cliente.PasaDelLimite(D(e["fiar"])!.Value), $"{e["caso"]}");
+        }
+    }
+
+    private static string RutaDeEjemplos([CallerFilePath] string aqui = "") =>
+        Path.Combine(Path.GetDirectoryName(aqui)!, "../../../ejemplos/fiado.json");
 
     [Fact]
     public async Task Dos_Cajas_a_la_vez_no_usan_dos_veces_el_Anticipo()

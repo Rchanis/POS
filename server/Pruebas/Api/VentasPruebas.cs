@@ -34,7 +34,7 @@ public abstract class VentasPruebas(IAlmacen almacen) : IDisposable
 
         Assert.DoesNotContain("777.77", await respuesta.Content.ReadAsStringAsync());
         Assert.DoesNotContain("osto", await t.Cajero.GetStringAsync("encargos").ContinueWith(
-            c => c.Result.Replace("\"costoEstimado\":null", "")));
+            c => c.Result.Replace("\"costoEstimado\":null", "").Replace("\"costo\":null", "")));
         foreach (var usuario in new[] { t.Dueno, t.Cajero })
         {
             var encargo = await t.Leer(usuario);

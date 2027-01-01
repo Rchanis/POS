@@ -36,6 +36,7 @@ create table venta (
 );
 create index venta_por_encargo on venta (negocio_id, encargo_id);
 
+-- Su Costo es el de encargo_linea, que se puede completar después de entregar. Nulo: no se sabe.
 create table venta_linea (
   negocio_id uuid not null,
   venta_id uuid not null,
@@ -46,7 +47,6 @@ create table venta_linea (
   descripcion text not null,
   cantidad numeric(14, 3) not null check (cantidad > 0),
   precio numeric(14, 2) not null check (precio > 0),
-  costo numeric(18, 4),
   repetida boolean not null,
   primary key (negocio_id, venta_id, linea_id),
   foreign key (negocio_id, venta_id) references venta (negocio_id, id),

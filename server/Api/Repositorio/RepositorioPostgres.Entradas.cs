@@ -6,12 +6,29 @@ namespace Pos.Repositorio;
 public partial class RepositorioPostgres
 {
     private record FilaDeEntrada(Guid Id, DateOnly Fecha, string DeQuien, string Nota, Guid UsuarioId);
-    private record FilaDeLinea(Guid EntradaId, Guid ProductoId, decimal Cantidad, decimal Costo, Guid? ProveedorId);
+    private record FilaDeLinea(Guid EntradaId, Guid ProductoId, decimal Cantidad, decimal? Costo, Guid? ProveedorId);
 
     public async Task<bool> RegistrarEntrada(Entrada entrada)
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
+        await BloquearInventario(conexion, transaccion, entrada.NegocioId);
+        if (!await RegistrarEntrada(conexion, transaccion, entrada)) return false;
+        await transaccion.CommitAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// De uno en uno por Negocio todo lo que mueve Existencias, Costos y últimos precios, para que dos cambios a la vez no
+    /// se traben entre sí. Va antes que cualquier otro bloqueo.
+    /// </summary>
+    private static Task BloquearInventario(NpgsqlConnection conexion, NpgsqlTransaction transaccion, Guid negocioId) =>
+        conexion.ExecuteAsync("select 1 from negocio where id = @negocioId for no key update", new { negocioId }, transaccion);
+
+    /// <summary>Después de BloquearInventario. Falso: el id ya existe.</summary>
+    private static async Task<bool> RegistrarEntrada(
+        NpgsqlConnection conexion, NpgsqlTransaction transaccion, Entrada entrada)
+    {
         // Si la misma Entrada se está guardando a la vez, aquí espera a que la otra termine.
         var nuevas = await conexion.ExecuteAsync(
             """
@@ -36,45 +53,51 @@ public partial class RepositorioPostgres
                 l.Item.ProveedorId,
             }), transaccion);
 
-        // Producto por producto y siempre en el mismo orden, para que dos Entradas a la vez no se traben entre sí.
-        foreach (var lineas in entrada.Lineas.GroupBy(l => l.ProductoId).OrderBy(g => g.Key))
-            await Recibir(conexion, transaccion, entrada, lineas.Key, [.. lineas]);
-        await transaccion.CommitAsync();
+        foreach (var linea in entrada.Lineas)
+        {
+            await CambiarExistencias(conexion, transaccion, entrada.NegocioId, linea.ProductoId,
+                e => e.Recibir(linea.Cantidad, linea.Costo));
+            await RecordarPrecio(conexion, transaccion, entrada.NegocioId, linea.ProductoId, linea.ProveedorId,
+                linea.Costo, entrada.Fecha);
+        }
         return true;
     }
 
-    private static async Task Recibir(NpgsqlConnection conexion, NpgsqlTransaction transaccion,
-        Entrada entrada, Guid productoId, IReadOnlyList<LineaDeEntrada> lineas)
+    private static async Task CambiarExistencias(NpgsqlConnection conexion, NpgsqlTransaction transaccion,
+        Guid negocioId, Guid productoId, Func<Existencias, Existencias> cambio)
     {
-        var llave = new { entrada.NegocioId, productoId };
+        var llave = new { negocioId, productoId };
         await conexion.ExecuteAsync(
             """
-            insert into existencias (negocio_id, producto_id, cantidad) values (@NegocioId, @productoId, 0)
+            insert into existencias (negocio_id, producto_id, cantidad) values (@negocioId, @productoId, 0)
             on conflict do nothing
             """, llave, transaccion);
         var existencias = await conexion.QuerySingleAsync<Existencias>(
             """
-            select producto_id, cantidad, costo from existencias
-            where negocio_id = @NegocioId and producto_id = @productoId for update
+            select producto_id, cantidad, costo, sin_costo from existencias
+            where negocio_id = @negocioId and producto_id = @productoId for update
             """, llave, transaccion);
-        existencias = lineas.Aggregate(existencias, (e, l) => e.Recibir(l.Cantidad, l.Costo));
+        existencias = cambio(existencias);
         await conexion.ExecuteAsync(
             """
-            update existencias set cantidad = @Cantidad, costo = @Costo
-            where negocio_id = @NegocioId and producto_id = @ProductoId
-            """, new { entrada.NegocioId, productoId, existencias.Cantidad, existencias.Costo }, transaccion);
+            update existencias set cantidad = @Cantidad, costo = @Costo, sin_costo = @SinCosto
+            where negocio_id = @negocioId and producto_id = @productoId
+            """, new { negocioId, productoId, existencias.Cantidad, existencias.Costo, existencias.SinCosto }, transaccion);
+    }
 
-        foreach (var linea in lineas)
-        {
-            if (linea.ProveedorId is not { } proveedorId) continue;
-            await AgregarProveedor(conexion, transaccion, entrada.NegocioId, productoId, proveedorId);
-            await conexion.ExecuteAsync(
-                """
-                update producto_proveedor set ultimo_precio = @Costo, ultimo_precio_fecha = @Fecha
-                where negocio_id = @NegocioId and producto_id = @productoId and proveedor_id = @proveedorId
-                  and (ultimo_precio_fecha is null or ultimo_precio_fecha <= @Fecha)
-                """, new { entrada.NegocioId, productoId, proveedorId, linea.Costo, entrada.Fecha }, transaccion);
-        }
+    /// <summary>El último precio es el de la fecha más nueva. Sin Costo, solo queda que se le compra a ese Proveedor.</summary>
+    private static async Task RecordarPrecio(NpgsqlConnection conexion, NpgsqlTransaction transaccion,
+        Guid negocioId, Guid productoId, Guid? proveedorId, decimal? costo, DateOnly fecha)
+    {
+        if (proveedorId is null) return;
+        await AgregarProveedor(conexion, transaccion, negocioId, productoId, proveedorId.Value);
+        if (costo is null) return;
+        await conexion.ExecuteAsync(
+            """
+            update producto_proveedor set ultimo_precio = @costo, ultimo_precio_fecha = @fecha
+            where negocio_id = @negocioId and producto_id = @productoId and proveedor_id = @proveedorId
+              and (ultimo_precio_fecha is null or ultimo_precio_fecha <= @fecha)
+            """, new { negocioId, productoId, proveedorId, costo, fecha }, transaccion);
     }
 
     public async Task<Entrada?> Entrada(Guid negocioId, Guid entradaId)
@@ -98,7 +121,7 @@ public partial class RepositorioPostgres
     private static async Task<IReadOnlyList<Entrada>> LeerEntradas(
         NpgsqlConnection conexion, Guid negocioId, string consulta, object datos)
     {
-        // Una Entrada no cambia después de guardada: las dos consultas no necesitan ir en una transacción.
+        // Después de guardada solo se le completa el Costo a una línea: las dos consultas no necesitan ir en una transacción.
         var entradas = (await conexion.QueryAsync<FilaDeEntrada>(consulta, datos)).AsList();
         var lineas = (await conexion.QueryAsync<FilaDeLinea>(
             """
@@ -113,6 +136,6 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         return [.. await conexion.QueryAsync<Existencias>(
-            "select producto_id, cantidad, costo from existencias where negocio_id = @negocioId", new { negocioId })];
+            "select producto_id, cantidad, costo, sin_costo from existencias where negocio_id = @negocioId", new { negocioId })];
     }
 }

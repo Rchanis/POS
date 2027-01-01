@@ -99,22 +99,25 @@ class LineaDeEntrada {
   factory LineaDeEntrada.deJson(Map<String, dynamic> json) => LineaDeEntrada(
     productoId: json['productoId'] as String,
     cantidad: Decimal.parse(json['cantidad'] as String),
-    costo: Decimal.parse(json['costo'] as String),
+    costo: _decimal(json['costo']),
   );
 
   final String productoId;
   final Decimal cantidad;
 
-  /// De cada uno.
-  final Decimal costo;
+  /// De cada uno. Nulo si llegó en un Viaje y todavía no se sabe.
+  final Decimal? costo;
 
   /// Al centavo, redondeado hasta el final de la línea.
-  Decimal get total => (cantidad * costo).round(scale: 2);
+  Decimal? get total => switch (costo) {
+    final costo? => (cantidad * costo).round(scale: 2),
+    null => null,
+  };
 
   Map<String, dynamic> aJson() => {
     'productoId': productoId,
     'cantidad': '$cantidad',
-    'costo': '$costo',
+    'costo': costo?.toString(),
   };
 }
 
@@ -149,7 +152,51 @@ class Entrada {
   final String nota;
   final List<LineaDeEntrada> lineas;
 
-  Decimal get total => lineas.fold(Decimal.zero, (t, l) => t + l.total);
+  /// Sin contar lo que no tiene costo.
+  Decimal get total =>
+      lineas.fold(Decimal.zero, (t, l) => t + (l.total ?? Decimal.zero));
+
+  int get sinCosto => lineas.where((l) => l.costo == null).length;
+}
+
+/// Algo que llegó en un Viaje sin que se supiera cuánto costó: una línea de una Entrada, o algo apartado de un Encargo.
+class SinCosto {
+  const SinCosto({
+    required this.nombre,
+    required this.cantidad,
+    required this.deQuien,
+    required this.fecha,
+    this.entradaId,
+    this.numero,
+    this.encargoId,
+    this.lineaId,
+  });
+
+  factory SinCosto.deJson(Map<String, dynamic> json) => SinCosto(
+    nombre: json['nombre'] as String,
+    cantidad: Decimal.parse(json['cantidad'] as String),
+    deQuien: json['deQuien'] as String,
+    fecha: DateTime.parse(json['fecha'] as String),
+    entradaId: json['entradaId'] as String?,
+    numero: json['numero'] as int?,
+    encargoId: json['encargoId'] as String?,
+    lineaId: json['lineaId'] as String?,
+  );
+
+  final String nombre;
+  final Decimal cantidad;
+
+  /// Vacío si se compró sin Proveedor.
+  final String deQuien;
+  final DateTime fecha;
+
+  /// Con [numero], si entró a Existencias.
+  final String? entradaId;
+  final int? numero;
+
+  /// Con [lineaId], si es de un Encargo.
+  final String? encargoId;
+  final String? lineaId;
 }
 
 /// La parte de la API con precios de compra. Solo el Dueño, y toda pide conexión.
@@ -163,6 +210,11 @@ abstract interface class ApiInventario {
     Entrada entrada, {
     String? proveedorId,
   });
+
+  Future<List<SinCosto>> sinCosto(Usuario usuario);
+
+  /// Repetir el mismo costo no cambia nada; con otro, se rechaza.
+  Future<void> completarCosto(Usuario usuario, SinCosto linea, Decimal costo);
 
   /// De los Productos que ya tuvieron algún movimiento.
   Future<List<Existencias>> existencias(Usuario usuario);

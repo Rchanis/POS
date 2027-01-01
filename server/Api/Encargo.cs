@@ -55,12 +55,15 @@ public record Encargo(
 
 /// <summary>
 /// Una cosa del Encargo. Sin ProductoId es algo descrito con palabras; con él, Descripcion es el nombre que tenía.
-/// El CostoEstimado y los Codigos no los ve el Cajero.
+/// El CostoEstimado, el Costo y los Codigos no los ve el Cajero.
 /// </summary>
 public record LineaDeEncargo(
     Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio, decimal? CostoEstimado,
     string? Enlace, Guid? FotoId, EstadoDeLinea Estado)
 {
+    /// <summary>Lo que costó cada una, cuando llegó en un Viaje; nulo si no se sabe. No se promedia con el del Producto.</summary>
+    public decimal? Costo { get; init; }
+
     public decimal Total => Math.Round(Cantidad * Precio, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>Del más viejo al más nuevo.</summary>

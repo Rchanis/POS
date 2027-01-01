@@ -6,12 +6,13 @@ import '../caja/inventario.dart';
 import '../textos/textos.dart';
 import 'errores.dart';
 import 'lista_de_compras.dart';
+import 'llego_viaje.dart';
 import 'piezas.dart';
 import 'productos_y_proveedores.dart';
 import 'proveedores.dart';
 import 'revision_de_precios.dart';
 
-enum _Paso { comprar, revisar, proveedores, productos }
+enum _Paso { comprar, revisar, llego, proveedores, productos }
 
 /// Hace un cambio y pone en pantalla cómo quedó; falso si no se pudo, y ya lo dijo.
 typedef Cambiar = Future<bool> Function(
@@ -20,9 +21,12 @@ typedef Cambiar = Future<bool> Function(
 
 /// Solo el Dueño, con Compras encendida.
 class Compras extends StatefulWidget {
-  const Compras({super.key, required this.caja});
+  const Compras({super.key, required this.caja, required this.alLlegar});
 
   final Caja caja;
+
+  /// Se recibió el Viaje.
+  final VoidCallback alLlegar;
 
   @override
   State<Compras> createState() => _ComprasState();
@@ -79,6 +83,7 @@ class _ComprasState extends State<Compras> {
               opciones: [
                 (_Paso.comprar, textos.comprar),
                 (_Paso.revisar, _revisar(textos)),
+                (_Paso.llego, textos.llego),
                 (_Paso.proveedores, textos.proveedores),
                 (_Paso.productos, textos.productos),
               ],
@@ -91,6 +96,10 @@ class _ComprasState extends State<Compras> {
             child: switch (_paso) {
               _Paso.comprar => ListaDeCompras(caja: widget.caja),
               _Paso.revisar => RevisionDePrecios(caja: widget.caja),
+              _Paso.llego => LlegoViaje(
+                caja: widget.caja,
+                alLlegar: widget.alLlegar,
+              ),
               _Paso.proveedores => _conDatos(
                 (datos) => Proveedores(
                   caja: widget.caja,

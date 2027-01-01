@@ -4,22 +4,42 @@ namespace Pos;
 
 /// <summary>
 /// La Cantidad disponible de un Producto y su Costo promedio. El Costo se guarda con 4 decimales: es por Unidad base,
-/// y al centavo se perdería dinero en lo que cuesta poco. Solo lo ve el Dueño.
+/// y al centavo se perdería dinero en lo que cuesta poco. Solo lo ve el Dueño. SinCosto es cuántas entraron con el Costo
+/// por completar: no cuentan en el promedio.
 /// </summary>
-public record Existencias(Guid ProductoId, decimal Cantidad, decimal? Costo)
+public record Existencias(Guid ProductoId, decimal Cantidad, decimal? Costo, decimal SinCosto = 0)
 {
-    /// <summary>Con cero o menos, el Costo de lo que llega reemplaza al anterior.</summary>
-    public Existencias Recibir(decimal cantidad, decimal costo) => this with
+    /// <summary>
+    /// Con cero o menos, el Costo de lo que llega reemplaza al anterior. Sin Costo solo sube la Cantidad.
+    /// </summary>
+    public Existencias Recibir(decimal cantidad, decimal? costo)
     {
-        Cantidad = Cantidad + cantidad,
-        Costo = Cantidad <= 0 || Costo is null
-            ? costo
-            : decimal.Round((Cantidad * Costo.Value + cantidad * costo) / (Cantidad + cantidad), 4, MidpointRounding.AwayFromZero),
-    };
+        var todas = this with { Cantidad = Cantidad + cantidad, SinCosto = SinCosto + cantidad };
+        return costo is null ? todas : todas.Completar(cantidad, costo.Value);
+    }
+
+    /// <summary>
+    /// El Costo de una <paramref name="cantidad"/> que ya entró sin él: se promedia con las demás de este momento que sí lo
+    /// tienen, y si no hay lo reemplaza.
+    /// </summary>
+    public Existencias Completar(decimal cantidad, decimal costo)
+    {
+        var conCosto = Cantidad - SinCosto;
+        return this with
+        {
+            SinCosto = SinCosto - cantidad,
+            Costo = conCosto <= 0 || Costo is null
+                ? costo
+                : decimal.Round((conCosto * Costo.Value + cantidad * costo) / (conCosto + cantidad), 4, MidpointRounding.AwayFromZero),
+        };
+    }
 }
 
-/// <summary>El Costo es por cada uno. El Proveedor va por línea porque un Viaje compra a varios.</summary>
-public record LineaDeEntrada(Guid ProductoId, decimal Cantidad, decimal Costo, Guid? ProveedorId);
+/// <summary>
+/// El Costo es por cada uno; nulo mientras esté en "Entradas sin costo". El Proveedor va por línea porque un Viaje compra
+/// a varios.
+/// </summary>
+public record LineaDeEntrada(Guid ProductoId, decimal Cantidad, decimal? Costo, Guid? ProveedorId);
 
 /// <summary>Mercadería que llega y aumenta Existencias. DeQuien es el texto libre de cuando Compras está apagada.</summary>
 public record Entrada(Guid NegocioId, Guid Id, DateOnly Fecha, string DeQuien, string Nota, Guid UsuarioId,
@@ -40,7 +60,7 @@ public class Entradas(Sesion sesion, IRepositorio repositorio, Funciones funcion
 
     public async Task<Entrada> Registrar(EntradaPedida pedida)
     {
-        if (pedida.Lineas.Length == 0 || !pedida.Lineas.All(l => l is not null && Sirve(l.Cantidad, 3) && Sirve(l.Costo, 2)))
+        if (pedida.Lineas.Length == 0 || !pedida.Lineas.All(l => l is not null && Sirve(l.Cantidad, 3) && CostoSirve(l.Costo)))
             throw new Rechazo("entrada_invalida", StatusCodes.Status400BadRequest);
         // Una fecha futura por error dejaría fijo el último precio. En Guatemala el día nunca va adelante del UTC.
         if (pedida.Fecha > DateOnly.FromDateTime(DateTime.UtcNow))
@@ -70,6 +90,8 @@ public class Entradas(Sesion sesion, IRepositorio repositorio, Funciones funcion
                 ? true
                 : throw new Rechazo("entrada_ya_guardada");
     }
+
+    public static bool CostoSirve(decimal costo) => Sirve(costo, 2);
 
     private static bool Sirve(decimal numero, int decimales) =>
         numero is > 0 and < Maximo && decimal.Round(numero, decimales) == numero;

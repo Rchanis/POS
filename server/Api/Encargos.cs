@@ -226,7 +226,7 @@ public static class RutasDeEncargos
     };
 
     /// <summary>
-    /// La única forma en que un Encargo sale del servidor: sin el costo estimado para el Cajero, y sin los códigos
+    /// La única forma en que un Encargo sale del servidor: sin costos para el Cajero, y sin los códigos
     /// si <see cref="CodigosDelProveedor.SeVen"/> dice que no.
     /// </summary>
     internal static object Vista(Encargo e, Rol rol, bool conCodigos) => new
@@ -243,6 +243,7 @@ public static class RutasDeEncargos
             l.Cantidad,
             l.Precio,
             CostoEstimado = rol == Rol.Dueno ? l.CostoEstimado : null,
+            Costo = rol == Rol.Dueno ? l.Costo : null,
             l.Enlace,
             l.FotoId,
             l.Estado,

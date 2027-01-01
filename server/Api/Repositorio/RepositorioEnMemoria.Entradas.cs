@@ -7,30 +7,36 @@ public partial class RepositorioEnMemoria
 
     public Task<bool> RegistrarEntrada(Entrada entrada)
     {
-        lock (_candado)
+        lock (_candado) return Task.FromResult(Registrar(entrada));
+    }
+
+    private bool Registrar(Entrada entrada)
+    {
+        var negocioId = entrada.NegocioId;
+        if (_entradas.Any(e => e.NegocioId == negocioId && e.Id == entrada.Id)) return false;
+        // En PostgreSQL lo impiden las llaves foráneas.
+        if (!entrada.Lineas.All(l => _productos.ContainsKey((negocioId, l.ProductoId))
+                && (l.ProveedorId is null || _proveedores.ContainsKey((negocioId, l.ProveedorId.Value)))))
+            throw new InvalidOperationException("La Entrada nombra algo de otro Negocio.");
+
+        _entradas.Add(entrada);
+        foreach (var linea in entrada.Lineas)
         {
-            var negocioId = entrada.NegocioId;
-            if (_entradas.Any(e => e.NegocioId == negocioId && e.Id == entrada.Id)) return Task.FromResult(false);
-            // En PostgreSQL lo impiden las llaves foráneas.
-            if (!entrada.Lineas.All(l => _productos.ContainsKey((negocioId, l.ProductoId))
-                    && (l.ProveedorId is null || _proveedores.ContainsKey((negocioId, l.ProveedorId.Value)))))
-                throw new InvalidOperationException("La Entrada nombra algo de otro Negocio.");
-
-            _entradas.Add(entrada);
-            foreach (var linea in entrada.Lineas)
-            {
-                var antes = _existencias.GetValueOrDefault((negocioId, linea.ProductoId), new(linea.ProductoId, 0, null));
-                _existencias[(negocioId, linea.ProductoId)] = antes.Recibir(linea.Cantidad, linea.Costo);
-                if (linea.ProveedorId is not { } proveedorId) continue;
-
-                var llave = (negocioId, linea.ProductoId, proveedorId);
-                _proveedoresDeProductos.TryAdd(llave, null);
-                _habituales.TryAdd((negocioId, linea.ProductoId), proveedorId);
-                if (_proveedoresDeProductos[llave] is not { } ultimo || ultimo.Fecha <= entrada.Fecha)
-                    _proveedoresDeProductos[llave] = (linea.Costo, entrada.Fecha);
-            }
-            return Task.FromResult(true);
+            var antes = _existencias.GetValueOrDefault((negocioId, linea.ProductoId), new(linea.ProductoId, 0, null));
+            _existencias[(negocioId, linea.ProductoId)] = antes.Recibir(linea.Cantidad, linea.Costo);
+            RecordarPrecio(negocioId, linea.ProductoId, linea.ProveedorId, linea.Costo, entrada.Fecha);
         }
+        return true;
+    }
+
+    private void RecordarPrecio(Guid negocioId, Guid productoId, Guid? proveedorId, decimal? costo, DateOnly fecha)
+    {
+        if (proveedorId is null) return;
+        var llave = (negocioId, productoId, proveedorId.Value);
+        _proveedoresDeProductos.TryAdd(llave, null);
+        _habituales.TryAdd((negocioId, productoId), proveedorId.Value);
+        if (costo is not null && !(_proveedoresDeProductos[llave]?.Fecha > fecha))
+            _proveedoresDeProductos[llave] = (costo.Value, fecha);
     }
 
     public Task<Entrada?> Entrada(Guid negocioId, Guid entradaId)

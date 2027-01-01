@@ -10,6 +10,9 @@ public record Cliente(Guid NegocioId, Guid Id, string Nombre, string Telefono)
     /// <summary>Lo que debe por Fiados. Negativo: Saldo a favor.</summary>
     public decimal Saldo { get; init; }
 
+    /// <summary>Si fiarle <paramref name="monto"/> lo deja debiendo más de su Límite.</summary>
+    public bool PasaDelLimite(decimal monto) => Saldo + monto > Limite;
+
     /// <summary>Para saber si un teléfono se repite: solo los dígitos, sin el 502 de Guatemala.</summary>
     public string TelefonoClave
     {

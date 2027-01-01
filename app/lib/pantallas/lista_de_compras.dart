@@ -191,6 +191,7 @@ class PanelDelViaje extends StatelessWidget {
   }
 }
 
+/// El nombre de un grupo, con un dato opcional a la derecha.
 class EncabezadoDeGrupo extends StatelessWidget {
   const EncabezadoDeGrupo(this.nombre, {super.key, this.cuantas = ''});
 
@@ -604,12 +605,15 @@ class ComprasRechazadas extends StatelessWidget {
   );
 
   void _cerrarSiNoQuedan(BuildContext context) {
+    // Mientras se reintentaba, la persona pudo cerrarla.
+    if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
     if (caja.compras.rechazados.isEmpty) Navigator.pop(context);
   }
 
   Widget _fallido(BuildContext context, CambioQueNoSubio fallido) {
     final textos = Textos.of(context);
     final cambio = fallido.cambio;
+    final motivo = caja.compras.motivo(fallido);
     final que = switch (cambio.marca?.estado) {
       EstadoEnLista.comprado => textos.estadoComprado,
       EstadoEnLista.noHabia => textos.noHabia,
@@ -629,8 +633,8 @@ class ComprasRechazadas extends StatelessWidget {
           ].join(' · '),
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        Franja(textoDeError(textos, Rechazo(fallido.op.rechazo!)), falla: true),
-        if (fallido.op.rechazo == 'otro_precio_mas_nuevo')
+        Franja(textoDeError(textos, Rechazo(motivo)), falla: true),
+        if (motivo == 'otro_precio_mas_nuevo')
           if (caja.compras.cosas
                   .where((c) => c.cosa == cambio.cosa)
                   .firstOrNull
@@ -640,17 +644,23 @@ class ComprasRechazadas extends StatelessWidget {
         Wrap(
           spacing: 8,
           children: [
-            OutlinedButton(
-              onPressed: () {
-                _intentar(context, caja.compras.reintentar(fallido));
-                _cerrarSiNoQuedan(context);
-              },
-              child: Text(switch (fallido.op.rechazo) {
-                'cambio_mas_nuevo' => textos.marcarDeNuevo,
-                'otro_precio_mas_nuevo' => textos.usarMiPrecio,
-                _ => textos.reintentar,
-              }),
-            ),
+            if (caja.compras.sePuedeReintentar(fallido))
+              OutlinedButton(
+                onPressed: () {
+                  final hecho = caja.compras.reintentar(fallido);
+                  _intentar(
+                    context,
+                    hecho.whenComplete(() {
+                      if (context.mounted) _cerrarSiNoQuedan(context);
+                    }),
+                  );
+                },
+                child: Text(switch (motivo) {
+                  'cambio_mas_nuevo' || 'viaje_cerrado' => textos.marcarDeNuevo,
+                  'otro_precio_mas_nuevo' => textos.usarMiPrecio,
+                  _ => textos.reintentar,
+                }),
+              ),
             TextButton(
               onPressed: () {
                 caja.cola.descartar(fallido.op.id);

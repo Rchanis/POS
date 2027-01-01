@@ -33,6 +33,7 @@ builder.Services.AddVentas();
 builder.Services.AddScoped<Proveedores>();
 builder.Services.AddScoped<Entradas>();
 builder.Services.AddListaDeCompras();
+builder.Services.AddScoped<Llegadas>();
 builder.Services.AddScoped<CodigosDelProveedor>();
 
 var app = builder.Build();
@@ -57,7 +58,7 @@ negocio.MapPut("/funciones", async (CambioDeFuncion cambio, Sesion sesion, Funci
     return await funciones.Estados(sesion.NegocioId);
 }).SoloDueno();
 negocio.MapGet("/productos", async (Sesion sesion, IRepositorio repositorio) =>
-    (await repositorio.Productos(sesion.NegocioId)).Select(p => new { p.Id, p.Nombre, p.Precio }));
+    (await repositorio.Productos(sesion.NegocioId)).Select(p => new { p.Id, p.Nombre, p.Precio, p.PorCompletar }));
 negocio.MapEncargos();
 negocio.MapAnticipos();
 negocio.MapVentas();
@@ -65,6 +66,7 @@ negocio.MapPost("/cola", (OperacionSubida[] operaciones, Cola cola) => cola.Subi
 negocio.MapProveedores();
 negocio.MapEntradas();
 negocio.MapListaDeCompras();
+negocio.MapLlegadas();
 negocio.MapCodigosDelProveedor();
 
 app.Run();

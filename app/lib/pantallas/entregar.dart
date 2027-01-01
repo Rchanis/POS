@@ -64,8 +64,16 @@ Future<void> verTicket(
 class _Parte {
   final monto = TextEditingController();
   final referencia = TextEditingController();
-  Uint8List? foto;
-  late final fotoId = nuevoId();
+  Uint8List? _foto;
+  String fotoId = nuevoId();
+
+  Uint8List? get foto => _foto;
+
+  /// Otra foto lleva otro id: la anterior quizá ya subió.
+  set foto(Uint8List? foto) {
+    _foto = foto;
+    fotoId = nuevoId();
+  }
 
   void dispose() {
     monto.dispose();

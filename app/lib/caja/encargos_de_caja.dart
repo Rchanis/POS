@@ -18,6 +18,8 @@ class EncargosDeCaja {
   EncargosDeCaja(this._caja, this._api, this._base, this._avisar) {
     _caja.cola.alSubir[_tipo] = _subido;
     _caja.cola.alSubir['anticipo'] = recordarAnticipo;
+    _caja.cola.alSubir['venta'] = recordarVenta;
+    _caja.cola.alSubir['devolucion_de_anticipo'] = recordarDevolucion;
   }
 
   static const _tipo = 'encargo';
@@ -58,10 +60,7 @@ class EncargosDeCaja {
   /// Primero los que faltan por subir; después, del más nuevo al más viejo.
   /// Con lo que se acaba de marcar en la Lista de compras y lo recibido, entregado y devuelto que falta por subir.
   List<Encargo> get lista {
-    final pendientes = [
-      for (final tipo in const ['anticipo', 'venta', 'devolucion_de_anticipo'])
-        ..._caja.cola.de(tipo),
-    ];
+    final pendientes = _conDinero;
     return [
       for (final e in _caja.compras.conLoMarcado([
         for (final op in _caja.cola.de(_tipo).reversed)
@@ -73,6 +72,16 @@ class EncargosDeCaja {
             .fold(e, _conLoPendiente),
     ];
   }
+
+  /// Anticipos, Ventas y devoluciones de Encargos que faltan por subir.
+  List<OperacionPendiente> get _conDinero => [
+    for (final tipo in const ['anticipo', 'venta', 'devolucion_de_anticipo'])
+      ..._caja.cola.de(tipo),
+  ];
+
+  /// El servidor todavía no sabe todo lo de este Encargo y haría otra cuenta.
+  bool conAlgoPorSubir(String encargoId) =>
+      _conDinero.any((op) => op.datos['encargoId'] == encargoId);
 
   /// Con un Anticipo, una Venta o una devolución de este dispositivo. Si ya lo tenía, es el mismo.
   static Encargo _conLoPendiente(Encargo e, OperacionPendiente op) {

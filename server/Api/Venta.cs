@@ -9,17 +9,15 @@ public record Pago(FormaDePago Forma, decimal Monto, decimal? Recibido = null, s
     public bool EsDinero => Forma is FormaDePago.Efectivo or FormaDePago.Tarjeta or FormaDePago.Transferencia;
 }
 
-/// <summary>Una cosa del Encargo como se vendió; su Precio ya no cambia.</summary>
+/// <summary>
+/// Una cosa del Encargo como se vendió; su Precio ya no cambia. Id es el de la línea del Encargo, y ahí está su Costo:
+/// no se copia porque el Dueño lo puede completar después de entregar.
+/// </summary>
 public record LineaVendida(Guid Id, decimal Precio)
 {
     public Guid? ProductoId { get; init; }
     public string Descripcion { get; init; } = "";
     public decimal Cantidad { get; init; }
-    /// <summary>
-    /// El Costo de lo que se entregó, por unidad; nulo si no se sabe. Nunca le llega al Cajero.
-    /// Lo pone Completar desde la línea del Encargo cuando el ticket 10 guarde ahí el Costo de lo apartado.
-    /// </summary>
-    public decimal? Costo { get; init; }
     /// <summary>Otra Caja ya la había entregado sin conexión: se guarda lo que pasó, pero no se vendió dos veces.</summary>
     public bool Repetida { get; init; }
 
@@ -99,7 +97,7 @@ public record Venta(
         if (fiado > 0)
         {
             if (!cliente.PuedeFiar) return ("no_puede_fiar", this);
-            if (limiteBloquea && cliente.Saldo + fiado > cliente.Limite) return ("sobre_el_limite", this);
+            if (limiteBloquea && cliente.PasaDelLimite(fiado)) return ("sobre_el_limite", this);
             venta = venta with { SaldoNuevo = cliente.Saldo + fiado };
         }
         return (null, venta);

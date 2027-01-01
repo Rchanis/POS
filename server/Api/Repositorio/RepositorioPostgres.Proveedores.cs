@@ -43,6 +43,7 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
+        await BloquearInventario(conexion, transaccion, negocioId);
         await AgregarProveedor(conexion, transaccion, negocioId, productoId, proveedorId);
         await transaccion.CommitAsync();
     }
@@ -51,6 +52,7 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
+        await BloquearInventario(conexion, transaccion, negocioId);
         await AgregarProveedor(conexion, transaccion, negocioId, productoId, proveedorId);
         await conexion.ExecuteAsync(
             """

@@ -413,7 +413,9 @@ class _Detalle extends StatelessWidget {
             ),
           ),
           Text(textos.precioCadaUno(quetzales(linea.precio))),
-          if (linea.costoEstimado case final costo?)
+          if (linea.costo case final costo?)
+            Text(textos.costoDeCadaUno(quetzales(costo)))
+          else if (linea.costoEstimado case final costo?)
             Text(textos.costoEstimadoCadaUno(quetzales(costo))),
           for (final c in _codigos(linea))
             CodigoDelProveedor(

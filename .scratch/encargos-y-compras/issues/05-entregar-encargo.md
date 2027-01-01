@@ -11,7 +11,7 @@
 - [x] El resto se paga con cualquier método, y con Fiado solo si el Cliente "Puede fiar"
   - Pasar un Límite que bloquea pide la Autorización del Dueño (ticket 06); hoy se rechaza y el Dueño puede subir el Límite. Los Abonos son de otro ticket del MVP.
 - [x] La Venta sale por el total entregado, enlazada al Encargo, y el corte no suma otra vez el Anticipo
-  - La Venta tiene lugar para el Costo de cada línea y queda vacío hasta el ticket 10. Tampoco lleva Régimen ni impuestos: faltan en el MVP.
+  - El Costo de lo vendido es el de la línea del Encargo (ticket 10) y se puede completar después de entregar. La Venta todavía no lleva Régimen ni impuestos: faltan en el MVP.
 - [x] Si sobra Anticipo al cerrar, indica cuánto devolver y lo resta del esperado
 - [x] Sin conexión solo se entrega lo que la Caja ya sabe que está apartado
 - [x] Escenario: Anticipo Q1,470, entrega Q3,240, cobra Q1,770

@@ -15,7 +15,7 @@ public partial class RepositorioPostgres
 
     private record FilaDeLineaDeEncargo(
         Guid EncargoId, Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio,
-        decimal? CostoEstimado, string? Enlace, Guid? FotoId, string Estado);
+        decimal? CostoEstimado, string? Enlace, Guid? FotoId, string Estado, decimal? Costo);
 
     private record FilaDeCambio(Guid EncargoId, Guid LineaId, string Usuario, DateTime En, decimal Antes, decimal Despues);
 
@@ -133,7 +133,8 @@ public partial class RepositorioPostgres
             """, cuales, transaccion);
         var lineas = (await conexion.QueryAsync<FilaDeLineaDeEncargo>(
             """
-            select encargo_id, id, producto_id, descripcion, cantidad, precio, costo_estimado, enlace, foto_id, estado
+            select encargo_id, id, producto_id, descripcion, cantidad, precio, costo_estimado, enlace, foto_id, estado,
+              costo
             from encargo_linea
             where negocio_id = @negocioId and (@encargoId::uuid is null or encargo_id = @encargoId) order by orden
             """, cuales, transaccion)).ToLookup(l => l.EncargoId);
@@ -157,6 +158,7 @@ public partial class RepositorioPostgres
                     l.Id, l.ProductoId, l.Descripcion, l.Cantidad, l.Precio, l.CostoEstimado, l.Enlace, l.FotoId,
                     Enum.Parse<EstadoDeLinea>(l.Estado))
                 {
+                    Costo = l.Costo,
                     Cambios = [.. cambios[(e.Id, l.Id)].Select(c => new CambioDePrecio(c.Usuario, c.En, c.Antes, c.Despues))],
                     Codigos = codigos.Contains((e.Id, l.Id)) ? [.. codigos[(e.Id, l.Id)]] : [],
                 }),
@@ -211,18 +213,23 @@ public partial class RepositorioPostgres
     {
         await using var conexion = await fuente.OpenConnectionAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
-        var datos = new { negocioId, encargoId, lineaId };
         await conexion.ExecuteAsync(
-            "select 1 from encargo where negocio_id = @negocioId and id = @encargoId for update", datos, transaccion);
-        var marcadas = await conexion.ExecuteAsync(
+            "select 1 from encargo where negocio_id = @negocioId and id = @encargoId for update",
+            new { negocioId, encargoId }, transaccion);
+        var marcada = await MarcarLlego(conexion, transaccion, negocioId, encargoId, lineaId);
+        await transaccion.CommitAsync();
+        return marcada;
+    }
+
+    /// <summary>Con la fila del Encargo ya bloqueada.</summary>
+    private static async Task<bool> MarcarLlego(
+        NpgsqlConnection conexion, NpgsqlTransaction transaccion, Guid negocioId, Guid encargoId, Guid lineaId) =>
+        await conexion.ExecuteAsync(
             """
             update encargo_linea set estado = 'Tienda'
             where negocio_id = @negocioId and encargo_id = @encargoId and id = @lineaId
               and estado not in ('Entregado', 'Cancelado')
-            """, datos, transaccion);
-        await transaccion.CommitAsync();
-        return marcadas > 0;
-    }
+            """, new { negocioId, encargoId, lineaId }, transaccion) > 0;
 
     public async Task<decimal> PorcentajeSugerido(Guid negocioId)
     {
