@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/api_http.dart';
 import 'package:pos/caja/api_inventario.dart';
+import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 
 import 'api_falsa.dart';
@@ -245,6 +246,15 @@ void main() {
       cliente: MockClient((_) async => throw http.ClientException('sin red')),
     );
     expect(sinRed.usuarios(), throwsA(isA<SinConexion>()));
-    expect(conRespuesta(503, '').usuarios(), throwsA(isA<SinConexion>()));
+    for (final codigo in [502, 503, 504]) {
+      expect(
+        conRespuesta(codigo, '').usuarios(),
+        throwsA(allOf(isA<SinConexion>(), isNot(isA<FallaDelServidor>()))),
+      );
+    }
+  });
+
+  test('un 500 es una falla del servidor con ese pedido', () {
+    expect(conRespuesta(500, '').usuarios(), throwsA(isA<FallaDelServidor>()));
   });
 }

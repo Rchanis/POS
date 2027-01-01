@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
+import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/id.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -234,11 +235,126 @@ void main() {
       expect(rechazado.porSubir!.rechazo, 'cliente_desconocido');
 
       api.rechazosDeCola = {};
-      await caja.encargos.reintentar('e1');
+      await caja.cola.reintentar('e1');
       expect(caja.encargos.rechazados, isEmpty);
       expect(api.anotados, hasLength(2));
     },
   );
+
+  test('la cola lleva otros tipos, que no son Encargos', () async {
+    await caja.entrar(cajero);
+    final subidos = <String>[];
+    caja.cola.alSubir['otro'] = (op) => subidos.add(op.id);
+    api.conectada = false;
+    for (final (id, tipo) in [('o1', 'otro'), ('s1', 'sin_registrar')]) {
+      await caja.cola.hacer(
+        OperacionPendiente(
+          id: id,
+          usuario: cajero,
+          tipo: tipo,
+          datos: const {'monto': '50'},
+        ),
+      );
+    }
+    await anotarSinRed(encargo('e1'));
+    expect(caja.cola.de('otro').single.datos, {'monto': '50'});
+    expect(caja.encargos.lista.single.id, 'e1');
+
+    api.conectada = true;
+    await caja.sincronizar();
+
+    expect(api.subidas.map((s) => s.$2), ['o1', 's1', 'e1']);
+    expect(subidos, ['o1']);
+    expect(base.cola('n1'), isEmpty);
+    expect(caja.encargos.lista.single.id, 'e1');
+  });
+
+  for (final culpable in ['e1', 'f1']) {
+    test(
+      'si el servidor falla con $culpable, los demás suben y baja lo nuevo',
+      () async {
+        await caja.entrar(cajero);
+        await anotarSinRed(encargo('e1', fotoId: 'f1'), {
+          'f1': Uint8List.fromList([7]),
+        });
+        await anotarSinRed(encargo('e2'));
+        api
+          ..conectada = true
+          ..fallas = {culpable}
+          ..anotados = [encargo('e0')];
+
+        await caja.sincronizar();
+
+        expect(caja.sinConexion, isFalse);
+        expect(api.anotados.map((e) => e.id), ['e2', 'e0']);
+        expect(caja.encargos.lista.map((e) => e.id), ['e1', 'e2', 'e0']);
+        final fallido = caja.encargos.rechazados.single;
+        expect(fallido.id, 'e1');
+        expect(fallido.porSubir!.rechazo, fallaDelServidor);
+
+        api.fallas = {};
+        await caja.sincronizar(); // se reintenta sin que nadie lo toque
+
+        expect(api.anotados.map((e) => e.id), ['e1', 'e2', 'e0']);
+        expect(caja.encargos.rechazados, isEmpty);
+        expect(base.cola('n1'), isEmpty);
+      },
+    );
+  }
+
+  test('si falla después de guardar, reintentar no duplica', () async {
+    await caja.entrar(cajero);
+    await anotarSinRed(encargo('e1'));
+    api
+      ..conectada = true
+      ..fallas = {'e1'}
+      ..fallaDespuesDeGuardar = true;
+    await caja.sincronizar();
+
+    api.fallas = {};
+    await caja.sincronizar();
+
+    expect(api.anotados, hasLength(1));
+    expect(caja.encargos.lista.single.porSubir, isNull);
+  });
+
+  test(
+    'si el servidor falla al anotar con conexión, queda a la vista',
+    () async {
+      await caja.entrar(cajero);
+      api.fallas = {'e1'};
+
+      await caja.encargos.anotar(encargo('e1'), {});
+      await pumpEventQueue();
+
+      expect(caja.encargos.rechazados.single.id, 'e1');
+      api.fallas = {};
+      await caja.cola.reintentar('e1');
+      expect(api.anotados.single.id, 'e1');
+      expect(caja.encargos.rechazados, isEmpty);
+    },
+  );
+
+  test('si se va la red, lo que falló y lo demás siguen en orden', () async {
+    await caja.entrar(cajero);
+    await anotarSinRed(encargo('e1'));
+    await anotarSinRed(encargo('e2'));
+    api
+      ..conectada = true
+      ..fallas = {'e1', 'e2'};
+    await caja.sincronizar();
+    api.conectada = false;
+    await caja.sincronizar();
+    expect(caja.sinConexion, isTrue);
+    expect(base.cola('n1').map((op) => op.id), ['e1', 'e2']);
+
+    api
+      ..conectada = true
+      ..fallas = {};
+    await caja.sincronizar();
+
+    expect(api.anotados.map((e) => e.id), ['e2', 'e1']);
+  });
 
   test('descartar quita del dispositivo solo ese', () async {
     await caja.entrar(cajero);
@@ -247,7 +363,7 @@ void main() {
     });
     await anotarSinRed(encargo('e2'));
 
-    caja.encargos.descartar('e1');
+    caja.cola.descartar('e1');
 
     expect(caja.encargos.lista.single.id, 'e2');
     expect(base.fotoPorSubir('f1'), isNull);

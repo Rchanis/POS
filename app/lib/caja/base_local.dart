@@ -5,6 +5,7 @@ import 'package:decimal/decimal.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'api.dart';
+import 'cola.dart';
 import 'encargo.dart';
 
 /// Lo que la Caja guarda en el dispositivo para funcionar sin conexión (ADR 0002).

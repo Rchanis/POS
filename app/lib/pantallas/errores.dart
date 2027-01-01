@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../caja/api.dart';
+import '../caja/cola.dart';
 import '../textos/textos.dart';
 
 /// Lo que se le dice a la persona cuando algo falla.
 String textoDeError(Textos textos, Object error) => switch (error) {
   SinConexion() => textos.necesitaInternet,
+  Rechazo(codigo: fallaDelServidor) => textos.errorFallaDelServidor,
   Rechazo(codigo: 'solo_dueno') => textos.errorSoloDueno,
   Rechazo(codigo: 'funcion_apagada') => textos.errorFuncionApagada,
   Rechazo(codigo: 'necesita_compras') => textos.necesitaCompras,

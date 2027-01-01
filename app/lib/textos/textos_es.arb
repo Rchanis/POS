@@ -85,6 +85,7 @@
   "porcentajeParaSugerir": "Porcentaje para sugerir precios",
   "porcentajeAyuda": "% sobre el costo. Siempre se puede cambiar.",
   "guardar": "Guardar",
+  "errorFallaDelServidor": "El servidor falló con esto. Está guardado en este dispositivo y se vuelve a intentar solo.",
   "errorClienteDesconocido": "Ese Cliente no está registrado en el Negocio.",
   "errorFotoDesconocida": "No se encontró la foto.",
   "errorFotoInvalida": "Esa foto no sirve. Use una en JPG, PNG o WebP.",
