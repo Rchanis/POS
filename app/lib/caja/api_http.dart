@@ -6,9 +6,10 @@ import 'package:decimal/decimal.dart';
 import 'package:http/http.dart' as http;
 
 import 'api.dart';
+import 'api_inventario_http.dart';
 import 'encargo.dart';
 
-class ApiHttp implements Api {
+class ApiHttp with ApiInventarioHttp implements Api {
   ApiHttp(this._servidor, {http.Client? cliente})
     : _cliente = cliente ?? http.Client();
 
@@ -27,19 +28,19 @@ class ApiHttp implements Api {
   @override
   Future<Configuracion> configuracion(Usuario usuario) async =>
       Configuracion.deJson(
-        await _delNegocio(usuario, 'GET', 'configuracion')
+        await delNegocio(usuario, 'GET', 'configuracion')
             as Map<String, dynamic>,
       );
 
   @override
   Future<List<Producto>> productos(Usuario usuario) async => [
-    for (final p in await _delNegocio(usuario, 'GET', 'productos') as List)
+    for (final p in await delNegocio(usuario, 'GET', 'productos') as List)
       Producto.deJson(p as Map<String, dynamic>),
   ];
 
   @override
   Future<List<Cliente>> clientes(Usuario usuario) async => [
-    for (final c in await _delNegocio(usuario, 'GET', 'clientes') as List)
+    for (final c in await delNegocio(usuario, 'GET', 'clientes') as List)
       Cliente.deJson(c as Map<String, dynamic>),
   ];
 
@@ -49,7 +50,7 @@ class ApiHttp implements Api {
     Cliente cliente,
     bool aunqueSeRepita,
   ) async => Cliente.deJson(
-    await _delNegocio(usuario, 'PUT', 'clientes/${cliente.id}', {
+    await delNegocio(usuario, 'PUT', 'clientes/${cliente.id}', {
       'nombre': cliente.nombre,
       'telefono': cliente.telefono,
       'aunqueSeRepita': aunqueSeRepita,
@@ -58,14 +59,14 @@ class ApiHttp implements Api {
 
   @override
   Future<List<Encargo>> encargos(Usuario usuario) async => [
-    for (final e in await _delNegocio(usuario, 'GET', 'encargos') as List)
+    for (final e in await delNegocio(usuario, 'GET', 'encargos') as List)
       Encargo.deJson(e as Map<String, dynamic>),
   ];
 
   @override
   Future<Encargo> anotarEncargo(Usuario usuario, Encargo encargo) async =>
       Encargo.deJson(
-        await _delNegocio(
+        await delNegocio(
           usuario,
           'PUT',
           'encargos/${encargo.id}',
@@ -80,7 +81,7 @@ class ApiHttp implements Api {
     String lineaId,
     Decimal precio,
   ) async => Encargo.deJson(
-    await _delNegocio(
+    await delNegocio(
       usuario,
       'PUT',
       'encargos/$encargoId/lineas/$lineaId/precio',
@@ -90,7 +91,7 @@ class ApiHttp implements Api {
 
   @override
   Future<void> subirFoto(Usuario usuario, String id, Uint8List foto) =>
-      _delNegocio(usuario, 'PUT', 'fotos/$id', foto);
+      delNegocio(usuario, 'PUT', 'fotos/$id', foto);
 
   @override
   Future<Uint8List> foto(Usuario usuario, String id) => _enviar(
@@ -102,7 +103,7 @@ class ApiHttp implements Api {
 
   @override
   Future<Decimal> porcentajeSugerido(Usuario usuario) async {
-    final json = await _delNegocio(
+    final json = await delNegocio(
       usuario,
       'GET',
       'porcentaje-sugerido',
@@ -112,13 +113,13 @@ class ApiHttp implements Api {
 
   @override
   Future<void> cambiarPorcentaje(Usuario usuario, Decimal porcentaje) =>
-      _delNegocio(usuario, 'PUT', 'porcentaje-sugerido', {
+      delNegocio(usuario, 'PUT', 'porcentaje-sugerido', {
         'porcentaje': '$porcentaje',
       });
 
   @override
   Future<String?> subirOperacion(OperacionPendiente operacion) async {
-    final respuestas = await _delNegocio(operacion.usuario, 'POST', 'cola', [
+    final respuestas = await delNegocio(operacion.usuario, 'POST', 'cola', [
       {'id': operacion.id, 'tipo': operacion.tipo, 'datos': operacion.datos},
     ]) as List;
     return (respuestas.single as Map<String, dynamic>)['rechazo'] as String?;
@@ -126,7 +127,7 @@ class ApiHttp implements Api {
 
   @override
   Future<List<EstadoFuncion>> funciones(Usuario usuario) async =>
-      _estados(await _delNegocio(usuario, 'GET', 'funciones'));
+      _estados(await delNegocio(usuario, 'GET', 'funciones'));
 
   @override
   Future<List<EstadoFuncion>> cambiarFuncion(
@@ -134,7 +135,7 @@ class ApiHttp implements Api {
     Funcion funcion,
     bool encendida,
   ) async => _estados(
-    await _delNegocio(usuario, 'PUT', 'funciones', {
+    await delNegocio(usuario, 'PUT', 'funciones', {
       'funcion': funcion.name,
       'encendida': encendida,
     }),
@@ -145,7 +146,8 @@ class ApiHttp implements Api {
       EstadoFuncion.deJson(e as Map<String, dynamic>),
   ];
 
-  Future<Object?> _delNegocio(
+  @override
+  Future<Object?> delNegocio(
     Usuario usuario,
     String metodo,
     String ruta, [

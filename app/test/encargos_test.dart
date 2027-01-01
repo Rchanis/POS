@@ -9,6 +9,7 @@ import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
 import 'package:pos/caja/encargo.dart';
+import 'package:pos/caja/id.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'api_falsa.dart';

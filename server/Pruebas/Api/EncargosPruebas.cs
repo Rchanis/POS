@@ -269,6 +269,32 @@ public abstract class EncargosPruebas(IAlmacen almacen) : IDisposable
         Assert.Equal("foto_muy_grande", await Servidor.Codigo(grande));
     }
 
+    [Fact]
+    public async Task Un_Encargo_de_un_Producto_no_cambia_sus_Existencias()
+    {
+        var t = await Nuevo();
+        var producto = new Producto(t.Id, Guid.NewGuid(), "Arroz", 58m);
+        await _servidor.Repositorio.CrearProducto(producto);
+        await Bien(await t.Dueno.PostAsJsonAsync("entradas", new
+        {
+            id = Guid.NewGuid(),
+            fecha = "2026-12-28",
+            deQuien = "",
+            nota = "",
+            proveedorId = (Guid?)null,
+            lineas = new[] { new { productoId = producto.Id, cantidad = "12", costo = "48.50" } },
+        }));
+        var antes = await (await t.Dueno.GetAsync("existencias")).Content.ReadAsStringAsync();
+        Assert.Contains("12", antes);
+
+        var linea = Linea("Arroz", cantidad: "3", producto: producto.Id);
+        var id = Guid.NewGuid();
+        await Bien(await t.Dueno.PutAsJsonAsync($"encargos/{id}", t.Datos(linea)));
+        await Bien(await t.Dueno.PutAsJsonAsync($"encargos/{id}/lineas/{Id(linea)}/precio", new { precio = "60" }));
+
+        Assert.Equal(antes, await (await t.Dueno.GetAsync("existencias")).Content.ReadAsStringAsync());
+    }
+
     /// <summary>Los mismos que prueba la app.</summary>
     [Fact]
     public async Task Cumple_los_ejemplos_de_enlaces_y_fotos()

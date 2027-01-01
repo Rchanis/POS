@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'api.dart';
 import 'base_local.dart';
 import 'encargos_de_caja.dart';
+import 'inventario.dart';
 
 /// Motor de la Caja: lo que pasa en el dispositivo, debajo de la pantalla.
 /// Avisa a las pantallas cuando algo cambia.
@@ -17,6 +18,9 @@ class Caja extends ChangeNotifier {
     _bajada++;
     notifyListeners();
   });
+
+  /// Entradas, Existencias y Proveedores.
+  late final inventario = Inventario(_api, this);
 
   Usuario? _usuario;
   Configuracion? _configuracion;
@@ -72,6 +76,7 @@ class Caja extends ChangeNotifier {
     _configuracion = null;
     _productos = [];
     encargos.cerrar();
+    inventario.borrador = null;
     notifyListeners();
   }
 

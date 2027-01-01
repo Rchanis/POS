@@ -11,7 +11,6 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'necesita_compras') => textos.necesitaCompras,
   Rechazo(codigo: 'no_se_puede_apagar') => textos.motivoDesconocido,
   Rechazo(codigo: 'cliente_desconocido') => textos.errorClienteDesconocido,
-  Rechazo(codigo: 'producto_desconocido') => textos.errorProductoDesconocido,
   Rechazo(codigo: 'foto_desconocida') => textos.errorFotoDesconocida,
   Rechazo(codigo: 'foto_invalida') => textos.errorFotoInvalida,
   Rechazo(codigo: 'foto_muy_grande') => textos.errorFotoMuyGrande,
@@ -19,6 +18,13 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'linea_cerrada') => textos.errorLineaCerrada,
   Rechazo(codigo: 'datos_invalidos') => textos.errorDatosInvalidos,
   Rechazo(codigo: 'sin_usuario') => textos.errorSinUsuario,
+  Rechazo(codigo: 'entrada_ya_guardada') => textos.errorEntradaYaGuardada,
+  Rechazo(codigo: 'elija_proveedor') => textos.errorElijaProveedor,
+  Rechazo(codigo: 'entrada_invalida') => textos.errorEntradaInvalida,
+  Rechazo(codigo: 'fecha_futura') => textos.errorFechaFutura,
+  Rechazo(codigo: 'falta_nombre') => textos.errorFaltaNombre,
+  Rechazo(codigo: 'producto_desconocido' || 'proveedor_desconocido') =>
+    textos.errorNoEsDelNegocio,
   _ => textos.errorDesconocido,
 };
 

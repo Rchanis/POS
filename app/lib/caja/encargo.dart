@@ -1,20 +1,8 @@
-import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
 import 'api.dart';
-
-/// Id que nace en el dispositivo (UUID v4): repetir una subida no duplica.
-String nuevoId() {
-  final azar = Random.secure();
-  final b = [for (var i = 0; i < 16; i++) azar.nextInt(256)];
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  final hex = [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
-  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
-      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
-}
 
 /// Costo + porcentaje del Negocio, hacia arriba: al quetzal desde Q20 y a 50 centavos por debajo.
 Decimal precioSugerido(Decimal costo, Decimal porcentaje) {

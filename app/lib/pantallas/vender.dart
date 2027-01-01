@@ -6,6 +6,7 @@ import '../formato.dart';
 import '../textos/textos.dart';
 import 'con_panel.dart';
 import 'nuevo_encargo.dart';
+import 'piezas.dart';
 
 /// El buscador del catálogo. Todavía no vende: el MVP le agrega la Venta en curso.
 class Vender extends StatefulWidget {
@@ -63,16 +64,14 @@ class _VenderState extends State<Vender> {
         Expanded(
           child: ListView(
             children: [
-              for (final p in encontrados) ...[
-                ListTile(
-                  title: Text(p.nombre),
-                  trailing: Text(
+              for (final p in encontrados)
+                Fila(
+                  titulo: p.nombre,
+                  derecha: Text(
                     quetzales(p.precio),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
-                const Divider(),
-              ],
               if (buscado.isNotEmpty) ...[
                 Vacio(
                   encontrados.isEmpty

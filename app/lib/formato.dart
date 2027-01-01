@@ -20,16 +20,21 @@ String fecha(DateTime momento) =>
 String fechaHora(DateTime momento) =>
     DateFormat('dd/MM/yyyy HH:mm').format(momento.toLocal());
 
+final _numero = RegExp(r'^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$');
+final _maximo = Decimal.fromInt(1000000000);
+
 /// Lo que escribió una persona: "1250.5", "1,250.50" o "Q1,250.50". Nulo si no es un número
-/// sin signo con a lo más [decimales]; una coma que no separa miles no se adivina.
-Decimal? leerNumero(String texto, {int decimales = 2}) {
+/// mayor que cero (o cero, si se permite) con a lo más [decimales].
+/// La coma solo separa miles: "12,5" no se adivina.
+Decimal? leerNumero(String texto, {int decimales = 2, bool cero = false}) {
   final limpio = texto.trim().replaceFirst(RegExp(r'^[Qq]\s*'), '');
-  final valido = RegExp(
-    '^(\\d{1,9}|\\d{1,3}(,\\d{3}){1,2})(\\.\\d{1,$decimales})?\$',
-  );
-  return valido.hasMatch(limpio)
-      ? Decimal.parse(limpio.replaceAll(',', ''))
-      : null;
+  if (!_numero.hasMatch(limpio)) return null;
+  final numero = Decimal.parse(limpio.replaceAll(',', ''));
+  final cabe =
+      numero < _maximo &&
+      numero.scale <= decimales &&
+      (cero || numero > Decimal.zero);
+  return cabe ? numero : null;
 }
 
 /// Para buscar sin que importen mayúsculas ni tildes.
@@ -41,3 +46,6 @@ String paraBuscar(String texto) {
   }
   return t;
 }
+
+/// Una Cantidad sin ceros de más: 2, 1.125.
+String cantidad(Decimal numero) => '$numero';

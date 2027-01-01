@@ -1,17 +1,110 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../caja/caja.dart';
+import '../caja/inventario.dart';
 import '../textos/textos.dart';
 import 'con_panel.dart';
+import 'errores.dart';
+import 'piezas.dart';
+import 'productos_y_proveedores.dart';
+import 'proveedores.dart';
 
-class Compras extends StatelessWidget {
-  const Compras({super.key});
+enum _Paso { comprar, proveedores, productos }
+
+/// Hace un cambio y pone en pantalla cómo quedó; falso si no se pudo, y ya lo dijo.
+typedef Cambiar = Future<bool> Function(
+  Future<DatosDeCompras> Function() cambio,
+);
+
+/// Solo el Dueño, con Compras encendida.
+class Compras extends StatefulWidget {
+  const Compras({super.key, required this.caja});
+
+  final Caja caja;
+
+  @override
+  State<Compras> createState() => _ComprasState();
+}
+
+class _ComprasState extends State<Compras> {
+  _Paso _paso = _Paso.comprar;
+  bool _guardando = false;
+  late Future<DatosDeCompras> _datos = _pedir();
+
+  Future<DatosDeCompras> _pedir() =>
+      widget.caja.inventario.compras()..ignore(); // lo muestra Cargado
+
+  void _cargar() => setState(() {
+    _datos = _pedir();
+  });
+
+  /// Hace un cambio de Proveedores. Mientras tanto no se toca nada, para no perder lo que se escriba.
+  Future<bool> _cambiar(Future<DatosDeCompras> Function() cambio) async {
+    setState(() => _guardando = true);
+    try {
+      final datos = await cambio();
+      if (!mounted) return false;
+      setState(() {
+        _datos = SynchronousFuture(datos);
+      });
+      return true;
+    } on Exception catch (error) {
+      if (mounted) avisarError(context, error);
+      return false;
+    } finally {
+      if (mounted) setState(() => _guardando = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
-    return PantallaConPanel(
-      contenido: Vacio(textos.comprasVacio),
-      panel: Vacio(textos.comprasPanelVacio),
+    return Bloqueable(
+      bloqueado: _guardando,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Opciones(
+              opciones: [
+                (_Paso.comprar, textos.comprar),
+                (_Paso.proveedores, textos.proveedores),
+                (_Paso.productos, textos.productos),
+              ],
+              elegida: _paso,
+              alElegir: (paso) => setState(() => _paso = paso),
+            ),
+          ),
+          const Divider(),
+          Expanded(
+            child: switch (_paso) {
+              _Paso.comprar => PantallaConPanel(
+                contenido: Vacio(textos.comprasVacio),
+                panel: Vacio(textos.comprasPanelVacio),
+              ),
+              _Paso.proveedores => _conDatos(
+                (datos) => Proveedores(
+                  caja: widget.caja,
+                  datos: datos,
+                  cambiar: _cambiar,
+                ),
+              ),
+              _Paso.productos => _conDatos(
+                (datos) => ProductosYProveedores(
+                  caja: widget.caja,
+                  datos: datos,
+                  cambiar: _cambiar,
+                ),
+              ),
+            },
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _conDatos(Widget Function(DatosDeCompras) construir) =>
+      Cargado(futuro: _datos, reintentar: _cargar, construir: construir);
 }

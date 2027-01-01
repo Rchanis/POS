@@ -241,6 +241,22 @@ void main() {
     },
   );
 
+  testWidgets('en celular, con todo encendido, el menú se lee completo', (
+    tester,
+  ) async {
+    api.encendidas = {...Funcion.values};
+    await abrir(tester, dueno);
+
+    for (final nombre in [
+      'Inicio', 'Buscar', 'Encargos', 'Entradas', 'Compras', //
+    ]) {
+      final texto = find.text(nombre).last;
+      final boton = find.ancestor(of: texto, matching: find.byType(TextButton));
+      final (t, b) = (tester.getRect(texto), tester.getRect(boton));
+      expect(b.contains(t.topLeft) && b.contains(t.bottomRight), isTrue);
+    }
+  });
+
   testWidgets('mientras guarda no se puede cerrar la hoja', (tester) async {
     await abrir(tester, cajero);
     await tocar(tester, 'Nuevo Encargo');
@@ -375,7 +391,7 @@ void main() {
   testWidgets('del buscador sin resultados se abre un Encargo con lo escrito', (
     tester,
   ) async {
-    await abrir(tester, cajero, pantalla: 'Productos');
+    await abrir(tester, cajero, pantalla: 'Buscar');
     await tester.enterText(find.byType(TextField), 'arróz');
     await tester.pumpAndSettle();
     expect(find.text('Arroz 10 lb'), findsOneWidget);
@@ -400,7 +416,7 @@ void main() {
 
   testWidgets('con Encargos apagada el buscador no los ofrece', (tester) async {
     api.encendidas = {};
-    await abrir(tester, cajero, pantalla: 'Productos');
+    await abrir(tester, cajero, pantalla: 'Buscar');
     await tester.enterText(find.byType(TextField), 'Silla');
     await tester.pumpAndSettle();
 

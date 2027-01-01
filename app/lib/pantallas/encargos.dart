@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,6 +13,7 @@ import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
 import 'nuevo_encargo.dart';
+import 'piezas.dart';
 
 enum _Filtro { abiertos, paraEntregar, cerrados }
 
@@ -101,35 +103,22 @@ class _EncargosState extends State<Encargos> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final (filtro, nombre) in [
-                  (_Filtro.abiertos, textos.filtroAbiertos),
-                  (_Filtro.paraEntregar, textos.filtroParaEntregar),
-                  (_Filtro.cerrados, textos.filtroCerrados),
-                ])
-                  ChoiceChip(
-                    label: Text(nombre),
-                    selected: filtro == _filtro,
-                    showCheckmark: false,
-                    selectedColor: colorBarra,
-                    labelStyle: TextStyle(
-                      color: filtro == _filtro ? Colors.white : colorBarra,
-                    ),
-                    onSelected: (_) => setState(() => _filtro = filtro),
-                  ),
+            child: Opciones(
+              opciones: [
+                (_Filtro.abiertos, textos.filtroAbiertos),
+                (_Filtro.paraEntregar, textos.filtroParaEntregar),
+                (_Filtro.cerrados, textos.filtroCerrados),
               ],
+              elegida: _filtro,
+              alElegir: (filtro) => setState(() => _filtro = filtro),
             ),
           ),
           const Divider(),
           Expanded(
             child: visibles.isEmpty
                 ? Vacio(textos.encargosVacio)
-                : ListView.separated(
-                    itemCount: visibles.length,
-                    separatorBuilder: (_, _) => const Divider(),
-                    itemBuilder: (_, i) => _fila(textos, visibles[i]),
+                : ListView(
+                    children: [for (final e in visibles) _fila(textos, e)],
                   ),
           ),
         ],
@@ -137,47 +126,26 @@ class _EncargosState extends State<Encargos> {
     );
   }
 
-  Widget _fila(Textos textos, Encargo encargo) {
-    final estilos = Theme.of(context).textTheme;
-    return InkWell(
-      onTap: () => setState(() => _elegido = encargo.id),
-      child: Ink(
-        color: encargo.id == _elegido ? const Color(0xfff1f5fb) : null,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          spacing: 10,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(
-                    nombreDelCliente(_caja, encargo),
-                    style: estilos.titleSmall,
-                  ),
-                  Text(_cosas(encargo), style: estilos.bodyMedium),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: 4,
-              children: [
-                _EtiquetaDeEncargo(caja: _caja, encargo: encargo),
-                Text(
-                  encargo.abierto
-                      ? quetzales(encargo.totalPorEntregar)
-                      : fecha(encargo.anotadoEn),
-                  style: estilos.bodyMedium,
-                ),
-              ],
-            ),
-          ],
+  Widget _fila(Textos textos, Encargo encargo) => Fila(
+    titulo: nombreDelCliente(_caja, encargo),
+    detalle: _cosas(encargo),
+    elegida: encargo.id == _elegido,
+    alTocar: () => setState(() => _elegido = encargo.id),
+    derecha: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 4,
+      children: [
+        _EtiquetaDeEncargo(caja: _caja, encargo: encargo),
+        Text(
+          encargo.abierto
+              ? quetzales(encargo.totalPorEntregar)
+              : fecha(encargo.anotadoEn),
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 String nombreDelCliente(Caja caja, Encargo encargo) =>
@@ -186,7 +154,7 @@ String nombreDelCliente(Caja caja, Encargo encargo) =>
 
 String _cosas(Encargo encargo) => [
   for (final l in encargo.lineas)
-    '${l.cantidad.toString() == '1' ? '' : '${l.cantidad} × '}${l.descripcion}',
+    '${l.cantidad == Decimal.one ? '' : '${cantidad(l.cantidad)} × '}${l.descripcion}',
 ].join(', ');
 
 enum _Tono { aviso, bien, neutro, falla }
@@ -360,7 +328,7 @@ class _Detalle extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${linea.cantidad} × ${linea.descripcion}',
+                  '${cantidad(linea.cantidad)} × ${linea.descripcion}',
                   style: estilos.bodyLarge,
                 ),
               ),
@@ -411,7 +379,7 @@ class _Detalle extends StatelessWidget {
           ),
           Text(textos.precioCadaUno(quetzales(linea.precio))),
           if (linea.costoEstimado case final costo?)
-            Text(textos.costoCadaUno(quetzales(costo))),
+            Text(textos.costoEstimadoCadaUno(quetzales(costo))),
           for (final c in linea.cambios)
             Text(
               textos.cambioDePrecio(
@@ -598,15 +566,15 @@ class _CambiarPrecioState extends State<_CambiarPrecio> {
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final precio = leerNumero(_precio.text);
-    final bien = precio != null && precio.sign > 0;
+    final bien = precio != null;
     final porcentaje = widget.caja.encargos.porcentaje;
     final costo = widget.linea.costoEstimado;
     return Hoja(
       titulo: textos.cambiarPrecio,
       error: _error,
-      pie: FilledButton(
-        onPressed: bien && !_guardando ? _guardar : null,
-        child: Text(textos.guardarPrecio),
+      pie: BotonDePie(
+        texto: textos.guardarPrecio,
+        alTocar: bien && !_guardando ? _guardar : null,
       ),
       contenido: [
         Text(

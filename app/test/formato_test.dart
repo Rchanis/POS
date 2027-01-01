@@ -35,5 +35,8 @@ void main() {
       expect(n(malo), isNull, reason: malo);
     }
     expect('${leerNumero('2.125', decimales: 3)}', '2.125');
+    expect(leerNumero('0'), isNull);
+    expect(leerNumero('0', cero: true), Decimal.zero);
+    expect(leerNumero('1000000000'), isNull);
   });
 }

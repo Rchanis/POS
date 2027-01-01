@@ -14,10 +14,10 @@
   - Por ahora solo lo cambia el Dueño: el Cajero lo haría con Autorización del Dueño (MVP 21, sin construir).
 - [x] El Cajero anota Encargos pero no ve el costo estimado
 - [x] Desde el buscador de la caja sin resultados se abre un Encargo con lo escrito
-  - El buscador está en "Productos", que todavía no vende; el MVP lo amplía a Vender.
+  - El buscador está en "Buscar", que todavía no vende; el MVP lo amplía a Vender.
 - [x] Se puede anotar sin conexión para un Cliente ya registrado, y reintentar no lo duplica
 - [ ] No cambia Existencias ni Ventas netas
-  - Faltan Existencias (MVP 18) y Ventas (MVP 05 y 41) para probarlo. Hoy se cumple porque anotar o cambiar un Encargo solo escribe en sus propias tablas.
+  - Existencias: probado. Faltan las Ventas (MVP 05 y 41) para probar Ventas netas; hoy se cumple porque un Encargo solo escribe en sus propias tablas.
 - [x] Encargos no se puede apagar con Encargos abiertos
 
 Los números con "MVP" son tickets de `.scratch/pos-mvp-build/issues/`.

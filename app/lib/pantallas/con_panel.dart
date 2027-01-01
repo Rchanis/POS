@@ -23,7 +23,8 @@ class PantallaConPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final fondo = ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: panel,
+      // Con teclado, Tab recorre el panel antes de pasar a la lista.
+      child: FocusTraversalGroup(child: panel),
     );
     if (esComputadora(context)) {
       return Row(

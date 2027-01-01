@@ -13,7 +13,7 @@ public partial class RepositorioPostgres
 
     private record FilaDeEncargo(Guid Id, Guid ClienteId, string? Nota, Guid AnotadoPor, DateTime AnotadoEn);
 
-    private record FilaDeLinea(
+    private record FilaDeLineaDeEncargo(
         Guid EncargoId, Guid Id, Guid? ProductoId, string Descripcion, decimal Cantidad, decimal Precio,
         decimal? CostoEstimado, string? Enlace, Guid? FotoId, string Estado);
 
@@ -122,7 +122,7 @@ public partial class RepositorioPostgres
             select id, cliente_id, nota, anotado_por, anotado_en from encargo
             where negocio_id = @negocioId order by anotado_en desc
             """, new { negocioId });
-        var lineas = (await conexion.QueryAsync<FilaDeLinea>(
+        var lineas = (await conexion.QueryAsync<FilaDeLineaDeEncargo>(
             """
             select encargo_id, id, producto_id, descripcion, cantidad, precio, costo_estimado, enlace, foto_id, estado
             from encargo_linea where negocio_id = @negocioId order by orden

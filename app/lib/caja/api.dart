@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
 
+import 'api_inventario.dart';
 import 'encargo.dart';
 
 enum Rol { dueno, cajero }
@@ -127,7 +128,7 @@ class EstadoFuncion {
 
 /// La API propia (ADR 0002), lo único con lo que habla la app.
 /// Todo puede lanzar [SinConexion] o [Rechazo].
-abstract interface class Api {
+abstract interface class Api implements ApiInventario {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

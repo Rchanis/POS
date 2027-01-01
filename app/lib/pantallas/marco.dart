@@ -8,11 +8,12 @@ import 'compras.dart';
 import 'configuracion.dart';
 import 'elegir_usuario.dart';
 import 'encargos.dart';
+import 'entradas.dart';
 import 'hoja.dart';
 import 'inicio.dart';
 import 'vender.dart';
 
-enum _Pantalla { inicio, productos, encargos, compras, configuracion }
+enum _Pantalla { inicio, buscar, encargos, entradas, compras, configuracion }
 
 /// Barra oscura con el menú arriba en computadora y abajo en celular.
 class Marco extends StatefulWidget {
@@ -34,8 +35,9 @@ class _MarcoState extends State<Marco> {
 
   /// El único lugar que decide qué pantallas hay para este Usuario y este Negocio.
   bool _hay(_Pantalla pantalla) => switch (pantalla) {
-    _Pantalla.inicio || _Pantalla.productos => true,
+    _Pantalla.inicio || _Pantalla.buscar => true,
     _Pantalla.encargos => _caja.encendida(Funcion.encargos),
+    _Pantalla.entradas => _caja.usuario!.esDueno,
     _Pantalla.compras =>
       _caja.encendida(Funcion.compras) && _caja.usuario!.esDueno,
     _Pantalla.configuracion => _caja.usuario!.esDueno,
@@ -43,15 +45,16 @@ class _MarcoState extends State<Marco> {
 
   String _nombre(Textos textos, _Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => textos.inicio,
-    _Pantalla.productos => textos.productos,
+    _Pantalla.buscar => textos.buscar,
     _Pantalla.encargos => textos.encargos,
+    _Pantalla.entradas => textos.entradas,
     _Pantalla.compras => textos.compras,
     _Pantalla.configuracion => textos.configuracion,
   };
 
   Widget _contenido(_Pantalla pantalla) => switch (pantalla) {
     _Pantalla.inicio => Inicio(caja: _caja),
-    _Pantalla.productos => Vender(
+    _Pantalla.buscar => Vender(
       caja: _caja,
       alAnotar: (id) => setState(() {
         _recienAnotado = id;
@@ -59,7 +62,8 @@ class _MarcoState extends State<Marco> {
       }),
     ),
     _Pantalla.encargos => Encargos(caja: _caja, elegido: _recienAnotado),
-    _Pantalla.compras => const Compras(),
+    _Pantalla.entradas => Entradas(caja: _caja),
+    _Pantalla.compras => Compras(caja: _caja),
     _Pantalla.configuracion => PantallaConfiguracion(caja: _caja),
   };
 
@@ -204,7 +208,7 @@ class _MarcoState extends State<Marco> {
                 : BorderSide.none,
           ),
         ),
-        // En celular, cuatro botones no caben siempre con letra grande.
+        // En celular, con todo encendido, los nombres no caben a su tamaño.
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(_nombre(textos, pantalla), maxLines: 1),

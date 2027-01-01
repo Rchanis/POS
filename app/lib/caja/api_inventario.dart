@@ -1,0 +1,183 @@
+import 'package:decimal/decimal.dart';
+
+import 'api.dart';
+
+/// A quien el Negocio le compra.
+class Proveedor {
+  const Proveedor({
+    required this.id,
+    required this.nombre,
+    this.telefono = '',
+    this.nota = '',
+  });
+
+  factory Proveedor.deJson(Map<String, dynamic> json) => Proveedor(
+    id: json['id'] as String,
+    nombre: json['nombre'] as String,
+    telefono: json['telefono'] as String,
+    nota: json['nota'] as String,
+  );
+
+  final String id;
+  final String nombre;
+  final String telefono;
+  final String nota;
+}
+
+/// Lo que un Producto tiene con uno de sus Proveedores.
+class ProveedorDeProducto {
+  const ProveedorDeProducto({
+    required this.productoId,
+    required this.proveedorId,
+    required this.habitual,
+    this.ultimoPrecio,
+    this.ultimoPrecioFecha,
+  });
+
+  factory ProveedorDeProducto.deJson(Map<String, dynamic> json) =>
+      ProveedorDeProducto(
+        productoId: json['productoId'] as String,
+        proveedorId: json['proveedorId'] as String,
+        habitual: json['habitual'] as bool,
+        ultimoPrecio: _decimal(json['ultimoPrecio']),
+        ultimoPrecioFecha: switch (json['ultimoPrecioFecha']) {
+          final String dia => DateTime.parse(dia),
+          _ => null,
+        },
+      );
+
+  final String productoId;
+  final String proveedorId;
+  final bool habitual;
+
+  /// Los dos son nulos si todavía no se le ha comprado.
+  final Decimal? ultimoPrecio;
+  final DateTime? ultimoPrecioFecha;
+}
+
+/// Cuánto hay de un Producto y su Costo promedio.
+class Existencias {
+  const Existencias({
+    required this.productoId,
+    required this.cantidad,
+    this.costo,
+  });
+
+  factory Existencias.deJson(Map<String, dynamic> json) => Existencias(
+    productoId: json['productoId'] as String,
+    cantidad: Decimal.parse(json['cantidad'] as String),
+    costo: _decimal(json['costo']),
+  );
+
+  final String productoId;
+  final Decimal cantidad;
+  final Decimal? costo;
+}
+
+class LineaDeEntrada {
+  const LineaDeEntrada({
+    required this.productoId,
+    required this.cantidad,
+    required this.costo,
+  });
+
+  factory LineaDeEntrada.deJson(Map<String, dynamic> json) => LineaDeEntrada(
+    productoId: json['productoId'] as String,
+    cantidad: Decimal.parse(json['cantidad'] as String),
+    costo: Decimal.parse(json['costo'] as String),
+  );
+
+  final String productoId;
+  final Decimal cantidad;
+
+  /// De cada uno.
+  final Decimal costo;
+
+  /// Al centavo, redondeado hasta el final de la línea.
+  Decimal get total => (cantidad * costo).round(scale: 2);
+
+  Map<String, dynamic> aJson() => {
+    'productoId': productoId,
+    'cantidad': '$cantidad',
+    'costo': '$costo',
+  };
+}
+
+/// Mercadería que llegó.
+class Entrada {
+  const Entrada({
+    required this.id,
+    required this.fecha,
+    required this.deQuien,
+    required this.nota,
+    required this.lineas,
+  });
+
+  factory Entrada.deJson(Map<String, dynamic> json) => Entrada(
+    id: json['id'] as String,
+    fecha: DateTime.parse(json['fecha'] as String),
+    deQuien: json['deQuien'] as String,
+    nota: json['nota'] as String,
+    lineas: [
+      for (final l in json['lineas'] as List)
+        LineaDeEntrada.deJson(l as Map<String, dynamic>),
+    ],
+  );
+
+  final String id;
+
+  /// Solo el día.
+  final DateTime fecha;
+
+  /// Al leerla, el texto libre o el nombre del Proveedor; al registrarla, solo texto libre.
+  final String deQuien;
+  final String nota;
+  final List<LineaDeEntrada> lineas;
+
+  Decimal get total => lineas.fold(Decimal.zero, (t, l) => t + l.total);
+}
+
+/// La parte de la API con precios de compra. Solo el Dueño, y toda pide conexión.
+abstract interface class ApiInventario {
+  /// Las más nuevas primero.
+  Future<List<Entrada>> entradas(Usuario usuario);
+
+  /// Repetirla con el mismo id no suma dos veces. [proveedorId] pide Compras encendida.
+  Future<Entrada> registrarEntrada(
+    Usuario usuario,
+    Entrada entrada, {
+    String? proveedorId,
+  });
+
+  /// De los Productos que ya tuvieron algún movimiento.
+  Future<List<Existencias>> existencias(Usuario usuario);
+
+  /// Por nombre. Lo que sigue pide Compras encendida.
+  Future<List<Proveedor>> proveedores(Usuario usuario);
+
+  /// Lo crea o lo corrige, y devuelve cómo quedaron todos.
+  Future<List<Proveedor>> guardarProveedor(
+    Usuario usuario,
+    Proveedor proveedor,
+  );
+
+  /// De todos los Productos.
+  Future<List<ProveedorDeProducto>> proveedoresDeProductos(Usuario usuario);
+
+  /// Devuelve cómo quedaron todos.
+  Future<List<ProveedorDeProducto>> agregarProveedorDeProducto(
+    Usuario usuario,
+    String productoId,
+    String proveedorId,
+  );
+
+  /// Devuelve cómo quedaron todos.
+  Future<List<ProveedorDeProducto>> ponerProveedorHabitual(
+    Usuario usuario,
+    String productoId,
+    String proveedorId,
+  );
+}
+
+Decimal? _decimal(Object? texto) =>
+    texto == null ? null : Decimal.parse(texto as String);

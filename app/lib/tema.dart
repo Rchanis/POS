@@ -24,6 +24,9 @@ const anchoComputadora = 820.0;
 bool esComputadora(BuildContext context) =>
     MediaQuery.sizeOf(context).width > anchoComputadora;
 
+final _esquinas = BorderRadius.circular(10);
+final _forma = RoundedRectangleBorder(borderRadius: _esquinas);
+
 /// Colores de la demo. Las pantallas los toman del tema:
 /// primary azul, tertiary verde (Cobrar, encendido), error rojo, onSurfaceVariant gris.
 final tema = ThemeData(
@@ -40,16 +43,31 @@ final tema = ThemeData(
     onSurfaceVariant: _apagado,
     outlineVariant: _linea,
   ),
-  dividerTheme: const DividerThemeData(color: _linea, space: 1, thickness: 1),
-  inputDecorationTheme: const InputDecorationThemeData(
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(10)),
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(shape: _forma),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+      shape: _forma,
+      side: const BorderSide(color: _linea),
+      foregroundColor: _texto,
+      backgroundColor: Colors.white,
+    ),
+  ),
+  inputDecorationTheme: InputDecorationThemeData(
+    filled: true,
+    fillColor: Colors.white,
+    border: OutlineInputBorder(borderRadius: _esquinas),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: _esquinas,
+      borderSide: const BorderSide(color: _linea),
     ),
     floatingLabelBehavior: FloatingLabelBehavior.always,
-    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
     errorMaxLines: 2,
     helperMaxLines: 2,
   ),
+  dividerTheme: const DividerThemeData(color: _linea, space: 1, thickness: 1),
   textTheme: const TextTheme(
     headlineSmall: TextStyle(
       fontSize: 24,

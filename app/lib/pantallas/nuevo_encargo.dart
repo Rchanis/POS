@@ -7,11 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../caja/encargo.dart';
+import '../caja/id.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'errores.dart';
 import 'foto.dart';
 import 'hoja.dart';
+import 'piezas.dart';
 
 /// Abre la hoja, con [que] ya escrito. Devuelve el id del Encargo, o nulo si se cerró sin guardar.
 Future<String?> nuevoEncargo(
@@ -70,20 +72,19 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
   Decimal? get _sugerido {
     final porcentaje = widget.caja.encargos.porcentaje;
     final costo = leerNumero(_costo.text);
-    return porcentaje == null || costo == null || costo == Decimal.zero
+    return porcentaje == null || costo == null
         ? null
         : precioSugerido(costo, porcentaje);
   }
 
   bool get _cantidadMal =>
       _cantidad.text.trim().isNotEmpty &&
-      (leerNumero(_cantidad.text, decimales: 3) ?? Decimal.zero) ==
-          Decimal.zero;
+      leerNumero(_cantidad.text, decimales: 3) == null;
   bool get _costoMal =>
-      _costo.text.trim().isNotEmpty && leerNumero(_costo.text) == null;
+      _costo.text.trim().isNotEmpty &&
+      leerNumero(_costo.text, cero: true) == null;
   bool get _precioMal =>
-      _precio.text.trim().isNotEmpty &&
-      (leerNumero(_precio.text) ?? Decimal.zero) == Decimal.zero;
+      _precio.text.trim().isNotEmpty && leerNumero(_precio.text) == null;
   bool get _enlaceMal =>
       _producto == null &&
       _enlace.text.trim().isNotEmpty &&
@@ -103,7 +104,7 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
       descripcion: _que.text.trim(),
       cantidad: leerNumero(_cantidad.text, decimales: 3) ?? Decimal.one,
       precio: precio,
-      costoEstimado: leerNumero(_costo.text),
+      costoEstimado: leerNumero(_costo.text, cero: true),
       enlace: _producto != null || enlace.isEmpty ? null : enlace,
       fotoId: _producto != null || _foto == null ? null : fotoId,
     );
@@ -271,9 +272,9 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
       titulo: textos.nuevoEncargo,
       ocupada: _guardando,
       error: _error,
-      pie: FilledButton(
-        onPressed: sePuede ? _guardar : null,
-        child: Text(textos.guardarEncargo),
+      pie: BotonDePie(
+        texto: textos.guardarEncargo,
+        alTocar: sePuede ? _guardar : null,
       ),
       contenido: [
         ..._delCliente(textos),
@@ -346,7 +347,7 @@ class _NuevoEncargoState extends State<_NuevoEncargo> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${linea.cantidad} × ${linea.descripcion}',
+              '${cantidad(linea.cantidad)} × ${linea.descripcion}',
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             Text(textos.precioCadaUno(quetzales(linea.precio))),

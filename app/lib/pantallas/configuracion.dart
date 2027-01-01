@@ -173,7 +173,9 @@ class _PorcentajeState extends State<_Porcentaje> {
   Future<void> _guardar() async {
     setState(() => _guardando = true);
     try {
-      await widget.caja.encargos.cambiarPorcentaje(leerNumero(_escrito.text)!);
+      await widget.caja.encargos.cambiarPorcentaje(
+        leerNumero(_escrito.text, cero: true)!,
+      );
     } on Exception catch (error) {
       if (mounted) avisarError(context, error);
     } finally {
@@ -185,7 +187,7 @@ class _PorcentajeState extends State<_Porcentaje> {
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final estilos = Theme.of(context).textTheme;
-    final porcentaje = leerNumero(_escrito.text);
+    final porcentaje = leerNumero(_escrito.text, cero: true);
     final bien = porcentaje != null && porcentaje.toDouble() <= 1000;
     final cambio = porcentaje != widget.caja.encargos.porcentaje;
     return Padding(
