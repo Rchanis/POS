@@ -10,6 +10,7 @@ import '../tema.dart';
 import '../textos/textos.dart';
 import 'anticipos.dart';
 import 'cambiar_precio.dart';
+import 'cancelar_encargo.dart';
 import 'codigo_del_proveedor.dart';
 import 'con_panel.dart';
 import 'entregar.dart';
@@ -288,6 +289,7 @@ class _Detalle extends StatelessWidget {
             op.rechazo == null
                 ? Franja(textos.sinSubirAyuda)
                 : _Rechazado(caja: caja, encargo: encargo),
+          PorConfirmar(caja: caja, encargo: encargo),
           const Divider(),
           for (final linea in encargo.lineas) ...[
             _linea(context, textos, linea),
@@ -302,7 +304,8 @@ class _Detalle extends StatelessWidget {
                 if (encargo.nota case final nota?)
                   Text(nota, style: estilos.bodyLarge),
                 CuentaDeEncargo(caja: caja, encargo: encargo),
-                if (encargo.enLaTienda.isNotEmpty) ...[
+                if (encargo.enLaTienda.isNotEmpty &&
+                    caja.cancelaciones.porConfirmar(encargo.id) == null) ...[
                   OutlinedButton(
                     onPressed: () => avisarQueLlego(context, caja, encargo),
                     child: Text(textos.avisarQueLlego),
@@ -312,6 +315,13 @@ class _Detalle extends StatelessWidget {
                     alTocar: () => entregarEncargo(context, caja, encargo.id),
                   ),
                 ],
+                if (encargo.abierto &&
+                    encargo.porSubir == null &&
+                    caja.cancelaciones.porConfirmar(encargo.id) == null)
+                  OutlinedButton(
+                    onPressed: () => cancelarEncargo(context, caja, encargo.id),
+                    child: Text(textos.cancelarEncargo),
+                  ),
                 if (caja.usuario!.esDueno && cliente != null)
                   TextButton(
                     onPressed: () => abrirHoja<void>(
@@ -334,7 +344,8 @@ class _Detalle extends StatelessWidget {
     final sePuedeCambiar =
         caja.usuario!.esDueno &&
         linea.estado.abierta &&
-        encargo.porSubir == null;
+        encargo.porSubir == null &&
+        caja.cancelaciones.porConfirmar(encargo.id) == null;
     // Con Compras encendida llega junto, con el Viaje.
     final puedeLlegar =
         !caja.encendida(Funcion.compras) &&
@@ -417,6 +428,13 @@ class _Detalle extends StatelessWidget {
             Text(textos.costoDeCadaUno(quetzales(costo)))
           else if (linea.costoEstimado case final costo?)
             Text(textos.costoEstimadoCadaUno(quetzales(costo))),
+          if (linea.enExistencias)
+            Text(
+              linea.estado == EstadoDeLinea.entregado
+                  ? textos.seEntregoDespues
+                  : textos.yaEntroAExistencias,
+              style: estilos.bodyMedium,
+            ),
           for (final c in _codigos(linea))
             CodigoDelProveedor(
               c.codigo,

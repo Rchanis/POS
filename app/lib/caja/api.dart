@@ -5,6 +5,7 @@ import 'package:decimal/decimal.dart';
 import 'anticipo.dart';
 import 'api_inventario.dart';
 import 'api_ventas.dart';
+import 'cancelaciones.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'encargo.dart';
@@ -175,7 +176,8 @@ abstract interface class Api
         ApiDeLista,
         ApiDeViaje,
         ApiDeCodigos,
-        ApiDeVentas {
+        ApiDeVentas,
+        ApiDeCancelaciones {
   /// Solo desarrollo, mientras no haya inicio de sesión.
   Future<List<Usuario>> usuarios();
   Future<Configuracion> configuracion(Usuario usuario);

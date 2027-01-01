@@ -11,6 +11,7 @@ import '../caja/encargo.dart';
 import '../documentos.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'cancelar_encargo.dart';
 import 'encargos.dart';
 import 'entregar.dart';
 import 'errores.dart';
@@ -39,10 +40,22 @@ class CuentaDeEncargo extends StatelessWidget {
     final textos = Textos.of(context);
     final estilos = Theme.of(context).textTheme;
     final rechazo = encargo.porSubir?.rechazo;
+    final porConfirmar = caja.cancelaciones.porConfirmar(encargo.id) != null;
+    final aFavor =
+        caja.encargos.cliente(encargo.clienteId)?.aFavor ?? Decimal.zero;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
+        if (encargo.cancelacion case final cancelacion?)
+          Text(
+            textos.canceladoPor(
+              nombreDelMotivo(textos, cancelacion.motivo),
+              cancelacion.usuario,
+              fechaHora(cancelacion.canceladoEn),
+            ),
+            style: estilos.bodyLarge,
+          ),
         if (encargo.abierto)
           Dato(textos.totalPorEntregar, quetzales(encargo.totalPorEntregar)),
         for (final a in encargo.anticipos)
@@ -69,11 +82,19 @@ class CuentaDeEncargo extends StatelessWidget {
         for (final d in encargo.devueltos)
           _Movimiento(
             key: ValueKey(d.id),
-            titulo: textos.anticipoDevuelto,
-            detalles: [fecha(d.devueltoEn), nombreDelMetodo(textos, d.metodo)],
+            titulo: d.metodo == MetodoDePago.saldoAFavor
+                ? textos.pasoASaldoAFavor
+                : textos.anticipoDevuelto,
+            detalles: [
+              fecha(d.devueltoEn),
+              if (d.metodo != MetodoDePago.saldoAFavor)
+                nombreDelMetodo(textos, d.metodo),
+            ],
             porSubir: d.porSubir,
             monto: d.monto,
           ),
+        if (encargo.quedado > Decimal.zero)
+          Dato(textos.laTiendaSeQuedo, quetzales(encargo.quedado)),
         if (encargo.abierto &&
             encargo.ventas.isNotEmpty &&
             encargo.dejado > Decimal.zero)
@@ -98,8 +119,14 @@ class CuentaDeEncargo extends StatelessWidget {
         ],
         if (encargo.abierto) ...[
           Dato(textos.falta, quetzales(encargo.falta), grande: true),
+          if (aFavor > Decimal.zero)
+            Text(
+              textos.tieneAFavor(quetzales(aFavor)),
+              style: estilos.bodyLarge,
+            ),
           Text(textos.precioPuedeCambiar, style: estilos.bodyMedium),
-          if (encargo.falta > Decimal.zero &&
+          if (!porConfirmar &&
+              encargo.falta > Decimal.zero &&
               (rechazo == null || rechazo == fallaDelServidor))
             OutlinedButton(
               onPressed: () => recibirAnticipo(context, caja, encargo.id),
@@ -203,10 +230,19 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
       _error = null;
     });
     final referencia = _referencia.text.trim();
+    final monto = leerNumero(_monto.text)!;
     try {
+      if (_metodo == MetodoDePago.saldoAFavor) {
+        final anticipo = await _caja.cancelaciones.usarSaldoAFavor(
+          widget.encargoId,
+          monto,
+        );
+        if (mounted) Navigator.pop(context, anticipo);
+        return;
+      }
       final anticipo = await _caja.turnos.recibir(
         widget.encargoId,
-        monto: leerNumero(_monto.text)!,
+        monto: monto,
         metodo: _metodo,
         referencia: conComprobante && referencia.isNotEmpty ? referencia : null,
         foto: conComprobante ? _foto : null,
@@ -231,19 +267,23 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
 
   Widget _hoja() {
     final textos = Textos.of(context);
-    final falta =
-        _caja.encargos.lista
-            .where((e) => e.id == widget.encargoId)
-            .firstOrNull
-            ?.falta ??
+    final encargo = _caja.encargos.lista
+        .where((e) => e.id == widget.encargoId)
+        .firstOrNull;
+    final falta = encargo?.falta ?? Decimal.zero;
+    final aFavor =
+        _caja.encargos.cliente(encargo?.clienteId ?? '')?.aFavor ??
         Decimal.zero;
+    final conSaldo = _metodo == MetodoDePago.saldoAFavor;
     final monto = leerNumero(_monto.text);
     final deMas = monto != null && monto > falta;
+    final noAlcanza = conSaldo && monto != null && monto > aFavor;
     final conComprobante =
         _caja.configuracion?.conComprobante.contains(_metodo) ?? false;
     final bien =
         monto != null &&
         !deMas &&
+        !noAlcanza &&
         (!conComprobante ||
             _foto != null ||
             _referencia.text.trim().isNotEmpty);
@@ -275,6 +315,8 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
                   hintText: '0',
                   errorText: deMas
                       ? textos.errorAnticipoDeMas
+                      : noAlcanza
+                      ? textos.soloTieneAFavor(quetzales(aFavor))
                       : _monto.text.trim().isEmpty || monto != null
                       ? null
                       : textos.numeroInvalido,
@@ -294,11 +336,15 @@ class _RecibirAnticipoState extends State<_RecibirAnticipo> {
               Opciones(
                 opciones: [
                   for (final m in MetodoDePago.values)
-                    (m, nombreDelMetodo(textos, m)),
+                    if (m != MetodoDePago.saldoAFavor ||
+                        conSaldo ||
+                        aFavor > Decimal.zero)
+                      (m, nombreDelMetodo(textos, m)),
                 ],
                 elegida: _metodo,
                 alElegir: (m) => setState(() => _metodo = m),
               ),
+              if (conSaldo) Text(textos.tieneAFavor(quetzales(aFavor))),
               if (conComprobante) ...[
                 Text(
                   textos.comprobanteDePago,

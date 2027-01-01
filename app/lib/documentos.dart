@@ -101,4 +101,5 @@ String nombreDelMetodo(Textos textos, MetodoDePago metodo) => switch (metodo) {
   MetodoDePago.efectivo => textos.efectivo,
   MetodoDePago.tarjeta => textos.tarjeta,
   MetodoDePago.transferencia => textos.transferencia,
+  MetodoDePago.saldoAFavor => textos.saldoAFavor,
 };

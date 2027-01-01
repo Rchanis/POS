@@ -208,6 +208,9 @@ class TurnosDeCaja {
       guardar((caja) {
         final turno = abiertoEn(caja);
         if (turno == null) throw const Rechazo('sin_turno');
+        if (_caja.cancelaciones.esperaDineroDe(turno.id)) {
+          throw const Rechazo('corte_por_confirmar');
+        }
         corte = CorteDeCaja(
           id: nuevoId(),
           usuario: _caja.usuario!.nombre,
@@ -234,8 +237,11 @@ class TurnosDeCaja {
     return corte;
   }
 
-  /// No se recibe dinero por un Encargo que el servidor no quiso. Lanza [Rechazo].
+  /// No se mueve dinero de un Encargo que el servidor no quiso, ni de uno que quizá ya se canceló. Lanza [Rechazo].
   void revisarQueSubio(Encargo encargo) {
+    if (_caja.cancelaciones.porConfirmar(encargo.id) != null) {
+      throw const Rechazo('cambio_por_confirmar');
+    }
     if (encargo.porSubir?.rechazo case final rechazo?
         when rechazo != fallaDelServidor) {
       throw const Rechazo('encargo_no_subio');

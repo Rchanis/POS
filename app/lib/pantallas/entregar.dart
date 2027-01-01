@@ -368,7 +368,7 @@ class _EntregarState extends State<_Entregar> {
     Text(textos.comoLoDevuelve, style: Theme.of(context).textTheme.titleSmall),
     Opciones<MetodoDePago?>(
       opciones: [
-        for (final m in MetodoDePago.values) (m, nombreDelMetodo(textos, m)),
+        for (final m in MetodoDePago.deDinero) (m, nombreDelMetodo(textos, m)),
         (null, textos.despues),
       ],
       elegida: _devolver,
@@ -467,7 +467,7 @@ class _DevolverState extends State<_Devolver> {
             bloqueado: _guardando,
             child: Opciones(
               opciones: [
-                for (final m in MetodoDePago.values)
+                for (final m in MetodoDePago.deDinero)
                   (m, nombreDelMetodo(textos, m)),
               ],
               elegida: _metodo,
@@ -489,7 +489,9 @@ class EncargosPorResolver extends StatelessWidget {
   });
 
   final Caja caja;
-  final ValueChanged<String> alAbrir;
+
+  /// Nulo con Encargos apagada: se ve, pero no hay dónde abrirlo.
+  final ValueChanged<String>? alAbrir;
 
   @override
   Widget build(BuildContext context) {
@@ -512,7 +514,7 @@ class EncargosPorResolver extends StatelessWidget {
             detalle: e.dejado > Decimal.zero
                 ? textos.hayQueDevolver(quetzales(e.dejado))
                 : textos.hayQueCobrar(quetzales(-e.dejado)),
-            alTocar: () => alAbrir(e.id),
+            alTocar: alAbrir == null ? null : () => alAbrir!(e.id),
           ),
       ],
     );

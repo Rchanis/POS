@@ -434,7 +434,7 @@ class _EsteDispositivoState extends State<EsteDispositivo> {
           if (caja.encendida(Funcion.encargos)) ...[
             Text(textos.pedirComprobante, style: estilos.titleMedium),
             Text(textos.pedirComprobanteAyuda, style: estilos.bodyMedium),
-            for (final m in MetodoDePago.values)
+            for (final m in MetodoDePago.deDinero)
               if (m != MetodoDePago.efectivo)
                 Interruptor(
                   key: ValueKey('comprobante-${m.name}'),

@@ -8,6 +8,7 @@ import '../caja/inventario.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
 import 'con_panel.dart';
+import 'encargos.dart';
 import 'errores.dart';
 import 'hoja.dart';
 import 'lista_de_compras.dart';
@@ -254,8 +255,16 @@ class _EntradasState extends State<Entradas> {
     );
   }
 
-  String _origen(Textos textos, Entrada entrada) =>
-      entrada.deQuien == '' ? textos.entradaSinOrigen : entrada.deQuien;
+  String _origen(Textos textos, Entrada entrada) {
+    if (entrada.deQuien != '') return entrada.deQuien;
+    // La Entrada que nace de cancelar lleva el id de la cancelación.
+    final cancelado = widget.caja.encargos.lista
+        .where((e) => e.cancelacion?.id == entrada.id)
+        .firstOrNull;
+    return cancelado == null
+        ? textos.entradaSinOrigen
+        : textos.entradaDeCancelado(nombreDelCliente(widget.caja, cancelado));
+  }
 
   Widget _monto(Decimal monto) =>
       Text(quetzales(monto), style: Theme.of(context).textTheme.titleSmall);

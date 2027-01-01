@@ -309,25 +309,34 @@ class EncargosDeCaja {
   /// También sube el Saldo del Cliente, hasta que baje el del servidor.
   void recordarVenta(OperacionPendiente op) {
     _recordarEnTodos(op);
+    moverSaldo(op, [Venta.deLaCola(op).pagado(FormaDePago.fiado)]);
+  }
+
+  /// El del Cliente de [op], hasta que baje el del servidor.
+  void moverSaldo(OperacionPendiente op, List<Decimal> montos) {
     final negocioId = op.usuario.negocioId;
-    final fiado = Venta.deLaCola(op).pagado(FormaDePago.fiado);
+    final monto = montos.fold(Decimal.zero, (s, m) => s + m);
     final cliente = _base
         .clientes(negocioId)
         .where((c) => c.id == op.datos['clienteId'])
         .firstOrNull;
-    if (cliente != null && fiado > Decimal.zero) {
-      recordarCliente(negocioId, cliente.conSaldo(cliente.saldo + fiado));
+    if (cliente != null && monto != Decimal.zero) {
+      recordarCliente(negocioId, cliente.conSaldo(cliente.saldo + monto));
     }
   }
 
-  void _recordarEnTodos(OperacionPendiente op) {
+  void _recordarEnTodos(OperacionPendiente op) =>
+      cambiarEnTodos(op, (e) => _conLoPendiente(e, op));
+
+  /// El Encargo de [op], en la copia de cada Usuario.
+  void cambiarEnTodos(OperacionPendiente op, Encargo Function(Encargo) cambio) {
     for (final u in {..._base.usuarios(), op.usuario}) {
       if (u.negocioId != op.usuario.negocioId) continue;
       final encargo = _base
           .encargos(u)
           .where((e) => e.id == op.datos['encargoId'])
           .firstOrNull;
-      if (encargo != null) recordar(u, _conLoPendiente(encargo, op));
+      if (encargo != null) recordar(u, cambio(encargo));
     }
   }
 

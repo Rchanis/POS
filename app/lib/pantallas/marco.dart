@@ -4,6 +4,7 @@ import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../tema.dart';
 import '../textos/textos.dart';
+import 'cancelar_encargo.dart';
 import 'compras.dart';
 import 'configuracion.dart';
 import 'elegir_usuario.dart';
@@ -176,6 +177,7 @@ class _MarcoState extends State<Marco> {
                 child: Text(textos.ver),
               ),
             ),
+          CambiosNoHechos(caja: _caja),
           if (_caja.compras.rechazados.length case final cuantos
               when cuantos > 0)
             Franja(

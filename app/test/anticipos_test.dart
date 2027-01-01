@@ -10,6 +10,7 @@ import 'package:pos/caja/api.dart';
 import 'package:pos/caja/base_local.dart';
 import 'package:pos/caja/caja.dart';
 import 'package:pos/caja/cola.dart';
+import 'package:pos/caja/cancelacion.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/venta.dart';
 
@@ -650,13 +651,25 @@ void main() {
               devueltoEn: DateTime.utc(2027),
             ),
         ],
+        cancelacion: switch (c['quedarse']) {
+          final String monto => Cancelacion(
+            id: 'x',
+            motivo: MotivoDeCancelar.yaNoLoQuiere,
+            destino: DestinoDelAnticipo.quedarse,
+            monto: d(monto),
+            usuario: 'Ana',
+            canceladoEn: DateTime.utc(2027),
+          ),
+          _ => null,
+        },
       );
       expect(
-        (e.totalPorEntregar, e.falta, e.sobra),
+        (e.totalPorEntregar, e.falta, e.sobra, e.quedado),
         (
           d(c['porEntregar'] as String),
           d(c['falta'] as String),
           d(c['sobra'] as String),
+          d(c['quedado'] as String? ?? '0'),
         ),
         reason: c['caso'] as String,
       );

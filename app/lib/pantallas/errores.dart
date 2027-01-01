@@ -60,6 +60,13 @@ String textoDeError(Textos textos, Object error) => switch (error) {
   Rechazo(codigo: 'sobre_el_limite') => textos.errorSobreElLimite,
   Rechazo(codigo: 'devolucion_de_mas') => textos.errorDevolucionDeMas,
   Rechazo(codigo: 'sin_efectivo') => textos.errorSinEfectivo,
+  Rechazo(codigo: 'encargo_cerrado') => textos.errorEncargoCerrado,
+  Rechazo(codigo: 'cancelar_pide_dueno') => textos.errorCancelarPideDueno,
+  Rechazo(codigo: 'encargo_cambio') => textos.errorEncargoCambio,
+  Rechazo(codigo: 'saldo_a_favor_no_alcanza') => textos.errorSaldoAFavor,
+  Rechazo(codigo: 'cambio_por_confirmar') => textos.errorPorConfirmar,
+  Rechazo(codigo: 'corte_por_confirmar') => textos.errorCortePorConfirmar,
+  Rechazo(codigo: 'algo_sin_subir') => textos.errorAlgoSinSubir,
   _ => textos.errorDesconocido,
 };
 

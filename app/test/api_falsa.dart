@@ -7,6 +7,7 @@ import 'package:pos/caja/cola.dart';
 import 'package:pos/caja/encargo.dart';
 import 'package:pos/caja/lista_de_compras.dart';
 
+import 'api_cancelaciones_falsa.dart';
 import 'api_codigos_falsa.dart';
 import 'api_inventario_falsa.dart';
 import 'api_lista_falsa.dart';
@@ -28,7 +29,8 @@ class ApiFalsa
         ApiDeCodigosFalsa,
         ApiDeListaFalsa,
         ApiDeViajeFalsa,
-        ApiDeVentasFalsa
+        ApiDeVentasFalsa,
+        ApiDeCancelacionesFalsa
     implements Api {
   @override
   bool conectada = true;
@@ -255,6 +257,9 @@ class ApiFalsa
     subidas.add((operacion.usuario, operacion.id));
     tiposSubidos.add(operacion.tipo);
     await demoraDeCola;
+    if (pierdeCancelaciones && operacion.tipo == 'cancelacion') {
+      throw const SinConexion();
+    }
     if (rechazosDeCola[operacion.id] case final codigo?) return codigo;
     if (operacion.fotos.any((f) => !fotos.containsKey(f))) {
       return 'foto_desconocida';
@@ -270,6 +275,8 @@ class ApiFalsa
         'anticipo' => _guardarAnticipo(operacion),
         'venta' => aplicarVenta(operacion),
         'devolucion_de_anticipo' => aplicarDevolucion(operacion),
+        'cancelacion' => aplicarCancelacion(operacion),
+        'anticipo_con_saldo_a_favor' => _guardarAnticipo(operacion),
         _ => null,
       };
       if (rechazo != null) return rechazo;
@@ -386,6 +393,13 @@ class ApiFalsa
     if (guardados.any((a) => a.numero == anticipo.numero) ||
         ventas.any((v) => v.numero == anticipo.numero)) {
       return 'numero_repetido';
+    }
+    if (anticipo.metodo == MetodoDePago.saldoAFavor) {
+      final encargo = anotados.firstWhere((e) => e.id == op.datos['encargoId']);
+      if (anticipo.monto > encargo.falta) return 'anticipo_de_mas';
+      if (!usarSaldo(encargo.clienteId, anticipo.monto)) {
+        return 'saldo_a_favor_no_alcanza';
+      }
     }
     anotados = [
       for (final e in anotados)

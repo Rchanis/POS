@@ -4,6 +4,7 @@ import 'package:decimal/decimal.dart';
 
 import 'anticipo.dart';
 import 'api.dart';
+import 'cancelacion.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'venta.dart';
@@ -83,6 +84,9 @@ class Cliente {
 
   /// Lo que debe por Fiados, hasta donde sabe la Caja. Negativo: Saldo a favor.
   Decimal get saldo => _saldo ?? Decimal.zero;
+
+  /// Lo que puede usar en otro Encargo, aunque no tenga "Puede fiar".
+  Decimal get aFavor => saldo < Decimal.zero ? -saldo : Decimal.zero;
 
   /// Cuándo dijo el servidor ese Saldo.
   final DateTime? saldoEn;
@@ -173,6 +177,7 @@ class LineaDeEncargo {
     this.enlace,
     this.fotoId,
     this.estado = EstadoDeLinea.pendiente,
+    this.enExistencias = false,
     this.cambios = const [],
     this.codigos = const [],
   });
@@ -196,6 +201,7 @@ class LineaDeEncargo {
     estado: EstadoDeLinea.values.byName(
       json['estado'] as String? ?? 'pendiente',
     ),
+    enExistencias: json['enExistencias'] as bool? ?? false,
     cambios: [
       for (final c in json['cambios'] as List? ?? [])
         CambioDePrecio.deJson(c as Map<String, dynamic>),
@@ -222,6 +228,9 @@ class LineaDeEncargo {
   final String? enlace;
   final String? fotoId;
   final EstadoDeLinea estado;
+
+  /// Ya estaba en la tienda al cancelar y entró a Existencias. Entregada, otra Caja la había entregado antes de saberlo.
+  final bool enExistencias;
 
   /// Del más viejo al más nuevo.
   final List<CambioDePrecio> cambios;
@@ -257,6 +266,7 @@ class LineaDeEncargo {
   Map<String, dynamic> aJson() => {
     ...datos(),
     'estado': estado.name,
+    'enExistencias': enExistencias,
     'costo': costo?.toString(),
     'cambios': [for (final c in cambios) c.aJson()],
   };
@@ -272,6 +282,7 @@ class Encargo {
     this.anticipos = const [],
     this.ventas = const [],
     this.devueltos = const [],
+    this.cancelacion,
     this.nota,
     this.porSubir,
   });
@@ -297,6 +308,10 @@ class Encargo {
       for (final d in json['devueltos'] as List? ?? [])
         AnticipoDevuelto.deJson(d as Map<String, dynamic>),
     ],
+    cancelacion: switch (json['cancelacion']) {
+      final Map<String, dynamic> c => Cancelacion.deJson(c),
+      _ => null,
+    },
   );
 
   final String id;
@@ -313,6 +328,9 @@ class Encargo {
 
   /// Lo que sobró y regresó al Cliente, también lo que falta por subir.
   final List<AnticipoDevuelto> devueltos;
+
+  /// Nula si no se ha cancelado.
+  final Cancelacion? cancelacion;
 
   /// La operación que lo lleva al servidor, mientras siga en este dispositivo.
   final OperacionPendiente? porSubir;
@@ -351,9 +369,47 @@ class Encargo {
   Decimal get totalPorEntregar =>
       _abiertas.fold(Decimal.zero, (suma, l) => suma + l.total);
 
-  /// El dinero del Cliente que queda en este Encargo: sus Anticipos, menos lo usado en entregas y lo devuelto.
-  /// Negativo: dos Cajas sin conexión usaron o devolvieron lo mismo, y eso falta cobrarlo.
-  Decimal get dejado =>
+  /// El dinero del Cliente que queda en este Encargo: sus Anticipos, menos lo usado en entregas, lo devuelto y
+  /// lo que se quedó la tienda. Negativo: dos Cajas sin conexión usaron o devolvieron lo mismo, y eso falta cobrarlo.
+  Decimal get dejado => _sinUsar - quedado;
+
+  /// Lo que se quedó la tienda al cancelar. Baja si una entrega sin conexión que llega después usó ese dinero.
+  Decimal get quedado {
+    final c = cancelacion;
+    if (c?.destino != DestinoDelAnticipo.quedarse) return Decimal.zero;
+    final hay = _noNegativo(_sinUsar);
+    return hay < c!.monto ? hay : c.monto;
+  }
+
+  /// Lo [dejado] por método, para devolverlo como se pagó: se usa primero el Anticipo más viejo, así que quedan los más
+  /// nuevos. Lo que no venga de un Anticipo se devuelve en efectivo.
+  Map<MetodoDePago, Decimal> get comoLoPago {
+    Decimal menor(Decimal uno, Decimal otro) => uno < otro ? uno : otro;
+    final queda = <MetodoDePago, Decimal>{};
+    for (final a in anticipos) {
+      queda[a.metodo] = (queda[a.metodo] ?? Decimal.zero) + a.monto;
+    }
+    for (final d in devueltos) {
+      queda[d.metodo] = (queda[d.metodo] ?? Decimal.zero) - d.monto;
+    }
+    var falta = _noNegativo(dejado);
+    final partes = <MetodoDePago, Decimal>{};
+    void tomar(MetodoDePago metodo, Decimal monto) {
+      if (monto <= Decimal.zero) return;
+      partes[metodo] = (partes[metodo] ?? Decimal.zero) + monto;
+      falta -= monto;
+    }
+
+    for (final a in anticipos.reversed) {
+      final monto = menor(menor(a.monto, falta), queda[a.metodo]!);
+      tomar(a.metodo, monto);
+      queda[a.metodo] = queda[a.metodo]! - _noNegativo(monto);
+    }
+    tomar(MetodoDePago.efectivo, falta);
+    return partes;
+  }
+
+  Decimal get _sinUsar =>
       anticipos.fold(Decimal.zero, (s, a) => s + a.monto) -
       ventas.fold(Decimal.zero, (s, v) => s + v.anticipoUsado) -
       devueltos.fold(Decimal.zero, (s, d) => s + d.monto);
@@ -402,6 +458,7 @@ class Encargo {
     'anticipos': [for (final a in anticipos) a.aJson()],
     'ventas': [for (final v in ventas) v.aJson()],
     'devueltos': [for (final d in devueltos) d.aJson()],
+    'cancelacion': cancelacion?.aJson(),
   };
 
   /// Con otros de los que se dicen; lo demás queda igual.
@@ -410,6 +467,7 @@ class Encargo {
     List<Anticipo>? anticipos,
     List<Venta>? ventas,
     List<AnticipoDevuelto>? devueltos,
+    Cancelacion? cancelacion,
   }) => Encargo(
     id: id,
     clienteId: clienteId,
@@ -419,6 +477,7 @@ class Encargo {
     anticipos: anticipos ?? this.anticipos,
     ventas: ventas ?? this.ventas,
     devueltos: devueltos ?? this.devueltos,
+    cancelacion: cancelacion ?? this.cancelacion,
     porSubir: porSubir,
   );
 
@@ -445,6 +504,27 @@ class Encargo {
       devueltos.any((d) => d.id == devuelto.id)
       ? this
       : conMovimientos(devueltos: [...devueltos, devuelto]);
+
+  /// Después de cancelarlo. Si ya lo estaba, es el mismo.
+  Encargo conCancelacion(
+    Cancelacion cancelacion,
+    List<AnticipoDevuelto> devueltos,
+  ) => this.cancelacion != null
+      ? this
+      : conMovimientos(
+          lineas: [
+            for (final l in lineas)
+              l.estado.abierta
+                  ? LineaDeEncargo.deJson({
+                      ...l.aJson(),
+                      'estado': EstadoDeLinea.cancelado.name,
+                      'enExistencias': l.estado == EstadoDeLinea.tienda,
+                    })
+                  : l,
+          ],
+          devueltos: [...this.devueltos, ...devueltos],
+          cancelacion: cancelacion,
+        );
 
   /// Como lo ve [usuario]: el Cajero, sin costos ni códigos; el Dueño, sin códigos si la Función está apagada.
   Encargo para(Usuario usuario, {bool conCodigos = true}) => conLineas([

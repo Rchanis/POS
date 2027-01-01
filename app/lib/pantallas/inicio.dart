@@ -4,6 +4,7 @@ import '../caja/api.dart';
 import '../caja/caja.dart';
 import '../formato.dart';
 import '../textos/textos.dart';
+import 'cancelar_encargo.dart';
 import 'entregar.dart';
 import 'fiado.dart';
 import 'listos_para_entregar.dart';
@@ -42,8 +43,16 @@ class Inicio extends StatelessWidget {
         if (caja.encendida(Funcion.encargos)) ...[
           const SizedBox(height: 24),
           ListosParaEntregar(caja: caja, alAbrir: alAbrirEncargo),
-          EncargosPorResolver(caja: caja, alAbrir: alAbrirEncargo),
-          if (caja.usuario!.esDueno) ClientesSobreSuLimite(caja: caja),
+        ],
+        // También con Encargos apagada: es dinero de Clientes que no se puede perder de vista.
+        EncargosPorResolver(
+          caja: caja,
+          alAbrir: caja.encendida(Funcion.encargos) ? alAbrirEncargo : null,
+        ),
+        if (caja.usuario!.esDueno) ...[
+          if (caja.encendida(Funcion.encargos))
+            ClientesSobreSuLimite(caja: caja),
+          ClientesConSaldoAFavor(caja: caja),
         ],
       ],
     );

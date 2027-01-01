@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'anticipo.dart';
 import 'api.dart';
 import 'base_local.dart';
+import 'cancelaciones.dart';
 import 'codigos_del_proveedor.dart';
 import 'cola.dart';
 import 'compras_de_caja.dart';
@@ -29,6 +30,9 @@ class Caja extends ChangeNotifier {
 
   /// Entregar y cobrar Encargos, y el Fiado.
   late final entregas = EntregasDeCaja(this, _api, _cambio);
+
+  /// Cancelar Encargos y usar el Saldo a favor.
+  late final cancelaciones = CancelacionesDeCaja(this, _api, _base);
 
   /// Lo hecho aquí que falta por subir.
   late final cola = ColaDeCaja(this, _api, _base, _cambio);
@@ -99,6 +103,7 @@ class Caja extends ChangeNotifier {
         : null;
     if (entrada != _entrada) return; // ya se tocó a otro
     _usuario = usuario;
+    cancelaciones.abrir();
     cola.leer();
     deEncargos == null ? encargos.abrir() : encargos.poner(deEncargos);
     deCompras == null ? compras.abrir() : compras.poner(deCompras);

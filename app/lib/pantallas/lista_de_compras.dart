@@ -232,6 +232,8 @@ String? avisoDeCosa(Textos textos, Caja caja, CosaPorComprar cosa) {
   final linea = cosa.linea;
   if (linea == null || !caja.encendida(Funcion.encargos)) return null;
   return switch (linea.estado) {
+    EstadoDeLinea.cancelado when linea.enExistencias =>
+      textos.yaEntroAExistencias,
     EstadoDeLinea.cancelado => textos.canceladoVaAExistencias,
     EstadoDeLinea.tienda => textos.yaEstaEnLaTienda,
     EstadoDeLinea.entregado => textos.yaSeEntrego,

@@ -3,7 +3,17 @@ import 'package:decimal/decimal.dart';
 import 'cola.dart';
 import 'venta.dart';
 
-enum MetodoDePago { efectivo, tarjeta, transferencia }
+enum MetodoDePago {
+  efectivo,
+  tarjeta,
+  transferencia,
+
+  /// No trae ni saca dinero: lo pasa entre un Encargo y el Saldo del Cliente.
+  saldoAFavor;
+
+  /// Los que mueven dinero de verdad.
+  static const deDinero = [efectivo, tarjeta, transferencia];
+}
 
 /// La mitad, al centavo; el centavo impar va hacia arriba.
 Decimal mitad(Decimal monto) => (monto * Decimal.parse('0.5')).round(scale: 2);
